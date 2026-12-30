@@ -19,7 +19,7 @@ struct DockerView: View {
                             Text("Scanned \(date.relativeText)")
                         }
                     }
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.quiet)
                 }
                 if model.state != nil || model.content != nil {
                     Button("Scan Again", systemImage: "arrow.clockwise") { model.scan() }
@@ -76,7 +76,7 @@ struct DockerView: View {
                 }
             }
             if let text = inUse {
-                Label(text, systemImage: "lock").foregroundStyle(.secondary).listRowSeparator(.hidden)
+                Label(text, systemImage: "lock").foregroundStyle(.quiet).listRowSeparator(.hidden)
             }
         }
         .listStyle(.inset)
@@ -124,9 +124,9 @@ private struct DockerRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(row.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                     if let failure {
-                        Text(failure).font(.callout).foregroundStyle(Color(.blockedReason)).lineLimit(2).help(failure)
+                        Text(failure).font(.callout).foregroundStyle(.blocked).lineLimit(2).help(failure)
                     } else {
-                        Text(row.subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                        Text(row.subtitle).font(.callout).foregroundStyle(.quiet).lineLimit(1)
                     }
                 }
             }
@@ -180,7 +180,7 @@ private struct DockerUnavailableView: View {
                 if model.isStarting {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("Starting…").foregroundStyle(.secondary)
+                        Text("Starting…").foregroundStyle(.quiet)
                     }
                 } else {
                     Button("Start Docker Desktop", systemImage: "play.fill") { model.start() }
@@ -233,7 +233,7 @@ private struct DockerBar: View {
                         HStack(spacing: 6) {
                             Text("Deleting: \(progress.completed + 1) of \(progress.total)")
                                 .fontWeight(.semibold).monospacedDigit()
-                            Text(progress.current ?? "").foregroundStyle(.secondary).lineLimit(1)
+                            Text(progress.current ?? "").foregroundStyle(.quiet).lineLimit(1)
                         }
                         ProgressView(value: Double(progress.completed), total: Double(progress.total))
                     } else {
@@ -245,13 +245,13 @@ private struct DockerBar: View {
                 if let summary = model.summary, model.chosen.isEmpty {
                     DockerSummary(summary: summary, failures: model.failures.count)
                 } else if model.chosen.isEmpty {
-                    Text("Nothing selected").foregroundStyle(.secondary)
+                    Text("Nothing selected").foregroundStyle(.quiet)
                 } else {
                     let size = model.chosen.flatMap(\.items).totalSize
                     HStack(spacing: 6) {
                         Text("\(model.chosen.count) of \(model.rows.count) selected, \(size.aboutText)")
                             .monospacedDigit()
-                        Text("Docker actions can't be undone.").foregroundStyle(.secondary)
+                        Text("Docker actions can't be undone.").foregroundStyle(.quiet)
                     }
                 }
                 Spacer(minLength: 0)
@@ -296,15 +296,15 @@ private struct DockerSummary: View {
                 HStack(spacing: 6) {
                     Text("Deleted \(summary.deleted.count) of \(summary.total), \(summary.size.aboutText).")
                         .fontWeight(.semibold)
-                    Text(note).foregroundStyle(.secondary)
+                    Text(note).foregroundStyle(.quiet)
                 }
             }
         } icon: {
             if failures > 0 || summary.isUnavailable {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(Color(.blockedReason))
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
             } else {
                 Image(systemName: summary.shown > 0 ? "testtube.2" : "checkmark.circle.fill")
-                    .foregroundStyle(Color(.symbolTint))
+                    .foregroundStyle(.symbol)
             }
         }
         .monospacedDigit()
@@ -342,13 +342,13 @@ struct DockerConfirmationSheet: View {
                             "A volume may hold a database. Its data will be gone for good.",
                             systemImage: "exclamationmark.triangle"
                         )
-                        .foregroundStyle(Color(.blockedReason))
+                        .foregroundStyle(.blocked)
                     }
                     if Double(guaranteed) < Double(size) * 0.95 {
                         Text("At least \(guaranteed.sizeText) will be freed: other images share some of the layers.")
                     }
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
             }
             List {
@@ -359,14 +359,14 @@ struct DockerConfirmationSheet: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(item.title).lineLimit(1).truncationMode(.middle)
                                 // One under another: every tag that goes has to be seen (FR-210).
-                                Text(item.details(separator: "\n")).font(.callout).foregroundStyle(.secondary)
+                                Text(item.details(separator: "\n")).font(.callout).foregroundStyle(.quiet)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if item.kind == .image {
-                                    Text(row.recovery).font(.callout).foregroundStyle(.secondary)
+                                    Text(row.recovery).font(.callout).foregroundStyle(.quiet)
                                 }
                             }
                             Spacer(minLength: 12)
-                            Text(item.size.sizeText).monospacedDigit().foregroundStyle(.secondary)
+                            Text(item.size.sizeText).monospacedDigit().foregroundStyle(.quiet)
                         }
                         .padding(.vertical, 2)
                     }

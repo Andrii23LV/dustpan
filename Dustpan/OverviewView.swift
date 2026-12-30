@@ -24,7 +24,7 @@ struct OverviewView: View {
                     .pointerStyle(.link)
                 } else {
                     if let date = model.scannedAt {
-                        Text("Scanned \(date.relativeText)").font(.callout).foregroundStyle(.secondary)
+                        Text("Scanned \(date.relativeText)").font(.callout).foregroundStyle(.quiet)
                     }
                     Button(model.scannedAt == nil ? "Scan" : "Scan Again", systemImage: "arrow.clockwise") {
                         model.scan()
@@ -41,7 +41,7 @@ struct OverviewView: View {
                             Panel { categories }
                             if isScanning {
                                 Text("You can review results before the scan finishes.")
-                                    .font(.callout).foregroundStyle(.secondary)
+                                    .font(.callout).foregroundStyle(.quiet)
                             }
                         }
                     }
@@ -58,7 +58,7 @@ struct OverviewView: View {
                                 Spacer()
                                 Button("All history") { selection = .history }
                                     .buttonStyle(.plain)
-                                    .foregroundStyle(Color(.symbolTint))
+                                    .foregroundStyle(.symbol)
                                     .pointerStyle(.link)
                             }
                             Panel { recent }
@@ -105,14 +105,14 @@ struct OverviewView: View {
                 Spacer()
                 if let disk {
                     Text("\(disk.available.sizeText) of \(disk.total.sizeText) available")
-                        .foregroundStyle(.secondary).monospacedDigit()
+                        .foregroundStyle(.quiet).monospacedDigit()
                 }
             }
             if let disk {
                 DiskBar(disk: disk, removable: removableSize)
                 if isScanning {
                     Text(models.lazy.compactMap(\.checking).first?.shortened(home: model.workspace.home) ?? "")
-                        .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
                 } else if model.scannedAt != nil {
                     HStack(spacing: 16) {
                         legend(Color.accentColor, "Can be cleaned up")
@@ -122,7 +122,7 @@ struct OverviewView: View {
             }
             if models.contains(where: { !$0.isComplete && $0.scannedAt != nil }), !isScanning {
                 Label("Scan stopped. Showing what was found so far.", systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
         }
     }
@@ -130,7 +130,7 @@ struct OverviewView: View {
     private func legend(_ color: Color, _ title: LocalizedStringKey) -> some View {
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(title).font(.callout).foregroundStyle(.secondary)
+            Text(title).font(.callout).foregroundStyle(.quiet)
         }
     }
 
@@ -151,12 +151,12 @@ struct OverviewView: View {
                     SymbolIcon(name: category.section.symbol)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(category.section.title).fontWeight(.medium)
-                        Text(category.details).font(.callout).foregroundStyle(.secondary)
+                        Text(category.details).font(.callout).foregroundStyle(.quiet)
                     }
                     Spacer()
                     if category.isScanning { ProgressView().controlSize(.small) }
                     Text(category.size > 0 ? category.size.sizeText : "—").monospacedDigit()
-                    Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Image(systemName: "chevron.right").foregroundStyle(.quiet).accessibilityHidden(true)
                 }
                 .contentShape(.rect)
             }
@@ -225,7 +225,7 @@ struct OverviewView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Part of ~/Library").fontWeight(.medium)
                     Text("Without Full Disk Access, some caches and app leftovers can't be seen")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(.quiet)
                 }
                 Spacer()
                 GrantAccessButton()
@@ -237,7 +237,7 @@ struct OverviewView: View {
                 SymbolIcon(name: "folder.badge.questionmark")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(path.shortened(home: model.workspace.home)).lineLimit(1).truncationMode(.middle)
-                    Text("The folder is missing or can't be read").font(.callout).foregroundStyle(.secondary)
+                    Text("The folder is missing or can't be read").font(.callout).foregroundStyle(.quiet)
                 }
                 Spacer()
             }
@@ -245,7 +245,7 @@ struct OverviewView: View {
         }
         if unreadable.count > notChecked.count {
             Divider()
-            Text("and \(unreadable.count - notChecked.count) more").foregroundStyle(.secondary)
+            Text("and \(unreadable.count - notChecked.count) more").foregroundStyle(.quiet)
         }
     }
 
@@ -256,7 +256,7 @@ struct OverviewView: View {
                 OperationIcon(operation: operation)
                 Text(operation.title).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 12)
-                Text(operation.startedAt.relativeText).foregroundStyle(.secondary).monospacedDigit()
+                Text(operation.startedAt.relativeText).foregroundStyle(.quiet).monospacedDigit()
             }
             if operation.id != operations.last?.id { Divider() }
         }

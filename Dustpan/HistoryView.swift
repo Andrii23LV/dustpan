@@ -33,7 +33,7 @@ struct HistoryView: View {
 
     @ViewBuilder private var controls: some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: "magnifyingglass").foregroundStyle(.quiet).accessibilityHidden(true)
             TextField("Name or path", text: $model.search)
                 .textFieldStyle(.plain)
                 .focused($isSearching)
@@ -84,22 +84,22 @@ struct HistoryView: View {
                         Text("\(size(totals.inTrash)) in the Trash. Space is freed when you empty it.")
                     }
                 } icon: {
-                    Image(systemName: "trash").foregroundStyle(Color(.symbolTint))
+                    Image(systemName: "trash").foregroundStyle(.symbol)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 if model.recreatedFolders {
                     Label(
                         "The original folder was missing, so Dustpan created it again.",
                         systemImage: "folder.badge.plus"
                     )
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 }
                 if model.detachedWorktrees {
                     Label(
                         "The branch has moved or is open elsewhere, so the worktree is back at its commit without a branch.",
                         systemImage: "arrow.triangle.branch"
                     )
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 }
             }
             .listRowSeparator(.hidden)
@@ -126,7 +126,7 @@ struct HistoryView: View {
             Image(systemName: "clock.arrow.circlepath")
         }
         .font(.callout)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
@@ -155,16 +155,16 @@ private struct OperationRow: View {
                 HStack(spacing: 12) {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .frame(width: Self.arrowWidth)
                     Text(operation.startedAt.formatted(date: .omitted, time: .shortened))
-                        .monospacedDigit().foregroundStyle(.secondary).frame(width: Self.timeWidth, alignment: .leading)
+                        .monospacedDigit().foregroundStyle(.quiet).frame(width: Self.timeWidth, alignment: .leading)
                     OperationIcon(operation: operation)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(operation.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                         if let subtitle = operation.subtitle {
-                            Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                            Text(subtitle).font(.callout).foregroundStyle(.quiet).lineLimit(1)
                         }
                         if let problem = operation.problemText {
                             Label {
@@ -172,7 +172,7 @@ private struct OperationRow: View {
                             } icon: {
                                 Image(systemName: "exclamationmark.triangle")
                             }
-                            .font(.callout).foregroundStyle(Color(.blockedReason))
+                            .font(.callout).foregroundStyle(.blocked)
                         }
                     }
                     Spacer(minLength: 0)
@@ -192,7 +192,7 @@ private struct OperationRow: View {
                     } icon: {
                         Image(systemName: operation.statusSymbol)
                     }
-                    .foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    .foregroundStyle(.quiet).multilineTextAlignment(.trailing)
                 }
             }
             .frame(width: 190, alignment: .trailing)
@@ -209,15 +209,15 @@ private struct OperationRow: View {
                             entry.docker?.item.details(separator: " · ")
                             ?? (operation.kind == .sort ? entry.resultPath : nil) ?? entry.originalPath
                         Text(place)
-                            .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
                             .help(place)
                     }
                     Spacer(minLength: 12)
-                    Text(size(entry.size)).monospacedDigit().foregroundStyle(.secondary)
+                    Text(size(entry.size)).monospacedDigit().foregroundStyle(.quiet)
                     // Not a Group: an empty one would lose the frame and break the column.
                     HStack {
                         if let text = entry.stateText {
-                            Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                            Text(text).foregroundStyle(.quiet).multilineTextAlignment(.trailing)
                         }
                         if operation.kind == .trash || operation.kind == .sort, entry.state == .done,
                             operation.entries.count > 1
@@ -268,11 +268,11 @@ struct ConflictSheet: View {
                 Label {
                     Text("Put back \(conflict.restored) of \(conflict.total)")
                 } icon: {
-                    Image(systemName: "exclamationmark.triangle").foregroundStyle(Color(.blockedReason))
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
                 }
                 .font(.headline)
                 Text("Another item with the same name is already there. Dustpan didn't overwrite anything.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
             GroupBox {
@@ -284,7 +284,7 @@ struct ConflictSheet: View {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(entry.name).fontWeight(.medium)
                                     Text(entry.originalPath)
-                                        .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                        .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
                                 }
                             }
                         }

@@ -52,7 +52,7 @@ final class CleaningModel {
     /// Why a row stayed: a problem, or `nil` when the result is not known.
     struct Failure { var problem: Problem? }
 
-    private struct SavedResult: Codable {
+    struct SavedResult: Codable {
         var findings: [Finding]
         var unreadable: [String]
         var scannedAt: Date
@@ -152,7 +152,10 @@ final class CleaningModel {
     /// Without anything counted twice (FR-003): an old file may be a duplicate too.
     var removableSize: Int64 {
         var seen: Set<String> = []
-        return removable.withoutNested.flatMap(\.items).reduce(0) { $0 + (seen.insert($1.path).inserted ? $1.size : 0) }
+        // Without a date an app may be picked but is not suggested, so neither is what it left (FR-401).
+        let unknown = Set(findings.filter { $0.reason == .launchUnknown }.map(\.id))
+        let suggested = removable.filter { !unknown.contains($0.id) && !unknown.contains($0.owner ?? "") }
+        return suggested.withoutNested.flatMap(\.items).reduce(0) { $0 + (seen.insert($1.path).inserted ? $1.size : 0) }
     }
     /// Exactly what the confirmation lists and the action takes. In Files only from the open tab.
     var chosen: [Finding] {

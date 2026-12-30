@@ -1,4 +1,5 @@
 #if DEBUG
+    import AppKit
     import DustpanExecution
     import DustpanModel
     import DustpanSystem
@@ -70,6 +71,15 @@
                 case "focus": cleaning.focused = cleaning.rows(of: .worktrees).first?.id
                 case "blocked": cleaning.focused = cleaning.findings.first { !$0.canBeRemoved }?.id
                 case "settings": openSettings()
+                case "keyboard":
+                    // The selected row looks different when the list has the keyboard focus.
+                    try? await Task.sleep(for: .milliseconds(200))
+                    for window in NSApp.windows {
+                        let table = window.contentView?.descendants.first {
+                            ($0 as? NSTableView)?.selectedRow ?? -1 >= 0
+                        }
+                        if let table { window.makeFirstResponder(table) }
+                    }
                 case "change":
                     for finding in cleaning.chosen.prefix(1) {
                         FileManager.default.createFile(atPath: finding.id + "/new.txt", contents: nil)
@@ -178,5 +188,9 @@
             // Now something else is at the place of report.pdf.
             _ = try item("Downloads/report.pdf", .file, 0, .notOpened(days: 0))
         }
+    }
+
+    extension NSView {
+        fileprivate var descendants: [NSView] { subviews + subviews.flatMap(\.descendants) }
     }
 #endif

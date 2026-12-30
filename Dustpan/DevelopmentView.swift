@@ -103,7 +103,7 @@ private struct FindingRow: View {
                 .lineLimit(1)
                 .foregroundStyle(
                     failure != nil || !finding.canBeRemoved
-                        ? AnyShapeStyle(Color(.blockedReason)) : AnyShapeStyle(.secondary)
+                        ? TextStyle.blocked : .quiet
                 )
             }
             Spacer(minLength: 12)
@@ -161,12 +161,12 @@ private struct FindingDetails: View {
                         Text(
                             finding.items.map { $0.path.shortened(home: model.workspace.home) }.joined(separator: "\n")
                         )
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(.quiet)
                     }
                     ForEach(facts(of: finding)) { fact in
                         Divider()
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(fact.title).font(.callout).foregroundStyle(.secondary)
+                            Text(fact.title).font(.callout).foregroundStyle(.quiet)
                             Text(fact.value)
                         }
                         .accessibilityElement(children: .combine)
@@ -186,7 +186,7 @@ private struct FindingDetails: View {
                 .padding(16)
             } else {
                 Text("Select a row to see the details")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(24)
@@ -226,7 +226,7 @@ struct CleaningBar: View {
                         let number = min(progress.completed + 1, progress.total)
                         Text("Cleaning up: \(number) of \(progress.total)").fontWeight(.semibold).monospacedDigit()
                         if let current = model.findings.first(where: { $0.id == progress.current }) {
-                            Text(current.title).foregroundStyle(.secondary).lineLimit(1)
+                            Text(current.title).foregroundStyle(.quiet).lineLimit(1)
                         }
                     }
                     ProgressView(value: Double(progress.completed), total: Double(progress.total))
@@ -259,7 +259,7 @@ struct CleaningBar: View {
             } else {
                 let chosen = model.chosen
                 if chosen.isEmpty {
-                    Text("Nothing selected").foregroundStyle(.secondary)
+                    Text("Nothing selected").foregroundStyle(.quiet)
                 } else {
                     Text(selection(chosen)).monospacedDigit()
                 }
@@ -312,15 +312,15 @@ private struct SummaryText: View {
             } else {
                 HStack(spacing: 6) {
                     Text(result).fontWeight(.semibold)
-                    Text(note).foregroundStyle(.secondary)
+                    Text(note).foregroundStyle(.quiet)
                 }
             }
         } icon: {
             if failures > 0 {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(Color(.blockedReason))
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
             } else {
                 Image(systemName: summary.shown > 0 ? "testtube.2" : "checkmark.circle.fill")
-                    .foregroundStyle(Color(.symbolTint))
+                    .foregroundStyle(.symbol)
             }
         }
         .monospacedDigit()
@@ -379,7 +379,7 @@ struct ConfirmationSheet: View {
                         Text("At least \(guaranteed.sizeText) will be freed: other folders share some of the files.")
                     }
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize(horizontal: false, vertical: true)
             }
             List(chosen) { finding in
@@ -388,14 +388,14 @@ struct ConfirmationSheet: View {
                         FindingIcon(finding: finding)
                         Text(finding.title).lineLimit(1).truncationMode(.middle)
                         Spacer(minLength: 12)
-                        Text(finding.size.sizeText).monospacedDigit().foregroundStyle(.secondary)
+                        Text(finding.size.sizeText).monospacedDigit().foregroundStyle(.quiet)
                     }
                     if let files = finding.worktree?.ignoredFiles, !files.isEmpty {
                         Text("To the Trash: \(files.formatted(.list(type: .and)))")
-                            .font(.callout).foregroundStyle(.secondary).padding(.leading, 34)
+                            .font(.callout).foregroundStyle(.quiet).padding(.leading, 34)
                     }
                     ForEach(paths(of: finding), id: \.self) { path in
-                        Text(path).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        Text(path).font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
                             .help(path).padding(.leading, 34)
                     }
                 }

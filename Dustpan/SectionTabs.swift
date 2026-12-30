@@ -17,11 +17,11 @@ struct SectionTabs: View {
                     HStack(spacing: 6) {
                         Image(systemName: section.symbol)
                             .foregroundStyle(
-                                section == selection ? AnyShapeStyle(Color(.symbolTint)) : AnyShapeStyle(.secondary)
+                                section == selection ? TextStyle.symbol : .quiet
                             )
                         Text(section.title)
                         if showsSizes, let size = sizes[section], size > 0 {
-                            Text(size.sizeText).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                            Text(size.sizeText).font(.callout).monospacedDigit().foregroundStyle(.quiet)
                         }
                     }
                     .fixedSize()

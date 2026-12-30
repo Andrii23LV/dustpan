@@ -50,7 +50,7 @@ struct SymbolIcon: View {
     var body: some View {
         Image(systemName: name)
             .font(.system(size: 16))
-            .foregroundStyle(Color(.symbolTint))
+            .foregroundStyle(.symbol)
             .frame(width: 24, height: 24)
             .accessibilityHidden(true)
     }

@@ -140,7 +140,7 @@ private struct AppDetails: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(finding.title).font(.headline)
                         Text(finding.id.shortened(home: model.workspace.home))
-                            .font(.callout).foregroundStyle(.secondary)
+                            .font(.callout).foregroundStyle(.quiet)
                     }
                     if let failure = model.failures[finding.id] {
                         fact("What happened", failure.problem?.text ?? "Dustpan can't tell whether it was moved")
@@ -155,7 +155,7 @@ private struct AppDetails: View {
                     } else if !finding.canBeRemoved {
                         ForEach(finding.facts.prefix(2)) { fact in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(fact.title).font(.callout).foregroundStyle(.secondary)
+                                Text(fact.title).font(.callout).foregroundStyle(.quiet)
                                 Text(fact.value)
                             }
                         }
@@ -173,7 +173,7 @@ private struct AppDetails: View {
                 .padding(16)
             } else {
                 Text("Select a row to see the details")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(24)
@@ -183,7 +183,7 @@ private struct AppDetails: View {
 
     private func fact(_ title: LocalizedStringResource, _ value: LocalizedStringResource) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.callout).foregroundStyle(.secondary)
+            Text(title).font(.callout).foregroundStyle(.quiet)
             Text(value)
         }
         .accessibilityElement(children: .combine)
@@ -208,12 +208,12 @@ private struct AppDetails: View {
                             .disabled(!app.canBeRemoved || model.isBusy)
                             .help(leftover.id.shortened(home: model.workspace.home))
                             Spacer(minLength: 8)
-                            Text(leftover.size.sizeText).monospacedDigit().foregroundStyle(.secondary)
+                            Text(leftover.size.sizeText).monospacedDigit().foregroundStyle(.quiet)
                         }
                     }
                 }
                 Text("They may contain your settings, so they aren't selected.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.quiet)
             }
         }
     }
@@ -224,7 +224,7 @@ private struct AppDetails: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text("Installed with Homebrew").fontWeight(.medium)
             Text("Homebrew will still think it is installed. It is better to remove it with this command:")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.quiet)
             HStack(alignment: .top) {
                 Text(verbatim: command).font(.callout.monospaced()).textSelection(.enabled)
                 Spacer(minLength: 4)

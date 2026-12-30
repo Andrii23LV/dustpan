@@ -75,11 +75,11 @@ struct FindingName: View {
                 Group {
                     if let failure {
                         Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
-                            .foregroundStyle(Color(.blockedReason))
+                            .foregroundStyle(.blocked)
                     } else if !finding.canBeRemoved {
-                        Text(finding.statusText).foregroundStyle(Color(.blockedReason))
+                        Text(finding.statusText).foregroundStyle(.blocked)
                     } else if let note {
-                        Text(note).foregroundStyle(.secondary)
+                        Text(note).foregroundStyle(.quiet)
                     }
                 }
                 .font(.callout).lineLimit(2)

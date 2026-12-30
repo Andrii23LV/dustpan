@@ -19,7 +19,7 @@ struct WelcomeView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("What Dustpan can check").font(.largeTitle.weight(.semibold))
                     Text("Dustpan only finds and suggests. Nothing is deleted or moved until you confirm.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 Panel {
                     FolderList(title: "Project folders", symbol: "folder", paths: $folders, home: model.workspace.home)
@@ -29,11 +29,11 @@ struct WelcomeView: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Full Disk Access").fontWeight(.medium)
                             Text("Optional. Needed to see all caches and app leftovers.")
-                                .font(.callout).foregroundStyle(.secondary)
+                                .font(.callout).foregroundStyle(.quiet)
                         }
                         Spacer()
                         if FullDiskAccess.isGranted {
-                            Label("Granted", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                            Label("Granted", systemImage: "checkmark.circle").foregroundStyle(.quiet)
                         } else {
                             GrantAccessButton()
                         }
@@ -44,7 +44,7 @@ struct WelcomeView: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Never checked").fontWeight(.medium)
                             Text("Passwords, SSH keys, mail, messages, Photos and Music libraries")
-                                .font(.callout).foregroundStyle(.secondary)
+                                .font(.callout).foregroundStyle(.quiet)
                         }
                     }
                 }
@@ -85,7 +85,7 @@ struct FolderList: View {
                 Spacer()
                 Button("Add…", systemImage: "plus") { isAdding = true }.pointerStyle(.link)
             }
-            if paths.isEmpty { Text("None").foregroundStyle(.secondary).padding(.leading, 36) }
+            if paths.isEmpty { Text("None").foregroundStyle(.quiet).padding(.leading, 36) }
             ForEach(paths, id: \.self) { path in
                 HStack {
                     Text(path.shortened(home: home)).lineLimit(1).truncationMode(.middle).help(path)

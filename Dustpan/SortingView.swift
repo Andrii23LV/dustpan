@@ -51,9 +51,9 @@ struct SortingView: View {
                                 Text(move.item.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                                 if let failure = sorting.failures[move.id] {
                                     Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
-                                        .font(.callout).foregroundStyle(Color(.blockedReason)).lineLimit(2)
+                                        .font(.callout).foregroundStyle(.blocked).lineLimit(2)
                                 } else if move.name != move.item.name {
-                                    Text("Becomes \(move.name)").font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                                    Text("Becomes \(move.name)").font(.callout).foregroundStyle(.quiet).lineLimit(1)
                                 }
                             }
                         }
@@ -61,7 +61,7 @@ struct SortingView: View {
                         Text(move.folder.placeText(home: home)).lineLimit(1).truncationMode(.middle)
                             .help(move.folder)
                             .frame(width: 210, alignment: .leading)
-                        Text(move.item.reason.text).foregroundStyle(.secondary).lineLimit(1)
+                        Text(move.item.reason.text).foregroundStyle(.quiet).lineLimit(1)
                             .frame(width: 140, alignment: .leading)
                     }
                     .padding(.vertical, 4)
@@ -97,17 +97,17 @@ struct SortingView: View {
         HStack(spacing: 12) {
             if sorting.isSorting {
                 ProgressView().controlSize(.small)
-                Text("Sorting…").foregroundStyle(.secondary)
+                Text("Sorting…").foregroundStyle(.quiet)
                 Spacer(minLength: 0)
             } else if let summary = sorting.summary {
                 Label {
                     Text(text(of: summary)).lineLimit(2)
                 } icon: {
                     if summary.problem != nil || summary.moved + summary.shown < summary.total {
-                        Image(systemName: "exclamationmark.triangle").foregroundStyle(Color(.blockedReason))
+                        Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
                     } else {
                         Image(systemName: summary.shown > 0 ? "testtube.2" : "checkmark.circle.fill")
-                            .foregroundStyle(Color(.symbolTint))
+                            .foregroundStyle(.symbol)
                     }
                 }
                 .monospacedDigit()
@@ -121,7 +121,7 @@ struct SortingView: View {
                 }
                 if !sorting.moves.isEmpty { action }
             } else {
-                Text("You can undo the sorting in History.").foregroundStyle(.secondary)
+                Text("You can undo the sorting in History.").foregroundStyle(.quiet)
                 Spacer(minLength: 0)
                 if !sorting.moves.isEmpty { action }
             }
@@ -173,7 +173,7 @@ struct SortingView: View {
                 .pointerStyle(.link)
                 Text("By type").font(.headline).padding(.top, 10)
                 Text("For files that none of your rules fits. The folders are created in Downloads.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.quiet)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -190,11 +190,11 @@ struct SortingView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(rule.name).fontWeight(.medium)
                     Text(rule.conditions.map(\.text).joined(separator: ", "))
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(.quiet)
                     if sorting.accepts(rule.folder) {
-                        Text(rule.folder.placeText(home: home)).font(.callout).foregroundStyle(.secondary)
+                        Text(rule.folder.placeText(home: home)).font(.callout).foregroundStyle(.quiet)
                     } else {
-                        Text("This folder can't be used").font(.callout).foregroundStyle(Color(.blockedReason))
+                        Text("This folder can't be used").font(.callout).foregroundStyle(.blocked)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -320,24 +320,24 @@ private struct SortRuleEditor: View {
             Text("Sorting Rule").font(.headline)
             TextField("Rule name", text: $rule.name).textFieldStyle(.roundedBorder)
             VStack(alignment: .leading, spacing: 8) {
-                Text("All of these must be true").font(.callout).foregroundStyle(.secondary)
+                Text("All of these must be true").font(.callout).foregroundStyle(.quiet)
                 ForEach(rule.conditions.indices, id: \.self) { index in row(at: index) }
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Move to")
                     Text(rule.folder.isEmpty ? String(localized: "No folder yet") : rule.folder.placeText(home: home))
-                        .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).help(rule.folder)
+                        .foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle).help(rule.folder)
                     Spacer()
                     Button("Choose…", systemImage: "folder") { isChoosing = true }.pointerStyle(.link)
                 }
                 if !rule.folder.isEmpty, !isFolderFine {
                     Text("Files can't go there: the place is protected, on another disk, or it is Downloads itself.")
-                        .font(.callout).foregroundStyle(Color(.blockedReason))
+                        .font(.callout).foregroundStyle(.blocked)
                 }
             }
             HStack {
-                if isComplete, let matches { Text("Fits \(matches) files").foregroundStyle(.secondary) }
+                if isComplete, let matches { Text("Fits \(matches) files").foregroundStyle(.quiet) }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.pointerStyle(.link)
                 Button("Save") {

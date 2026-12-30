@@ -7,11 +7,11 @@ struct StatusBanners: View {
     var body: some View {
         if history.isUnavailable {
             HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(Color(.blockedReason))
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Cleaning is off: history can't be saved.").fontWeight(.semibold)
                     Text("Without it, actions couldn't be undone. Check that your disk isn't full.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 Spacer()
                 Button("Try Again", systemImage: "arrow.clockwise") { Task { await history.load() } }.pointerStyle(
@@ -35,7 +35,7 @@ struct StatusBanners: View {
                 Image(systemName: "testtube.2")
             }
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 5)
             .overlay(alignment: .bottom) { Divider() }

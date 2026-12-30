@@ -127,6 +127,24 @@ import Testing
         #expect(demo.apps.leftovers(of: hub).map(\.name) == ["Application Support", "Caches"])
     }
 
+    @Test func `FR-401 apps without a date are not in the sum`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.apps)
+        let all = demo.apps.removableSize
+        #expect(all == demo.apps.removable.totalSize)
+        let hub = try #require(demo.apps.rows.first { $0.name == "Unity Hub" })
+        let rest = all - hub.size - demo.apps.leftovers(of: hub).totalSize
+        let file = demo.workspace.folder.appending(path: "last-apps.json")
+        var saved = try JSONDecoder().decode(CleaningModel.SavedResult.self, from: Data(contentsOf: file))
+        let index = try #require(saved.findings.firstIndex { $0.id == hub.id })
+        saved.findings[index].items[0].reason = .launchUnknown
+        try JSONEncoder().encode(saved).write(to: file)
+        let model = CleaningModel(demo.workspace, section: .apps)
+        #expect(model.removable.count == demo.apps.removable.count, "It can still be picked")
+        #expect(model.removableSize == rest)
+    }
+
     @Test func `FR-431 a leftover goes only together with its app`() async throws {
         let demo = try Demo()
         defer { demo.remove() }
