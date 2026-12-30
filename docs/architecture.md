@@ -83,11 +83,11 @@ AsyncStream<Progress> ──► Екран
 ```sql
 operation(id, kind, undo_of, started_at)
 entry(id, operation_id, undo_of, worktree, link_count, item_kind, source_path, result_path, volume_uuid,
-      file_id, size, guaranteed_size, reason, state, problem, updated_at)
+      file_id, size, guaranteed_size, reason, state, problem, updated_at, docker)
 ```
 
 Стани запису: `intended → done | shown | skipped | failed | unknown`, потім `done → restored | gone`.
-Поля для Docker (теги, digest) додасть міграція в M3.
+Об'єкт Docker (`docker`, версія 4) записано цілком: контекст, ID, теги, digest. Такі операції мають вид `delete`: Кошика в Docker немає.
 
 База відкривається з винятковим блокуванням, тож друга копія програми не може працювати з тією самою історією. Том записується за UUID, бо номер пристрою змінюється після перезавантаження.
 
@@ -100,6 +100,7 @@ entry(id, operation_id, undo_of, worktree, link_count, item_kind, source_path, r
 | File ID не знайдено | невідомо, показати людині |
 | Worktree: немає папки й запису в `git worktree list` | виконано |
 | Docker: об'єкта з цим ID немає | виконано |
+| Docker не відповідає, або це був кеш збірок | невідомо |
 
 Поточний шлях об'єкта за file ID дає `fsgetpath`, без відкриття самого файла. Перевірено також для файла, перейменованого в Кошику.
 
@@ -112,10 +113,10 @@ entry(id, operation_id, undo_of, worktree, link_count, item_kind, source_path, r
 | У Кошик | `FileManager.trashItem` | `renamex_np` з `RENAME_EXCL` на старе місце |
 | Сортування | `renamex_np` з `RENAME_EXCL`, за збігу назв наступний номер | так само назад |
 | Worktree | невідновлювані ігноровані файли в Кошик, потім `git worktree remove` | `git worktree add`, потім файли з Кошика |
-| Імідж | `docker image rm <тег>` або digest | немає |
+| Імідж | `docker image rm --no-prune <тег>` або digest | немає |
 | Контейнер | `docker container rm <ID>` | немає |
 | Том | `docker volume rm <назва>` | немає |
-| Build cache | `docker builder prune --force --filter until=720h` | немає |
+| Build cache | `docker builder prune --builder <контекст> --force --filter until=720h` | немає |
 
 - `RENAME_EXCL` робить перевірку й перейменування однією дією: файл, що з'явився щойно, не буде перезаписано (перевірено експериментом).
 - `--force` у `builder prune` лише вимикає запитання в терміналі. Підтвердження вже було в програмі.
@@ -169,7 +170,7 @@ entry(id, operation_id, undo_of, worktree, link_count, item_kind, source_path, r
 | Правила | Чисті функції: пороги, захищені місця, вибір папки | Swift Testing, `DustpanModelTests` |
 | Сканери | Фікстури в тимчасовій папці, справжній git, підставний Docker | `DustpanScanTests` |
 | Виконавець | Фікстури, підставні збої, аварійна зупинка окремого процесу | `DustpanExecutionTests` |
-| Docker наживо | Вимкнено за замовчуванням. Лише ресурси з міткою `dustpan.test`, створені тестом | `DustpanDockerLiveTests` |
+| Docker наживо | Вимкнено за замовчуванням. Лише ресурси з міткою `dustpan.test`, створені тестом | `DockerLiveTests`, `DUSTPAN_DOCKER_LIVE=1` |
 | Інтерфейс | Стани моделей і переклади. Знімки екранів обома темами переглядаються вручну | `DustpanTests` |
 
 Тести не торкаються домашньої папки: корінь `HOME` передається в ядро як параметр. Кошик у тестах підставний, крім одного тесту, який переносить власний файл у справжній Кошик і повертає його.

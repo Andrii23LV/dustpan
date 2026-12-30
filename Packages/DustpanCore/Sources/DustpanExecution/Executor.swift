@@ -78,8 +78,9 @@ public actor Executor {
     public struct Busy: Error {}
 
     private let configuration: Configuration
-    private let mutator: any Mutator
+    let mutator: any Mutator
     private let git: Git?
+    let docker: Docker?
     let journal: Journal
     private let locator: FileLocator
     private let volumeID: Int32
@@ -90,13 +91,17 @@ public actor Executor {
         try self.init(configuration, mutator: configuration.isDryRun ? DryRunMutator() : LiveMutator())
     }
 
-    init(_ configuration: Configuration, mutator: any Mutator, git: Git? = .installed) throws {
+    init(_ configuration: Configuration, mutator: any Mutator, git: Git? = .installed, docker: Docker? = .installed)
+        throws
+    {
         self.configuration = configuration
         self.mutator = mutator
         self.git = git?.uncancellable
+        self.docker = docker?.uncancellable
         locator = try FileLocator(volumeOf: configuration.home)
         volumeID = try FileStatus(path: configuration.home).identity.volumeID
         journal = try Journal(path: configuration.database)
+        try Self.recoverDocker(journal, self.docker)
         try Self.recover(journal, locator: locator, trashFolders: configuration.trashFolders, git: self.git)
     }
 
@@ -584,10 +589,10 @@ public actor Executor {
 
     // MARK: Shared steps
 
-    private typealias Record = () throws -> Void
+    typealias Record = () throws -> Void
 
     /// Journal first, action second, result third. One failure does not stop the rest (SAFE-011).
-    private func perform<Subject: Sendable>(
+    func perform<Subject: Sendable>(
         _ subjects: [Subject],
         kind: HistoryOperation.Kind,
         undoOf: Int64?,
@@ -665,7 +670,7 @@ public actor Executor {
 
     private static func recover(_ journal: Journal, locator: FileLocator, trashFolders: [String], git: Git?) throws {
         for operation in try journal.operations() {
-            for entry in operation.entries where entry.state == .intended {
+            for entry in operation.entries where entry.state == .intended && entry.docker == nil {
                 if entry.kind == .worktree {
                     try recoverWorktree(entry, journal, git)
                     continue
@@ -678,7 +683,7 @@ public actor Executor {
                 case (.restore, .elsewhere(let path)):
                     guard let original = entry.undoOf else { continue }
                     try journal.finishRestore(entry.id, original: original, path: path, at: .now)
-                case (.trash, _), (.restore, .nowhere):
+                case (.trash, _), (.restore, .nowhere), (.delete, _):
                     try journal.update(entry.id, state: .unknown, at: .now)
                 }
             }

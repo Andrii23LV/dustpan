@@ -2,6 +2,7 @@ import Foundation
 
 public enum ItemKind: String, Codable, CaseIterable, Sendable {
     case file, folder, app, nodeModules, cache, worktree
+    case dockerImage, dockerContainer, dockerVolume, dockerCache
 }
 
 /// Why the app suggested the item. Data only: the app turns it into text.
@@ -12,6 +13,8 @@ public enum Reason: Codable, Hashable, Sendable {
     case cache(Cache)
     /// Git does not track the file and it cannot be made again, so it goes to the Trash with its worktree (FR-106).
     case ignoredInWorktree
+    /// No container needs it, or the container is stopped (FR-202, FR-204).
+    case unusedInDocker
 }
 
 /// Something the user can remove, exactly as it was when the scanner saw it.

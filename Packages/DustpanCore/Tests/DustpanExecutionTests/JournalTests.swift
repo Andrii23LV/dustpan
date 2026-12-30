@@ -59,7 +59,8 @@ import Testing
     var database: OpaquePointer?
     #expect(sqlite3_open(fixture.database, &database) == SQLITE_OK)
     let downgrade =
-        "ALTER TABLE entry DROP COLUMN link_count; ALTER TABLE entry DROP COLUMN worktree; PRAGMA user_version=1"
+        ["link_count", "worktree", "docker"].map { "ALTER TABLE entry DROP COLUMN \($0);" }.joined()
+        + "PRAGMA user_version=1"
     #expect(sqlite3_exec(database, downgrade, nil, nil, nil) == SQLITE_OK)
     sqlite3_close(database)
     let again = try fixture.executor()

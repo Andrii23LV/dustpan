@@ -11,7 +11,7 @@ public struct JournalError: Error, Hashable, Sendable {
 /// Records what is about to happen before it happens. Not thread-safe: the executor owns it.
 final class Journal {
     private let database: OpaquePointer
-    private static let version: Int32 = 3
+    private static let version: Int32 = 4
 
     init(path: String) throws {
         var handle: OpaquePointer?
@@ -62,6 +62,7 @@ final class Journal {
             }
             if version < 2 { try execute("ALTER TABLE entry ADD COLUMN link_count INTEGER NOT NULL DEFAULT 1") }
             if version < 3 { try execute("ALTER TABLE entry ADD COLUMN worktree TEXT") }
+            if version < 4 { try execute("ALTER TABLE entry ADD COLUMN docker TEXT") }
             try execute("PRAGMA user_version=\(Self.version)")
         }
     }
@@ -82,17 +83,19 @@ final class Journal {
         _ item: Item,
         linkCount: Int,
         worktree: WorktreeRecord? = nil,
+        docker: DockerRecord? = nil,
         operation: Int64,
         volumeUUID: String,
         at date: Date
     ) throws -> Int64 {
         try run(
             """
-            INSERT INTO entry(operation_id, worktree, link_count, item_kind, source_path, volume_uuid, file_id, size,
-                guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO entry(operation_id, worktree, docker, link_count, item_kind, source_path, volume_uuid, file_id,
+                size, guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
             operation,
             try worktree.map(JSONText.encode),
+            try docker.map(JSONText.encode),
             Int64(linkCount),
             item.kind.rawValue,
             item.path,
@@ -183,7 +186,7 @@ final class Journal {
         let entries = try rows(
             """
             SELECT id, operation_id, undo_of, item_kind, source_path, result_path, volume_uuid, file_id, size,
-                guaranteed_size, reason, state, problem, updated_at, link_count, worktree FROM entry ORDER BY id
+                guaranteed_size, reason, state, problem, updated_at, link_count, worktree, docker FROM entry ORDER BY id
             """
         ) { row in
             guard let kind = ItemKind(rawValue: row.text(3)), let state = EntryState(rawValue: row.text(11)) else {
@@ -205,7 +208,8 @@ final class Journal {
                 problem: row.optionalText(12) == nil ? nil : try row.json(12, Problem.self),
                 updatedAt: Date(timeIntervalSince1970: row.double(13)),
                 linkCount: Int(row.int(14)),
-                worktree: row.optionalText(15) == nil ? nil : try row.json(15, WorktreeRecord.self)
+                worktree: row.optionalText(15) == nil ? nil : try row.json(15, WorktreeRecord.self),
+                docker: row.optionalText(16) == nil ? nil : try row.json(16, DockerRecord.self)
             )
         }
         let byOperation = Dictionary(grouping: entries, by: \.operationID)

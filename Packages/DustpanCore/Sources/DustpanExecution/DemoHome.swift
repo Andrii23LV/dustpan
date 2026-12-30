@@ -8,10 +8,15 @@
         private static let old = Date.now.addingTimeInterval(-64 * 86_400)
 
         /// Its Trash is a folder next to the samples, so nothing ends up in the user's own Trash.
-        public static func executor(_ configuration: Executor.Configuration) throws -> Executor {
+        /// - Parameter docker: the script of `DemoDocker`.
+        public static func executor(_ configuration: Executor.Configuration, docker: String) throws -> Executor {
             let trash = configuration.trashFolders[0]
             try FileManager.default.createDirectory(atPath: trash, withIntermediateDirectories: true)
-            return try Executor(configuration, mutator: FolderMutator(trash: trash))
+            return try Executor(
+                configuration,
+                mutator: FolderMutator(trash: trash),
+                docker: Docker(executable: docker)
+            )
         }
 
         private struct FolderMutator: Mutator {

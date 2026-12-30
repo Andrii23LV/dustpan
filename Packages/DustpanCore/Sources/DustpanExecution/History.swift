@@ -23,6 +23,12 @@ public struct WorktreeRecord: Hashable, Codable, Sendable {
     public var commit: String
 }
 
+public struct DockerRecord: Hashable, Codable, Sendable {
+    public var context: String
+    /// With the tags and digests that help to get an image back (FR-214).
+    public var item: DockerItem
+}
+
 public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public let id: Int64
     public let operationID: Int64
@@ -44,14 +50,21 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
     let linkCount: Int
     /// What is needed to make a removed worktree again.
     public let worktree: WorktreeRecord?
+    public let docker: DockerRecord?
 
     /// The user's own path, never the one inside the Trash.
     public var originalPath: String { undoOf == nil ? sourcePath : resultPath ?? sourcePath }
-    public var name: String { (originalPath as NSString).lastPathComponent }
+    public var name: String {
+        docker == nil ? (originalPath as NSString).lastPathComponent : originalPath
+    }
 }
 
 public struct HistoryOperation: Identifiable, Hashable, Sendable {
-    public enum Kind: String, Codable, Sendable { case trash, restore }
+    public enum Kind: String, Codable, Sendable {
+        case trash, restore
+        /// Docker has no Trash.
+        case delete
+    }
 
     /// Exactly one per operation (FR-511).
     public enum Status: Hashable, Sendable {
@@ -74,7 +87,7 @@ public struct HistoryOperation: Identifiable, Hashable, Sendable {
     public var status: Status {
         func count(_ state: EntryState) -> Int { entries.count { $0.state == state } }
         if kind == .restore { return .irreversible }
-        if count(.done) > 0 { return .canRestore(count(.done)) }
+        if count(.done) > 0 { return kind == .delete ? .irreversible : .canRestore(count(.done)) }
         if count(.restored) > 0 { return .restored(count(.restored), of: count(.restored) + count(.gone)) }
         if count(.gone) > 0 { return .gone }
         return count(.unknown) > 0 ? .unknown : .nothingDone
@@ -97,9 +110,9 @@ public struct HistoryTotals: Hashable, Sendable {
     public var inTrash: Int64 = 0
 
     public init(_ operations: [HistoryOperation]) {
-        for entry in operations.filter({ $0.kind == .trash }).flatMap(\.entries) {
-            // Git deletes a worktree at once; only its ignored files go to the Trash.
-            let isDeleted = entry.kind == .worktree && entry.state == .done
+        for entry in operations.filter({ $0.kind != .restore }).flatMap(\.entries) {
+            // Git and Docker delete at once; only the ignored files of a worktree go to the Trash.
+            let isDeleted = (entry.kind == .worktree || entry.docker != nil) && entry.state == .done
             if entry.state == .gone || isDeleted { freed += entry.guaranteedSize }
             if entry.state == .done, !isDeleted { inTrash += entry.size }
         }

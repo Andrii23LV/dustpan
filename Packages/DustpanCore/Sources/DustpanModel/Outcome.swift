@@ -25,6 +25,9 @@ public enum Problem: Error, Codable, Hashable, Sendable {
     case git(String)
     /// Git removed the worktree but could not delete some files. They are still in its folder.
     case leftovers
+    /// A container started to use it after the scan.
+    case inUse
+    case docker(String)
 }
 
 public enum Outcome: Hashable, Sendable {

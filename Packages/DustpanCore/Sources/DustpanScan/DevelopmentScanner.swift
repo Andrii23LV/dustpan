@@ -253,7 +253,8 @@ public struct DevelopmentScanner: Sendable {
                 let project = Project(owning: item.path)
                 let finding = try await finding(for: project, [item.path], item.kind, processes, measuring: false)
                 return finding?.canBeRemoved == true
-            case (.file, _), (.folder, _), (.app, _):
+            case (.file, _), (.folder, _), (.app, _), (.dockerImage, _), (.dockerContainer, _), (.dockerVolume, _),
+                (.dockerCache, _):
                 return false
             }
         } catch {
