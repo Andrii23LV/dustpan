@@ -133,17 +133,24 @@ nonisolated private final class Broken: @unchecked Sendable { var value = true }
 
 @Test func `FR-605 every reason and problem has a Ukrainian text`() {
     let reasons: [Reason] =
-        [.projectInactive(days: 5), .notOpened(days: 5), .worktreeInactive(days: 5), .ignoredInWorktree]
+        [
+            .projectInactive(days: 5), .notOpened(days: 5), .worktreeInactive(days: 5), .ignoredInWorktree,
+            .unusedInDocker, .added(days: 5), .unchanged(days: 5), .installer(app: "x", isCertain: true),
+            .installer(app: "x", isCertain: false), .duplicate(of: "/x"), .notLaunched(days: 5), .launchUnknown,
+            .leftover(bundleID: "x", app: "/x.app"), .sorted(rule: "x"), .sorted(rule: nil),
+        ]
         + Cache.allCases.map(Reason.cache)
     let problems: [Problem] = [
         .protectedPlace, .secretFile, .cloudOnly, .changed, .reasonExpired, .missing, .noPermission, .placeTaken,
         .notInTrash, .interrupted, .system(code: 5, domain: "x"), .containsRepository, .commitMissing,
         .repositoryMissing, .worktreeNotRestored, .git("x"), .leftovers, .inUse, .docker("x"),
+        .tagsRemoved(["x"], message: "x"),
     ]
     let blockers: [Blocker] = [
         .changedFiles(2), .hiddenChanges(2), .unpushedCommits(2), .noRemote, .locked, .nestedRepository,
         .unfinishedOperation, .folderMissing, .noLockfile, .trackedByGit, .active(days: 0), .active(days: 3),
         .unknownActivity, .inUse(by: "x"), .cloudOnly, .unreadable,
+        .backgroundItem,
     ]
     for var text in reasons.map(\.text) + problems.map(\.text) + problems.map(\.advice) + blockers.map(\.text)
         + blockers.compactMap(\.advice)

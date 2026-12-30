@@ -11,12 +11,6 @@ extension Fixture {
     private static func age(_ path: String) throws {
         let old = Date.now - 86_400
         try FileManager.default.setAttributes([.creationDate: old, .modificationDate: old], ofItemAtPath: path)
-        // The date a file was added to its folder.
-        var list = attrlist()
-        list.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
-        list.commonattr = attrgroup_t(ATTR_CMN_ADDEDTIME)
-        var time = timespec(tv_sec: Int(old.timeIntervalSince1970), tv_nsec: 0)
-        guard setattrlist(path, &list, &time, MemoryLayout<timespec>.size, 0) == 0 else { throw POSIXError.last }
     }
 
     fileprivate func move(_ path: String, to folder: String, text: String = "text") throws -> SortMove {

@@ -46,6 +46,8 @@
             try write(home + "/Library/Developer/Xcode/DerivedData/App/Build/app.o", megabytes: 113)
             try write(home + "/.npm/_cacache/content-v2/package", megabytes: 34)
             try write(home + "/Library/Caches/Homebrew/downloads/tool.tar.gz", megabytes: 23)
+            try files(at: home)
+            try apps(at: home)
             guard let git = Git.installed else { return }
             try worktree(home, git, "api-gateway", "feat-billing", megabytes: 42) { path in
                 try write(path + "/.env.local", Data("API_KEY=sample\n".utf8))
@@ -56,6 +58,54 @@
                     try run(git, path, "commit", "-q", "--allow-empty", "-m", "Step \(number)")
                 }
             }
+        }
+
+        private static func files(at home: String) throws {
+            try write(home + "/Desktop/demo-recording.mov", megabytes: 24, days: 143)
+            try write(home + "/Downloads/data/dataset-export.csv", megabytes: 12, days: 118)
+            try write(home + "/Documents/phone-backup.zip", megabytes: 7, days: 201)
+            try write(home + "/Downloads/installers/Blender-5.1-arm64.dmg", megabytes: 6, days: 40)
+            // Duplicates
+            for (path, days) in [("Downloads/workshop.mp4", 9), ("Desktop/Workshop/workshop.mp4", 9)] {
+                try write(home + "/" + path, megabytes: 34, days: days)
+            }
+            for name in ["contract-scan.pdf", "contract-scan (1).pdf", "contract-scan (2).pdf"] {
+                try write(home + "/Downloads/" + name, Data("The same contract".utf8), days: 5)
+            }
+            // Sorting
+            for name in [
+                "invoice-2026-11.pdf", "invoice-2026-12.pdf", "screenshot 12-18.png", "logo-final.svg",
+                "meeting-notes.docx", "budget-2027.xlsx", "icons-export.zip",
+            ] { try write(home + "/Downloads/" + name, Data(name.utf8), days: 3) }
+            try write(home + "/Downloads/images/logo-final.svg", Data("Another logo".utf8), days: 12)
+        }
+
+        private static func apps(at home: String) throws {
+            for (name, id, megabytes, days, leftovers) in [
+                ("Unity Hub", "com.example.unityhub", 5, 168, [("Application Support", 54), ("Caches", 7)]),
+                ("Blender", "com.example.blender", 13, 214, [("Application Support", 9)]),
+                ("Postman", "com.example.postman", 6, 121, [("Caches", 7)]),
+                ("Terminal Pro", "com.example.terminalpro", 4, 97, []), ("Notes Plus", "com.example.notes", 3, 2, []),
+            ] {
+                let app = home + "/Applications/\(name).app"
+                let list = ["CFBundleIdentifier": id, "CFBundlePackageType": "APPL", "CFBundleName": name]
+                let data = try PropertyListSerialization.data(fromPropertyList: list, format: .xml, options: 0)
+                try write(app + "/Contents/MacOS/run", megabytes: megabytes, days: days)
+                try write(app + "/Contents/Info.plist", data, days: days)
+                try age(app, days: days)
+                for (folder, megabytes) in leftovers {
+                    try write(home + "/Library/\(folder)/\(id)/data", megabytes: megabytes, days: days)
+                }
+            }
+            let agent = ["Label": "com.example.terminalpro.helper", "Program": "/usr/bin/true"]
+            let data = try PropertyListSerialization.data(fromPropertyList: agent, format: .xml, options: 0)
+            try write(home + "/Library/LaunchAgents/com.example.terminalpro.helper.plist", data)
+            let cask = home + "/Caskroom/unity-hub/3.1"
+            try FileManager.default.createDirectory(atPath: cask, withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(
+                atPath: cask + "/Unity Hub.app",
+                withDestinationPath: home + "/Applications/Unity Hub.app"
+            )
         }
 
         private static func worktree(
@@ -101,17 +151,20 @@
             _ = try git.command.run(["-c", "maintenance.auto=false", "-C", folder] + arguments)
         }
 
-        private static func write(_ path: String, megabytes: Int) throws {
-            try write(path, Data(repeating: 7, count: megabytes * 1_000_000))
+        private static func write(_ path: String, megabytes: Int, days: Int = 64) throws {
+            try write(path, Data(repeating: 7, count: megabytes * 1_000_000), days: days)
         }
 
-        private static func write(_ path: String, _ data: Data) throws {
+        private static func age(_ path: String, days: Int) throws {
+            let date = Date.now.addingTimeInterval(-Double(days) * 86_400)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path)
+        }
+
+        private static func write(_ path: String, _ data: Data, days: Int = 64) throws {
             let parent = (path as NSString).deletingLastPathComponent
             try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
             try data.write(to: URL(filePath: path))
-            for path in [path, parent] {
-                try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: path)
-            }
+            for path in [path, parent] { try age(path, days: days) }
         }
     }
 #endif

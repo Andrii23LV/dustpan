@@ -5,6 +5,8 @@ import SwiftUI
 
 struct OverviewView: View {
     let model: CleaningModel
+    let files: CleaningModel
+    let apps: CleaningModel
     let docker: DockerModel
     let history: HistoryModel
     @Binding var selection: AppSection
@@ -14,8 +16,12 @@ struct OverviewView: View {
     var body: some View {
         VStack(spacing: 0) {
             SectionHeader(section: .overview) {
-                if model.isScanning {
-                    Button("Stop", systemImage: "stop.fill") { model.stop() }.pointerStyle(.link)
+                if isScanning {
+                    Button("Stop", systemImage: "stop.fill") {
+                        for model in models { model.stop() }
+                        docker.stop()
+                    }
+                    .pointerStyle(.link)
                 } else {
                     if let date = model.scannedAt {
                         Text("Scanned \(date.relativeText)").font(.callout).foregroundStyle(.secondary)
@@ -24,7 +30,7 @@ struct OverviewView: View {
                         model.scan()
                     }
                     .pointerStyle(.link)
-                    .disabled(model.isBusy)
+                    .disabled(models.contains(where: \.isBusy) || docker.isBusy)
                 }
             }
             ScrollView {
@@ -33,7 +39,7 @@ struct OverviewView: View {
                     if model.scannedAt != nil {
                         VStack(alignment: .leading, spacing: 8) {
                             Panel { categories }
-                            if model.isScanning {
+                            if isScanning {
                                 Text("You can review results before the scan finishes.")
                                     .font(.callout).foregroundStyle(.secondary)
                             }
@@ -65,7 +71,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .onChange(of: model.isBusy || docker.isBusy) { disk = .current }
+        .onChange(of: models.contains(where: \.isBusy) || docker.isBusy) { disk = .current }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             disk = .current
             hasFullAccess = FullDiskAccess.isGranted
@@ -74,7 +80,9 @@ struct OverviewView: View {
 
     // MARK: Parts
 
-    private var removableSize: Int64 { model.removableSize + docker.removableSize }
+    private var models: [CleaningModel] { [model, files, apps] }
+    private var isScanning: Bool { models.contains(where: \.isScanning) }
+    private var removableSize: Int64 { models.reduce(docker.removableSize) { $0 + $1.removableSize } }
 
     private var headline: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -82,7 +90,7 @@ struct OverviewView: View {
                 Group {
                     if model.scannedAt == nil {
                         Text("Nothing checked yet")
-                    } else if model.isScanning {
+                    } else if isScanning {
                         if removableSize > 0 {
                             Text("\(removableSize.aboutText) found so far")
                         } else {
@@ -102,8 +110,8 @@ struct OverviewView: View {
             }
             if let disk {
                 DiskBar(disk: disk, removable: removableSize)
-                if model.isScanning {
-                    Text(model.checking?.shortened(home: model.workspace.home) ?? "")
+                if isScanning {
+                    Text(models.lazy.compactMap(\.checking).first?.shortened(home: model.workspace.home) ?? "")
                         .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 } else if model.scannedAt != nil {
                     HStack(spacing: 16) {
@@ -112,7 +120,7 @@ struct OverviewView: View {
                     }
                 }
             }
-            if !model.isComplete, !model.isScanning, model.scannedAt != nil {
+            if models.contains(where: { !$0.isComplete && $0.scannedAt != nil }), !isScanning {
                 Label("Scan stopped. Showing what was found so far.", systemImage: "exclamationmark.circle")
                     .foregroundStyle(.secondary)
             }
@@ -134,13 +142,7 @@ struct OverviewView: View {
             details: dockerDetails,
             isScanning: docker.isScanning
         )
-        let development = Category(
-            section: .development,
-            size: model.removableSize,
-            details: details,
-            isScanning: model.isScanning
-        )
-        let all = docker.size > development.size ? [docker, development] : [development, docker]
+        let all = ([docker] + zip([.development, .files, .apps], models).map(category)).sorted { $0.size > $1.size }
         ForEach(all, id: \.section) { category in
             Button {
                 selection = category.section
@@ -193,17 +195,28 @@ struct OverviewView: View {
         return parts.isEmpty ? String(localized: "Nothing to clean up here") : parts.joined(separator: ", ")
     }
 
-    private var details: String {
+    private func category(_ section: AppSection, _ model: CleaningModel) -> Category {
+        Category(
+            section: section,
+            size: model.removableSize,
+            details: details(of: model),
+            isScanning: model.isScanning
+        )
+    }
+
+    private func details(of model: CleaningModel) -> String {
+        guard model.scannedAt != nil else { return String(localized: "Nothing checked yet") }
         let removable = model.removable
         let counts = CleaningModel.Group.allCases.compactMap { group -> String? in
-            let count = removable.count { CleaningModel.Group($0.kind) == group }
+            let count = removable.count { CleaningModel.Group($0) == group }
             return count == 0 ? nil : String(localized: group.countText(count))
         }
         guard counts.isEmpty else { return counts.joined(separator: ", ") }
         return model.isScanning ? String(localized: "Checking…") : String(localized: "Nothing to clean up here")
     }
 
-    private var notChecked: ArraySlice<String> { model.unreadable.prefix(5) }
+    private var unreadable: [String] { models.flatMap(\.unreadable) }
+    private var notChecked: ArraySlice<String> { unreadable.prefix(5) }
 
     @ViewBuilder private var unchecked: some View {
         if !hasFullAccess {
@@ -230,9 +243,9 @@ struct OverviewView: View {
             }
             if path != notChecked.last { Divider() }
         }
-        if model.unreadable.count > notChecked.count {
+        if unreadable.count > notChecked.count {
             Divider()
-            Text("and \(model.unreadable.count - notChecked.count) more").foregroundStyle(.secondary)
+            Text("and \(unreadable.count - notChecked.count) more").foregroundStyle(.secondary)
         }
     }
 

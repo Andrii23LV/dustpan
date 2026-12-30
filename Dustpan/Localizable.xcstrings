@@ -188,6 +188,59 @@
         }
       }
     },
+    "%lld apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld програми"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld програм"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld програма"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld програм"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld caches" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -400,6 +453,112 @@
         }
       }
     },
+    "%lld days ago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day ago"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days ago"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дні тому"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld днів тому"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld день тому"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld днів тому"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files right in Downloads. Nothing is overwritten." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file right in Downloads. Nothing is overwritten."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files right in Downloads. Nothing is overwritten."
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файли в корені Downloads. Нічого не перезаписується."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файлів у корені Downloads. Нічого не перезаписується."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файл у корені Downloads. Нічого не перезаписується."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файлів у корені Downloads. Нічого не перезаписується."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files whose changes git was told to ignore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -446,6 +605,59 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld файлів, зміни яких git не показує"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files with copies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file with copies"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files with copies"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файли з копіями"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файлів із копіями"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файл із копіями"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файлів із копіями"
                 }
               }
             }
@@ -612,6 +824,59 @@
         }
       }
     },
+    "%lld leftovers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld leftover"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld leftovers"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld залишки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld залишків"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld залишок"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld залишків"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld node_modules folders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -695,6 +960,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вибрано %1$lld із %2$lld, %3$@"
+          }
+        }
+      }
+    },
+    "%lld of %lld selected, %@ with leftovers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld selected, %3$@ with leftovers"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибрано %1$lld із %2$lld, %3$@ із залишками"
+          }
+        }
+      }
+    },
+    "%lld of %lld selected, %@ without leftovers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld selected, %3$@ without leftovers"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибрано %1$lld із %2$lld, %3$@ без залишків"
+          }
+        }
+      }
+    },
+    "%lld old files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld old file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld old files"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld старі файли"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld старих файлів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld старий файл"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld старих файлів"
+                }
+              }
+            }
           }
         }
       }
@@ -1005,6 +1357,23 @@
         }
       }
     },
+    "%lld with an unknown last launch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld with an unknown last launch"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без дати запуску: %lld"
+          }
+        }
+      }
+    },
     "%lld worktrees" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1030,6 +1399,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld worktree"
+          }
+        }
+      }
+    },
+    "%lld, extra: %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld, extra: %2$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld, зайвих: %2$lld"
           }
         }
       }
@@ -1098,6 +1484,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Доступ"
+          }
+        }
+      }
+    },
+    "Add Condition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Condition"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати умову"
           }
         }
       }
@@ -1240,6 +1643,23 @@
         }
       }
     },
+    "All of these must be true" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All of these must be true"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мають виконуватися всі умови"
+          }
+        }
+      }
+    },
     "Allow access in System Settings, then press Try Again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1325,6 +1745,40 @@
         }
       }
     },
+    "App" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма"
+          }
+        }
+      }
+    },
+    "App name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App name"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назва програми"
+          }
+        }
+      }
+    },
     "Apps" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1376,6 +1830,23 @@
         }
       }
     },
+    "Becomes %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Becomes %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стане %@"
+          }
+        }
+      }
+    },
     "Branch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1423,6 +1894,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Кеш Bun"
+          }
+        }
+      }
+    },
+    "By type" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By type"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За типом"
           }
         }
       }
@@ -1563,6 +2051,23 @@
         }
       }
     },
+    "Check iCloud Drive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check iCloud Drive"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевіряти iCloud Drive"
+          }
+        }
+      }
+    },
     "Check it in Finder. Nothing has been deleted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1593,6 +2098,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перевіряю…"
+          }
+        }
+      }
+    },
+    "Choose…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибрати…"
           }
         }
       }
@@ -1911,6 +2433,23 @@
         }
       }
     },
+    "Clones: deleting them frees no space" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clones: deleting them frees no space"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клони: їх видалення не звільнить місця"
+          }
+        }
+      }
+    },
     "Collapsed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1945,6 +2484,23 @@
         }
       }
     },
+    "Condition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condition"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Умова"
+          }
+        }
+      }
+    },
     "Contains a local deploy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1975,6 +2531,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Усередині інший git-репозиторій"
+          }
+        }
+      }
+    },
+    "Copies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копії"
+          }
+        }
+      }
+    },
+    "Copy Command" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Command"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копіювати команду"
           }
         }
       }
@@ -2026,6 +2616,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Створений %@"
+          }
+        }
+      }
+    },
+    "Days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дні"
           }
         }
       }
@@ -2219,6 +2826,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видалити назавжди"
+          }
+        }
+      }
+    },
+    "Delete Rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Rule"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити правило"
           }
         }
       }
@@ -2684,6 +3308,57 @@
         }
       }
     },
+    "Downloaded from" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded from"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажено з"
+          }
+        }
+      }
+    },
+    "Downloads is already tidy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads is already tidy"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У Downloads усе на місцях"
+          }
+        }
+      }
+    },
+    "Duplicates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicates"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дублікати"
+          }
+        }
+      }
+    },
     "Dustpan" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2803,6 +3478,40 @@
         }
       }
     },
+    "Edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити"
+          }
+        }
+      }
+    },
+    "Edit…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити…"
+          }
+        }
+      }
+    },
     "Exclusions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2854,6 +3563,40 @@
         }
       }
     },
+    "Extra" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зайве"
+          }
+        }
+      }
+    },
+    "File" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл"
+          }
+        }
+      }
+    },
     "File type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2861,6 +3604,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "File type"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тип файлу"
+          }
+        }
+      }
+    },
+    "File type is" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File type is"
           }
         },
         "uk" : {
@@ -2888,6 +3648,110 @@
         }
       }
     },
+    "Files and apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files and apps"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли й програми"
+          }
+        }
+      }
+    },
+    "Files can't go there: the place is protected, on another disk, or it is Downloads itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files can't go there: the place is protected, on another disk, or it is Downloads itself."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сюди переносити не можна: місце захищене, на іншому диску або це сама папка Downloads."
+          }
+        }
+      }
+    },
+    "Files not used for over %lld days. None is selected for you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Files not used for over %lld day. None is selected for you."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Files not used for over %lld days. None is selected for you."
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Файли, якими не користувалися понад %lld дні. Жоден не вибрано наперед."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Файли, якими не користувалися понад %lld днів. Жоден не вибрано наперед."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Файли, якими не користувалися понад %lld день. Жоден не вибрано наперед."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Файли, якими не користувалися понад %lld днів. Жоден не вибрано наперед."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Files with identical contents. One copy of each always stays." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files with identical contents. One copy of each always stays."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли з однаковим вмістом. Одна копія кожного завжди залишається."
+          }
+        }
+      }
+    },
     "Find" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2905,6 +3769,76 @@
         }
       }
     },
+    "Fits %lld files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fits %lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fits %lld files"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Підходить %lld файли"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Підходить %lld файлів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Підходить %lld файл"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Підходить %lld файлів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка"
+          }
+        }
+      }
+    },
     "Folders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2918,6 +3852,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Папки"
+          }
+        }
+      }
+    },
+    "For files that none of your rules fits. The folders are created in Downloads." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For files that none of your rules fits. The folders are created in Downloads."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Діє для файлів, які не підпали під твої правила. Підпапки створюються в Downloads."
           }
         }
       }
@@ -3249,6 +4200,23 @@
         }
       }
     },
+    "Homebrew will still think it is installed. It is better to remove it with this command:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew will still think it is installed. It is better to remove it with this command:"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб Homebrew не вважав її встановленою, краще видалити командою:"
+          }
+        }
+      }
+    },
     "How to put back" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3347,6 +4315,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Використовується: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Installed with Homebrew" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed with Homebrew"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установлено через Homebrew"
           }
         }
       }
@@ -3453,6 +4438,23 @@
         }
       }
     },
+    "Keep this copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep this copy"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишити цю копію"
+          }
+        }
+      }
+    },
     "Last change" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3483,6 +4485,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Останній fetch"
+          }
+        }
+      }
+    },
+    "Last launch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last launch"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останній запуск"
           }
         }
       }
@@ -3604,6 +4623,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лишилися від старих збірок"
+          }
+        }
+      }
+    },
+    "Leftovers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leftovers"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишки"
+          }
+        }
+      }
+    },
+    "Leftovers in ~/Library" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leftovers in ~/Library"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишки в ~/Library"
           }
         }
       }
@@ -3780,6 +4833,23 @@
         }
       }
     },
+    "Move Down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Down"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опустити"
+          }
+        }
+      }
+    },
     "Move Selected to Trash…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3793,6 +4863,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перемістити вибране в Кошик…"
+          }
+        }
+      }
+    },
+    "Move Up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Up"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підняти"
+          }
+        }
+      }
+    },
+    "Move it to the Trash in Finder: it will ask for an administrator password" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move it to the Trash in Finder: it will ask for an administrator password"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемісти її в Кошик у Finder: він запитає пароль адміністратора"
+          }
+        }
+      }
+    },
+    "Move to" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Куди"
           }
         }
       }
@@ -3814,6 +4935,23 @@
         }
       }
     },
+    "My rules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My rules"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мої правила"
+          }
+        }
+      }
+    },
     "Name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3827,6 +4965,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Назва"
+          }
+        }
+      }
+    },
+    "Name contains" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name contains"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У назві є"
           }
         }
       }
@@ -3865,6 +5020,23 @@
         }
       }
     },
+    "New Rule…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Rule…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нове правило…"
+          }
+        }
+      }
+    },
     "No containers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3878,6 +5050,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Немає контейнерів"
+          }
+        }
+      }
+    },
+    "No folder yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No folder yet"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папку не вибрано"
           }
         }
       }
@@ -4209,6 +5398,59 @@
         }
       }
     },
+    "Not launched for over %lld days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not launched for over %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not launched for over %lld days"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Не запускалися понад %lld дні"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Не запускалися понад %lld днів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Не запускалися понад %lld день"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Не запускалися понад %lld днів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Not moved" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4436,23 +5678,6 @@
         }
       }
     },
-    "Not ready yet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not ready yet"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ще не готово"
-          }
-        }
-      }
-    },
     "Not running" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4572,6 +5797,23 @@
         }
       }
     },
+    "Old" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Old"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старі"
+          }
+        }
+      }
+    },
     "Old downloads, installed apps are not affected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4585,6 +5827,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Старі завантаження, програми не зачепить"
+          }
+        }
+      }
+    },
+    "Older than, days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Older than, days"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старший за, днів"
+          }
+        }
+      }
+    },
+    "Only big old files that are already on this Mac. Moving them to the Trash removes them from iCloud too." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only big old files that are already on this Mac. Moving them to the Trash removes them from iCloud too."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише великі старі файли, які вже є на цьому Mac. Переміщення в Кошик прибирає їх і з iCloud."
           }
         }
       }
@@ -5205,6 +6481,23 @@
         }
       }
     },
+    "Remove Condition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Condition"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прибрати умову"
+          }
+        }
+      }
+    },
     "Result unknown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5292,6 +6585,23 @@
         }
       }
     },
+    "Rule name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rule name"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назва правила"
+          }
+        }
+      }
+    },
     "Rule “%@”" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5322,6 +6632,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Такий самий вміст, як у «%@»"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберегти"
           }
         }
       }
@@ -5424,6 +6751,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сканую…"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пошук"
           }
         }
       }
@@ -5632,6 +6976,127 @@
         }
       }
     },
+    "Sort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сортування"
+          }
+        }
+      }
+    },
+    "Sort %lld Files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sort %lld File"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sort %lld Files"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Розкласти %lld файли"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Розкласти %lld файлів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Розкласти %lld файл"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Розкласти %lld файлів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sort Files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort Files"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "розкладання файлів"
+          }
+        }
+      }
+    },
+    "Sorted %lld of %lld files." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorted %1$lld of %2$lld files."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розкладено файлів: %1$lld із %2$lld."
+          }
+        }
+      }
+    },
+    "Sorted %lld of %lld files. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorted %1$lld of %2$lld files. %3$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розкладено файлів: %1$lld із %2$lld. %3$@"
+          }
+        }
+      }
+    },
     "Sorted: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5698,6 +7163,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Sorting Rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorting Rule"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правило сортування"
+          }
+        }
+      }
+    },
+    "Sorting…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorting…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розкладаю…"
           }
         }
       }
@@ -5804,6 +7303,40 @@
         }
       }
     },
+    "Stays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stays"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишиться"
+          }
+        }
+      }
+    },
+    "Stays: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stays: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишиться: %@"
+          }
+        }
+      }
+    },
     "Stop" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5902,6 +7435,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Почне діяти з наступного сканування."
+          }
+        }
+      }
+    },
+    "Test mode: %lld files would be moved. Nothing on the disk has changed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Test mode: %lld file would be moved. Nothing on the disk has changed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Test mode: %lld files would be moved. Nothing on the disk has changed."
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Тестовий режим: перемістилися б %lld файли. На диску нічого не змінено."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Тестовий режим: перемістилися б %lld файлів. На диску нічого не змінено."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Тестовий режим: перемістився б %lld файл. На диску нічого не змінено."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Тестовий режим: перемістилися б %lld файлів. На диску нічого не змінено."
+                }
+              }
+            }
           }
         }
       }
@@ -6199,6 +7785,40 @@
         }
       }
     },
+    "They may contain your settings, so they aren't selected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They may contain your settings, so they aren't selected."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можуть містити твої налаштування, тому не вибрані."
+          }
+        }
+      }
+    },
+    "This folder can't be used" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder can't be used"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цю папку використати не можна"
+          }
+        }
+      }
+    },
     "This place is protected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6212,6 +7832,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Це місце захищене"
+          }
+        }
+      }
+    },
+    "To" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Куди"
           }
         }
       }
@@ -7182,6 +8819,23 @@
         }
       }
     },
+    "You can undo the sorting in History." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can undo the sorting in History."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переміщення можна скасувати з Історії."
+          }
+        }
+      }
+    },
     "You stopped the rest." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7388,6 +9042,40 @@
         }
       }
     },
+    "downloaded from “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "downloaded from “%@”"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "завантажено з «%@»"
+          }
+        }
+      }
+    },
+    "example.com" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "example.com"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "example.com"
+          }
+        }
+      }
+    },
     "git tracks these files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7422,6 +9110,23 @@
         }
       }
     },
+    "invoice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "invoice"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "invoice"
+          }
+        }
+      }
+    },
     "last change unknown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7435,6 +9140,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "невідомо, коли були зміни"
+          }
+        }
+      }
+    },
+    "macOS has no date for these. That doesn't mean you don't need them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS has no date for these. That doesn't mean you don't need them."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не зберегла дату. Це не означає, що програма не потрібна."
           }
         }
       }
@@ -7469,6 +9191,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS повідомила про помилку %lld"
+          }
+        }
+      }
+    },
+    "name contains “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "name contains “%@”"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "у назві є «%@»"
           }
         }
       }
@@ -7571,6 +9310,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Кеш nvm"
+          }
+        }
+      }
+    },
+    "older than %lld days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "older than %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "older than %lld days"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "старші за %lld дні"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "старші за %lld днів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "старші за %lld день"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "старші за %lld днів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pdf, docx" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pdf, docx"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pdf, docx"
           }
         }
       }
@@ -7745,6 +9554,23 @@
         }
       }
     },
+    "type %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "type %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "тип %@"
+          }
+        }
+      }
+    },
     "uv cache" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7758,6 +9584,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Кеш uv"
+          }
+        }
+      }
+    },
+    "—" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "—"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "—"
           }
         }
       }

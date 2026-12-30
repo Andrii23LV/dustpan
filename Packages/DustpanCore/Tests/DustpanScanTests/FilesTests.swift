@@ -222,7 +222,6 @@ func `FR-306 a broken package is not an installer`(text: String) throws {
 
 // MARK: Sorting
 
-/// The files of the tests were added just now, so the clock is two minutes ahead.
 extension Fixture {
     fileprivate func plan(_ rules: [SortRule] = [], isUkrainian: Bool = false, exclusions: [String] = []) async throws
         -> [String: String]
@@ -230,8 +229,7 @@ extension Fixture {
         let moves = try await FileSorter(
             settings(exclusions: exclusions),
             rules: rules,
-            isUkrainian: isUkrainian,
-            now: .now + 120
+            isUkrainian: isUkrainian
         )
         .plan()
         return Dictionary(uniqueKeysWithValues: moves.map { ($0.item.name, relative($0.folder) + "/" + $0.name) })

@@ -54,6 +54,13 @@ public struct FilesScanner: Sendable {
 
     private var downloads: String { settings.home + "/Downloads" }
 
+    private var bigFileFolders: [String] {
+        let cloud = settings.home + "/Library/Mobile Documents/com~apple~CloudDocs"
+        // Only when the user has turned it on.
+        let isOpen = !settings.places.contains(cloud + "/file")
+        return [settings.home + "/Desktop", settings.home + "/Documents"] + (isOpen ? [cloud] : [])
+    }
+
     private func run(_ send: @Sendable (ScanEvent) -> Void) async {
         let installers = Installers(self)
         for path in downloadsContent(send) {
@@ -65,7 +72,7 @@ public struct FilesScanner: Sendable {
                 if !Task.isCancelled { send(.unreadable(path)) }
             }
         }
-        for folder in ["Desktop", "Documents"].map({ settings.home + "/" + $0 }) {
+        for folder in bigFileFolders {
             for file in files(in: folder, send) where file.size > minimumSize {
                 guard !Task.isCancelled else { return }
                 send(.checking(file.path))

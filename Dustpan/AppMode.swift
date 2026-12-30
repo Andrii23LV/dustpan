@@ -36,7 +36,6 @@ nonisolated struct Workspace: Sendable {
     var confirms: @Sendable (Item) async -> Bool? = { _ in nil }
 
     var database: URL { folder.appending(path: isDryRun ? "history-dry-run.sqlite" : "history.sqlite") }
-    var savedResult: URL { folder.appending(path: "last-scan.json") }
     var savedDocker: URL { folder.appending(path: "last-docker.json") }
     var dockerScanner: DockerScanner { DockerScanner(executable: docker) }
 
@@ -67,19 +66,54 @@ nonisolated struct Workspace: Sendable {
     }
 
     var places: ProtectedPlaces {
-        .current(home: home, allowed: Cache.allCases.map(\.path), exclusions: preferences.current.exclusions)
+        let preferences = preferences.current
+        return .current(
+            home: home,
+            allowed: Cache.allCases.map(\.path),
+            exclusions: preferences.exclusions,
+            includesCloudDrive: preferences.includesCloudDrive
+        )
     }
 
-    var scanner: DevelopmentScanner {
+    var settings: ScanSettings {
         let preferences = preferences.current
-        return DevelopmentScanner(
-            ScanSettings(
-                home: home,
-                projectFolders: preferences.projectFolders ?? [],
-                thresholds: preferences.thresholds,
-                places: places
-            )
+        return ScanSettings(
+            home: home,
+            projectFolders: preferences.projectFolders ?? [],
+            thresholds: preferences.thresholds,
+            places: places
         )
+    }
+
+    private var files: FilesScanner {
+        isDemo ? .trustingChangeDates(settings, minimumSize: 1_000_000) : FilesScanner(settings)
+    }
+
+    private var apps: AppsScanner {
+        isDemo ? .trustingChangeDates(settings) : AppsScanner(settings, isDryRun: isDryRun)
+    }
+
+    var sorter: FileSorter {
+        let isUkrainian = Bundle.main.preferredLocalizations.first == "uk"
+        return FileSorter(settings, rules: preferences.current.sortRules, isUkrainian: isUkrainian)
+    }
+
+    func scan(_ section: CleaningModel.Section) -> AsyncStream<ScanEvent> {
+        switch section {
+        case .development: DevelopmentScanner(settings).scan()
+        case .files: files.scan()
+        case .apps: apps.scan()
+        }
+    }
+
+    /// Every item goes back to the scanner that found it.
+    func isStillValid(_ item: Item) async -> Bool {
+        switch item.reason {
+        case .notOpened, .added, .unchanged, .installer, .duplicate: await files.isStillValid(item)
+        case .notLaunched, .launchUnknown, .leftover: await apps.isStillValid(item)
+        case .projectInactive, .worktreeInactive, .cache, .ignoredInWorktree, .unusedInDocker, .sorted:
+            await DevelopmentScanner(settings).isStillValid(item)
+        }
     }
 
     func makeFolder() throws {
@@ -101,7 +135,7 @@ nonisolated struct Workspace: Sendable {
             // The settings may have changed since the scan, so the rules are taken now.
             isStillValid: { item in
                 if let answer = await confirms(item) { return answer }
-                return await scanner.isStillValid(item)
+                return await isStillValid(item)
             }
         )
         #if DEBUG

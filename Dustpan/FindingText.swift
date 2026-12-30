@@ -124,6 +124,11 @@ extension CleaningModel.Group {
         case .worktrees: "Worktrees"
         case .nodeModules: "node_modules"
         case .caches: "Caches"
+        case .oldFiles: "Old"
+        case .duplicates: "Duplicates"
+        case .apps: "Apps"
+        case .unknownApps: "Last launch unknown"
+        case .leftovers: "Leftovers"
         }
     }
 
@@ -132,6 +137,11 @@ extension CleaningModel.Group {
         case .worktrees: "\(count) worktrees"
         case .nodeModules: "\(count) node_modules folders"
         case .caches: "\(count) caches"
+        case .oldFiles: "\(count) old files"
+        case .duplicates: "\(count) files with copies"
+        case .apps: "\(count) apps"
+        case .unknownApps: "\(count) with an unknown last launch"
+        case .leftovers: "\(count) leftovers"
         }
     }
 }
@@ -139,6 +149,7 @@ extension CleaningModel.Group {
 extension Finding {
     var title: String {
         if case .cache(let cache) = reason { return String(localized: cache.title) }
+        if let owner { return ((owner as NSString).lastPathComponent as NSString).deletingPathExtension + " / " + name }
         return name
     }
 

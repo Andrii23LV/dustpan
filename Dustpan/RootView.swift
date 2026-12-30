@@ -5,6 +5,9 @@ struct RootView: View {
     @Bindable var history: HistoryModel
     @Bindable var cleaning: CleaningModel
     let docker: DockerModel
+    @Bindable var files: CleaningModel
+    @Bindable var apps: CleaningModel
+    let sorting: SortingModel
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @Environment(\.undoManager) private var undoManager
     #if DEBUG
@@ -41,15 +44,18 @@ struct RootView: View {
                 ToolbarItem(placement: .principal) {
                     SectionTabs(
                         selection: $selection,
-                        sizes: [.docker: docker.removableSize, .development: cleaning.removableSize],
+                        sizes: [
+                            .docker: docker.removableSize, .development: cleaning.removableSize,
+                            .files: files.removableSize, .apps: apps.removableSize,
+                        ],
                         showsSizes: width >= 1000
                     )
                 }
-                if selection == .development {
+                if let model = [.development: cleaning, .apps: apps][selection] {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Show Details", systemImage: "sidebar.trailing") { cleaning.showsDetails.toggle() }
+                        Button("Show Details", systemImage: "sidebar.trailing") { model.showsDetails.toggle() }
                             .pointerStyle(.link)
-                            .accessibilityValue(cleaning.showsDetails ? Text("Expanded") : Text("Collapsed"))
+                            .accessibilityValue(model.showsDetails ? Text("Expanded") : Text("Collapsed"))
                     }
                 }
             }
@@ -64,6 +70,9 @@ struct RootView: View {
                         cleaning,
                         history,
                         docker,
+                        files: files,
+                        apps: apps,
+                        sorting: sorting,
                         openSettings: { openSettings() },
                         select: { selection = $0 }
                     )
@@ -74,27 +83,52 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await history.load() }
         }
-        .onChange(of: history.operations) { cleaning.refresh(from: history.operations) }
-        .onChange(of: cleaning.isCleaning) { announce() }
+        .onChange(of: history.operations) {
+            for model in models { model.refresh(from: history.operations) }
+            sorting.refresh(from: history.operations)
+        }
+        .onChange(of: models.map(\.preferences)) { old, new in
+            // They all show the same settings, wherever one was changed.
+            guard let changed = zip(old, new).first(where: { $0 != $1 })?.1 else { return }
+            for model in models where model.preferences != changed { model.preferences = changed }
+        }
+        .onChange(of: files.preferences.sortRules) { sorting.refresh() }
+        .onChange(of: files.preferences.exclusions) { sorting.refresh() }
+        .onChange(of: cleaning.isCleaning) { announce(cleaning) }
+        .onChange(of: files.isCleaning) { announce(files) }
+        .onChange(of: apps.isCleaning) { announce(apps) }
         .onChange(of: docker.isDeleting) { announceDocker() }
         // One scan for everything, wherever it was started.
-        .onChange(of: cleaning.isScanning) { if cleaning.isScanning { docker.scan() } }
+        .onChange(of: cleaning.isScanning) { if cleaning.isScanning { scanRest() } }
         .onChange(of: undoManager, initial: true) { history.undoManager = undoManager }
     }
 
     @ViewBuilder private func content(of section: AppSection) -> some View {
         switch section {
-        case .overview: OverviewView(model: cleaning, docker: docker, history: history, selection: $selection)
+        case .overview:
+            OverviewView(
+                model: cleaning,
+                files: files,
+                apps: apps,
+                docker: docker,
+                history: history,
+                selection: $selection
+            )
         case .development: DevelopmentView(model: cleaning, history: history)
         case .history: HistoryView(model: history)
         case .docker: DockerView(model: docker, history: history)
-        case .apps, .files:
-            VStack(spacing: 0) {
-                SectionHeader(section: section) {}
-                ContentUnavailableView("Not ready yet", systemImage: section.symbol)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+        case .apps: AppsView(model: apps, history: history)
+        case .files: FilesView(model: files, sorting: sorting, history: history)
         }
+    }
+
+    private var models: [CleaningModel] { [cleaning, files, apps] }
+
+    private func scanRest() {
+        docker.scan()
+        files.scan()
+        apps.scan()
+        sorting.plan()
     }
 
     private func announceDocker() {
@@ -110,7 +144,7 @@ struct RootView: View {
     }
 
     /// The start and the result, not every file.
-    private func announce() {
+    private func announce(_ cleaning: CleaningModel) {
         let text: LocalizedStringResource
         if cleaning.isCleaning {
             text = "Cleaning up…"

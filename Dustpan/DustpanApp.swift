@@ -7,6 +7,9 @@ struct DustpanApp: App {
     @State private var history: HistoryModel
     @State private var cleaning: CleaningModel
     @State private var docker: DockerModel
+    @State private var files: CleaningModel
+    @State private var apps: CleaningModel
+    @State private var sorting: SortingModel
 
     init() {
         CloudFiles.disableDownloads()
@@ -16,6 +19,9 @@ struct DustpanApp: App {
         )
         _cleaning = State(initialValue: CleaningModel(workspace))
         _docker = State(initialValue: DockerModel(workspace))
+        _files = State(initialValue: CleaningModel(workspace, section: .files))
+        _apps = State(initialValue: CleaningModel(workspace, section: .apps))
+        _sorting = State(initialValue: SortingModel(workspace))
     }
 
     private static func workspace() -> Workspace {
@@ -34,16 +40,44 @@ struct DustpanApp: App {
 
     private var canRemove: Bool {
         guard !history.isWorking, !history.isUnavailable else { return false }
-        return switch selection {
-        case .development: !cleaning.chosen.isEmpty && !cleaning.isBusy
-        case .docker: !docker.chosen.isEmpty && !docker.isBusy
-        default: false
+        if selection == .docker { return !docker.chosen.isEmpty && !docker.isBusy }
+        return active.map { !$0.chosen.isEmpty && !$0.isBusy } ?? false
+    }
+
+    /// The list the menu commands work with.
+    private var active: CleaningModel? {
+        switch selection {
+        case .development: cleaning
+        case .files: sorting.isShown ? nil : files
+        case .apps: apps
+        case .overview, .docker, .history: nil
+        }
+    }
+
+    private var isBusy: Bool { cleaning.isBusy || files.isBusy || apps.isBusy || docker.isBusy }
+
+    private func scan() {
+        switch selection {
+        case .docker: docker.scan()
+        case .apps: apps.scan()
+        case .files:
+            files.scan()
+            sorting.plan()
+        case .overview, .development, .history: cleaning.scan()
         }
     }
 
     var body: some Scene {
         Window("Dustpan", id: "main") {
-            RootView(selection: $selection, history: history, cleaning: cleaning, docker: docker)
+            RootView(
+                selection: $selection,
+                history: history,
+                cleaning: cleaning,
+                docker: docker,
+                files: files,
+                apps: apps,
+                sorting: sorting
+            )
         }
         .defaultSize(width: 1100, height: 720)
         .commands {
@@ -53,9 +87,9 @@ struct DustpanApp: App {
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
                 }
                 Divider()
-                Toggle("Show Details", isOn: $cleaning.showsDetails)
+                Toggle("Show Details", isOn: selection == .apps ? $apps.showsDetails : $cleaning.showsDetails)
                     .keyboardShortcut("i", modifiers: [.command, .option])
-                    .disabled(selection != .development)
+                    .disabled(selection != .development && selection != .apps)
             }
             CommandGroup(after: .textEditing) {
                 Button("Find", systemImage: "magnifyingglass") {
@@ -65,29 +99,27 @@ struct DustpanApp: App {
                 .keyboardShortcut("f")
             }
             CommandMenu("Item") {
-                Button("Scan Again", systemImage: "arrow.clockwise") {
-                    if selection == .docker { docker.scan() } else { cleaning.scan() }
-                }
-                .keyboardShortcut("r")
-                .disabled(cleaning.isBusy || cleaning.needsSetup)
+                Button("Scan Again", systemImage: "arrow.clockwise") { scan() }
+                    .keyboardShortcut("r")
+                    .disabled(isBusy || cleaning.needsSetup)
                 Button("Stop", systemImage: "stop.fill") {
-                    cleaning.stop()
+                    for model in [cleaning, files, apps] { model.stop() }
                     docker.stop()
                 }
                 .keyboardShortcut(".")
-                .disabled(!cleaning.isBusy && !docker.isBusy)
+                .disabled(!isBusy)
                 Divider()
                 Button(
                     selection == .docker ? "Delete Selected from Docker…" : "Move Selected to Trash…",
                     systemImage: "trash"
                 ) {
-                    if selection == .docker { docker.confirmSelection() } else { cleaning.isConfirming = true }
+                    if selection == .docker { docker.confirmSelection() } else { active?.isConfirming = true }
                 }
                 .keyboardShortcut(.delete)
                 .disabled(!canRemove)
                 Divider()
-                FindingActions(finding: cleaning.focusedFinding, model: cleaning)
-                    .disabled(selection != .development || cleaning.focusedFinding == nil)
+                FindingActions(finding: active?.focusedFinding, model: active ?? cleaning)
+                    .disabled(active?.focusedFinding == nil)
             }
         }
 

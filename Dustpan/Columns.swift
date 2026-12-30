@@ -1,0 +1,98 @@
+import DustpanModel
+import SwiftUI
+
+/// The same widths in the header and in every row.
+struct Columns<First: View, Second: View, Third: View, Size: View>: View {
+    @ViewBuilder let first: First
+    @ViewBuilder let second: Second
+    @ViewBuilder let third: Third
+    @ViewBuilder let size: Size
+
+    var body: some View {
+        HStack(spacing: 12) {
+            first.frame(maxWidth: .infinity, alignment: .leading)
+            second.frame(width: 190, alignment: .leading)
+            third.frame(width: 200, alignment: .leading)
+            size.frame(width: 80, alignment: .trailing)
+        }
+    }
+}
+
+/// Instead of an empty list.
+struct NothingFound: View {
+    let model: CleaningModel
+    let section: AppSection
+    let scan: () -> Void
+
+    var body: some View {
+        Group {
+            if model.isScanning {
+                ProgressView("Scanning…")
+            } else {
+                ContentUnavailableView {
+                    Label(
+                        model.scannedAt == nil ? "Nothing checked yet" : "Nothing to clean up here",
+                        systemImage: section.symbol
+                    )
+                } actions: {
+                    Button("Scan", systemImage: "arrow.clockwise", action: scan).pointerStyle(.link)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Name, icon and checkbox of one finding, with the reason when it could not be moved.
+struct FindingName: View {
+    let finding: Finding
+    let model: CleaningModel
+    var note: LocalizedStringResource?
+
+    var body: some View {
+        let failure = model.failures[finding.id]
+        HStack(spacing: 10) {
+            Group {
+                if model.progress?.current == finding.id {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Toggle(
+                        isOn: Binding(
+                            get: { finding.canBeRemoved && model.selected.contains(finding.id) },
+                            set: { _ in model.toggle(finding) }
+                        )
+                    ) { Text("Select \(finding.title)") }
+                    .toggleStyle(.checkbox)
+                    .labelsHidden()
+                    .disabled(!finding.canBeRemoved || model.isCleaning)
+                    .pointerStyle(.link)
+                }
+            }
+            .frame(width: 18)
+            FindingIcon(finding: finding)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(finding.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                Group {
+                    if let failure {
+                        Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
+                            .foregroundStyle(Color(.blockedReason))
+                    } else if !finding.canBeRemoved {
+                        Text(finding.statusText).foregroundStyle(Color(.blockedReason))
+                    } else if let note {
+                        Text(note).foregroundStyle(.secondary)
+                    }
+                }
+                .font(.callout).lineLimit(2)
+            }
+        }
+    }
+}
+
+/// The icon the app itself has. Decorative: its name is next to it.
+struct AppIcon: View {
+    let path: String
+
+    var body: some View {
+        Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable().accessibilityHidden(true)
+    }
+}

@@ -5,18 +5,26 @@ import DustpanSystem
 import Foundation
 import Observation
 
-/// What the scan found, what the user picked, and how the cleaning goes.
+/// What the scan of one section found, what the user picked, and how the cleaning goes.
 @Observable
 final class CleaningModel {
-    enum Group: CaseIterable {
-        case worktrees, nodeModules, caches
+    nonisolated enum Section: String { case development, files, apps }
 
-        init(_ kind: ItemKind) {
+    /// In the order of the action: leftovers go after their apps.
+    enum Group: CaseIterable {
+        case worktrees, nodeModules, caches, oldFiles, duplicates, apps, unknownApps, leftovers
+
+        init(_ finding: Finding) {
             self =
-                switch kind {
-                case .worktree: .worktrees
-                case .nodeModules: .nodeModules
-                default: .caches
+                switch (finding.kind, finding.reason) {
+                case (_, .leftover): .leftovers
+                case (_, .duplicate): .duplicates
+                case (.app, .launchUnknown): .unknownApps
+                case (.app, .notLaunched): .apps
+                case (.worktree, _): .worktrees
+                case (.nodeModules, _): .nodeModules
+                case (.cache, _): .caches
+                default: .oldFiles
                 }
         }
     }
@@ -87,6 +95,7 @@ final class CleaningModel {
     }
 
     let workspace: Workspace
+    let section: Section
     private var task: Task<Void, Never>?
     /// Everything removed since the scan, to show it again once it is put back.
     private var removed: [Finding] = []
@@ -95,10 +104,13 @@ final class CleaningModel {
     /// Done, but still on the screen.
     private var waiting: Set<String> = []
 
-    init(_ workspace: Workspace) {
+    init(_ workspace: Workspace, section: Section = .development) {
         self.workspace = workspace
+        self.section = section
         preferences = workspace.preferences.current
-        guard let data = try? Data(contentsOf: workspace.savedResult),
+        // The tabs of Files are separate lists, not a filter.
+        if section == .files { group = .oldFiles }
+        guard let data = try? Data(contentsOf: savedResult),
             let saved = try? JSONDecoder().decode(SavedResult.self, from: data)
         else { return }
         // An exclusion may have been added after that scan.
@@ -116,22 +128,36 @@ final class CleaningModel {
     var needsSetup: Bool { preferences.projectFolders == nil }
 
     func rows(of group: Group) -> [Finding] {
-        self.group == nil || self.group == group ? sorted(group) : []
+        self.group == nil || self.group == group ? listed(group) : []
     }
 
+    /// Everything the section lists now, whatever its filter.
+    var rows: [Finding] { (section == .files ? [group ?? .oldFiles] : Group.allCases).flatMap(listed) }
+
+    /// Leftovers of an app from the list are shown in its details, not as rows.
+    private func listed(_ group: Group) -> [Finding] {
+        sorted(group).filter { finding in finding.owner == nil || !findings.contains { $0.id == finding.owner } }
+    }
+
+    private var savedResult: URL { workspace.folder.appending(path: "last-\(section.rawValue).json") }
+
     private func sorted(_ group: Group) -> [Finding] {
-        findings.filter { Group($0.kind) == group }.sorted { first, second in
+        findings.filter { Group($0) == group && !isOrphan($0) }.sorted { first, second in
             if first.canBeRemoved != second.canBeRemoved { return first.canBeRemoved }
             return first.size == second.size ? first.id < second.id : first.size > second.size
         }
     }
 
-    var removable: [Finding] { findings.filter(\.canBeRemoved) }
-    /// Without anything counted twice (FR-003).
-    var removableSize: Int64 { removable.withoutNested.reduce(0) { $0 + $1.size } }
-    /// Exactly what the confirmation lists and the action takes.
+    var removable: [Finding] { findings.filter { $0.canBeRemoved && !isOrphan($0) } }
+    /// Without anything counted twice (FR-003): an old file may be a duplicate too.
+    var removableSize: Int64 {
+        var seen: Set<String> = []
+        return removable.withoutNested.flatMap(\.items).reduce(0) { $0 + (seen.insert($1.path).inserted ? $1.size : 0) }
+    }
+    /// Exactly what the confirmation lists and the action takes. In Files only from the open tab.
     var chosen: [Finding] {
-        Group.allCases.flatMap(sorted).filter { $0.canBeRemoved && selected.contains($0.id) }.withoutNested
+        let groups = section == .files ? [group ?? .oldFiles] : Group.allCases
+        return groups.flatMap(sorted).filter { $0.canBeRemoved && selected.contains($0.id) }.withoutNested
     }
     var focusedFinding: Finding? { findings.first { $0.id == focused } }
 
@@ -143,7 +169,34 @@ final class CleaningModel {
 
     func toggle(_ finding: Finding) {
         guard finding.canBeRemoved, !isCleaning else { return }
-        if selected.remove(finding.id) == nil { selected.insert(finding.id) }
+        if selected.remove(finding.id) == nil {
+            // Leftovers never go without their app (FR-431).
+            if let app = findings.first(where: { $0.id == finding.owner }) {
+                guard app.canBeRemoved else { return }
+                selected.insert(app.id)
+            }
+            selected.insert(finding.id)
+        } else {
+            selected.subtract(leftovers(of: finding).map(\.id))
+        }
+    }
+
+    /// What the app keeps in Library, largest first.
+    func leftovers(of app: Finding) -> [Finding] {
+        findings.filter { $0.owner == app.id }.sorted { ($0.size, $1.id) > ($1.size, $0.id) }
+    }
+
+    /// The app is gone, and nobody tried to move this one. It matters again when the app is put back.
+    private func isOrphan(_ finding: Finding) -> Bool {
+        guard let owner = finding.owner, failures[finding.id] == nil else { return false }
+        return !findings.contains { $0.id == owner }
+    }
+
+    /// Another copy stays instead (FR-304).
+    func keep(_ item: Item, in finding: Finding) {
+        guard !isBusy, let index = findings.firstIndex(where: { $0.id == finding.id }) else { return }
+        findings[index] = findings[index].keeping(item)
+        save()
     }
 
     func exclude(_ finding: Finding) {
@@ -167,7 +220,7 @@ final class CleaningModel {
         isComplete = false
         scannedAt = .now
         task = Task {
-            for await event in workspace.scanner.scan() {
+            for await event in workspace.scan(section) {
                 switch event {
                 case .checking(let path): checking = path
                 case .unreadable(let path): unreadable.append(path)
@@ -271,6 +324,12 @@ final class CleaningModel {
         guard !paths.isEmpty else { return }
         for index in findings.indices.reversed() {
             var finding = findings[index]
+            // The copy that had to stay went away as an old file. Another one takes its place.
+            if let kept = finding.duplicate?.kept,
+                paths.contains(where: { kept.path == $0 || kept.path.hasPrefix($0 + "/") })
+            {
+                finding = finding.keeping(finding.items[0])
+            }
             finding.items.removeAll { item in paths.contains { item.path == $0 || item.path.hasPrefix($0 + "/") } }
             if finding.items.isEmpty {
                 selected.remove(findings[index].id)
@@ -336,6 +395,6 @@ final class CleaningModel {
             isComplete: isComplete
         )
         try? workspace.makeFolder()
-        try? JSONEncoder().encode(result).write(to: workspace.savedResult, options: .atomic)
+        try? JSONEncoder().encode(result).write(to: savedResult, options: .atomic)
     }
 }

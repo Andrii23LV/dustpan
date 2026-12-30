@@ -51,11 +51,11 @@ struct DockerView: View {
                 } header: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Images, Containers, and Cache")
-                        DockerColumns {
+                        Columns {
                             Text("Name").padding(.leading, 28)
-                        } reason: {
+                        } second: {
                             Text("Why")
-                        } recovery: {
+                        } third: {
                             Text("How to restore")
                         } size: {
                             Text("Size")
@@ -100,23 +100,6 @@ struct DockerView: View {
     }
 }
 
-/// The same widths in the header and in every row.
-private struct DockerColumns<Name: View, Reason: View, Recovery: View, Size: View>: View {
-    @ViewBuilder let name: Name
-    @ViewBuilder let reason: Reason
-    @ViewBuilder let recovery: Recovery
-    @ViewBuilder let size: Size
-
-    var body: some View {
-        HStack(spacing: 12) {
-            name.frame(maxWidth: .infinity, alignment: .leading)
-            reason.frame(width: 190, alignment: .leading)
-            recovery.frame(width: 200, alignment: .leading)
-            size.frame(width: 80, alignment: .trailing)
-        }
-    }
-}
-
 private struct DockerRow: View {
     let row: DockerModel.Row
     let model: DockerModel
@@ -125,7 +108,7 @@ private struct DockerRow: View {
     private var isVolume: Bool { row.items[0].kind == .volume }
 
     var body: some View {
-        DockerColumns {
+        Columns {
             HStack(spacing: 10) {
                 if !isVolume {
                     Toggle(
@@ -147,9 +130,9 @@ private struct DockerRow: View {
                     }
                 }
             }
-        } reason: {
+        } second: {
             Text(row.reason).lineLimit(2)
-        } recovery: {
+        } third: {
             if isVolume {
                 Button(role: .destructive) {
                     model.confirm([row])

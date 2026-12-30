@@ -8,6 +8,9 @@ nonisolated struct Preferences: Equatable, Sendable {
     /// Paths the app never touches, as the user added them.
     var exclusions: [String] = []
     var thresholds = Thresholds()
+    var includesCloudDrive = false
+    /// The first one that fits wins (FR-324).
+    var sortRules: [SortRule] = []
 
     /// Existing folders where developers usually keep projects.
     static func suggestedFolders(home: String) -> [String] {
@@ -43,6 +46,10 @@ nonisolated final class PreferencesStore: Sendable {
         var preferences = Preferences()
         preferences.projectFolders = defaults.stringArray(forKey: "projectFolders")
         preferences.exclusions = defaults.stringArray(forKey: "exclusions") ?? []
+        preferences.includesCloudDrive = defaults.bool(forKey: "includesCloudDrive")
+        preferences.sortRules =
+            defaults.data(forKey: "sortRules").flatMap { try? JSONDecoder().decode([SortRule].self, from: $0) } ?? []
+        if let days = defaults.object(forKey: "fileDays") as? Int { preferences.thresholds.files = max(1, days) }
         if let days = defaults.object(forKey: "projectDays") as? Int { preferences.thresholds.projects = max(1, days) }
         if let days = defaults.object(forKey: "worktreeDays") as? Int {
             preferences.thresholds.worktrees = max(1, days)
@@ -53,6 +60,9 @@ nonisolated final class PreferencesStore: Sendable {
     static func save(_ preferences: Preferences, to defaults: UserDefaults) {
         defaults.set(preferences.projectFolders, forKey: "projectFolders")
         defaults.set(preferences.exclusions, forKey: "exclusions")
+        defaults.set(preferences.includesCloudDrive, forKey: "includesCloudDrive")
+        defaults.set(try? JSONEncoder().encode(preferences.sortRules), forKey: "sortRules")
+        defaults.set(preferences.thresholds.files, forKey: "fileDays")
         defaults.set(preferences.thresholds.projects, forKey: "projectDays")
         defaults.set(preferences.thresholds.worktrees, forKey: "worktreeDays")
     }

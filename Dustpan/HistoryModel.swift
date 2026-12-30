@@ -123,6 +123,19 @@ final class HistoryModel {
         return result
     }
 
+    /// - Returns: `nil` when nothing was started.
+    func sort(_ moves: [SortMove]) async -> OperationResult<SortMove>? {
+        guard !isWorking else { return nil }
+        isWorking = true
+        defer { isWorking = false }
+        var result: OperationResult<SortMove>?
+        await attempt { executor in
+            result = try await executor.sort(moves)
+            if let error = result?.journalError { throw error }
+        }
+        return result
+    }
+
     /// Throws when Docker is off or another context is current now.
     /// - Returns: `nil` when nothing was started.
     func deleteFromDocker(
@@ -163,7 +176,9 @@ final class HistoryModel {
             model.registeredUndo = nil
             Task { await model.restore(lastUndoable.entries) }
         }
-        undoManager?.setActionName(String(localized: "Move to Trash"))
+        undoManager?.setActionName(
+            lastUndoable.kind == .sort ? String(localized: "Sort Files") : String(localized: "Move to Trash")
+        )
     }
 
     #if DEBUG

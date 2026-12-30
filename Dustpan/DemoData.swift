@@ -45,6 +45,9 @@
             _ cleaning: CleaningModel,
             _ history: HistoryModel,
             _ docker: DockerModel,
+            files: CleaningModel,
+            apps: CleaningModel,
+            sorting: SortingModel,
             openSettings: () -> Void,
             select: (AppSection) -> Void
         )
@@ -56,7 +59,11 @@
                 switch step {
                 case "scan":
                     cleaning.scan()
-                    while cleaning.isScanning || docker.isBusy { try? await Task.sleep(for: .milliseconds(20)) }
+                    // The other scans start with this one, a moment later.
+                    try? await Task.sleep(for: .milliseconds(50))
+                    while cleaning.isScanning || docker.isBusy || files.isScanning || apps.isScanning
+                        || sorting.isPlanning
+                    { try? await Task.sleep(for: .milliseconds(20)) }
                 case "startScan": cleaning.scan()
                 case "welcome": cleaning.preferences.projectFolders = nil
                 case "worktrees": cleaning.findings.filter { $0.kind == .worktree }.forEach(cleaning.toggle)
@@ -89,6 +96,43 @@
                     let folder = URL(filePath: cleaning.workspace.docker ?? "").deletingLastPathComponent()
                     FileManager.default.createFile(atPath: folder.appending(path: "off").path, contents: nil)
                     docker.scan()
+                case "duplicates": files.group = .duplicates
+                case "sorting": sorting.isShown = true
+                case "sort":
+                    sorting.sort(with: history)
+                    while sorting.isSorting || sorting.isPlanning { try? await Task.sleep(for: .milliseconds(20)) }
+                case "rules":
+                    let documents = cleaning.workspace.home + "/Documents"
+                    files.preferences.sortRules = [
+                        SortRule(
+                            name: "Invoices",
+                            conditions: [.nameContains("invoice")],
+                            folder: documents + "/Finance"
+                        ),
+                        SortRule(
+                            name: "Calls",
+                            conditions: [.fileExtension("m4a, mp3"), .olderThan(days: 7)],
+                            folder: documents + "/Calls",
+                            isEnabled: false
+                        ),
+                    ]
+                    // The plan follows the rules, a moment later.
+                    try? await Task.sleep(for: .milliseconds(50))
+                    while sorting.isPlanning { try? await Task.sleep(for: .milliseconds(20)) }
+                case "editRule": sorting.edited = files.preferences.sortRules.first
+                case "cask": apps.focused = apps.rows.first { $0.app?.cask != nil }?.id
+                case "pickFiles": files.rows.prefix(2).forEach(files.toggle)
+                case "confirmFiles": files.isConfirming = true
+                case "trashFiles":
+                    files.clean(with: history)
+                    while files.isCleaning { try? await Task.sleep(for: .milliseconds(20)) }
+                case "pickApps":
+                    apps.focused = apps.rows.first?.id
+                    if let app = apps.rows.first { apps.leftovers(of: app).prefix(1).forEach(apps.toggle) }
+                case "confirmApps": apps.isConfirming = true
+                case "trashApps":
+                    apps.clean(with: history)
+                    while apps.isCleaning { try? await Task.sleep(for: .milliseconds(20)) }
                 case "startCleanUp": cleaning.clean(with: history)
                 default: if let section = AppSection(rawValue: String(step)) { select(section) }
                 }

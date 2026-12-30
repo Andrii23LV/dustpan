@@ -12,7 +12,9 @@ struct DevelopmentView: View {
             SectionHeader(section: .development) {
                 Picker("Show", selection: $model.group) {
                     Text("All").tag(CleaningModel.Group?.none)
-                    ForEach(CleaningModel.Group.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+                    ForEach([CleaningModel.Group.worktrees, .nodeModules, .caches], id: \.self) {
+                        Text($0.title).tag(Optional($0))
+                    }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -20,7 +22,7 @@ struct DevelopmentView: View {
                 .pointerStyle(.link)
             }
             if model.findings.isEmpty, model.summary == nil {
-                empty.frame(maxWidth: .infinity, maxHeight: .infinity)
+                NothingFound(model: model, section: .development) { model.scan() }
             } else {
                 HStack(spacing: 0) {
                     list
@@ -33,21 +35,6 @@ struct DevelopmentView: View {
             CleaningBar(model: model, history: history)
         }
         .sheet(isPresented: $model.isConfirming) { ConfirmationSheet(model: model, history: history) }
-    }
-
-    @ViewBuilder private var empty: some View {
-        if model.isScanning {
-            ProgressView("Scanning…")
-        } else {
-            ContentUnavailableView {
-                Label(
-                    model.scannedAt == nil ? "Nothing checked yet" : "Nothing to clean up here",
-                    systemImage: AppSection.development.symbol
-                )
-            } actions: {
-                Button("Scan", systemImage: "arrow.clockwise") { model.scan() }.pointerStyle(.link)
-            }
-        }
     }
 
     private var list: some View {
@@ -128,11 +115,15 @@ private struct FindingRow: View {
     }
 }
 
-private struct FindingIcon: View {
+struct FindingIcon: View {
     let finding: Finding
 
     var body: some View {
-        SymbolIcon(name: finding.reason == .cache(.derivedData) ? "hammer" : finding.kind.symbol)
+        switch finding.kind {
+        case .app: AppIcon(path: finding.items[0].path).frame(width: 24, height: 24)
+        case .file, .folder: ItemIcon(kind: finding.kind, name: finding.items[0].name)
+        default: SymbolIcon(name: finding.reason == .cache(.derivedData) ? "hammer" : finding.kind.symbol)
+        }
     }
 }
 
@@ -223,7 +214,7 @@ private struct FindingDetails: View {
 }
 
 /// How much is selected, how the work goes, and what came out of it.
-private struct CleaningBar: View {
+struct CleaningBar: View {
     let model: CleaningModel
     let history: HistoryModel
 
@@ -270,8 +261,7 @@ private struct CleaningBar: View {
                 if chosen.isEmpty {
                     Text("Nothing selected").foregroundStyle(.secondary)
                 } else {
-                    Text("\(chosen.count) of \(model.removable.count) selected, \(chosen.totalSize.aboutText)")
-                        .monospacedDigit()
+                    Text(selection(chosen)).monospacedDigit()
                 }
                 Spacer(minLength: 0)
                 action
@@ -282,6 +272,17 @@ private struct CleaningBar: View {
         .padding(.horizontal, 20)
         .frame(height: 52)
         .overlay(alignment: .top) { Divider() }
+    }
+
+    private func selection(_ chosen: [Finding]) -> LocalizedStringResource {
+        // Leftovers are not in the list: they belong to the app next to them.
+        let own = chosen.filter { $0.owner == nil }.count
+        let size = chosen.totalSize.aboutText
+        let all = model.rows.filter(\.canBeRemoved).count
+        guard model.section == .apps else { return "\(own) of \(all) selected, \(size)" }
+        return own < chosen.count
+            ? "\(own) of \(all) selected, \(size) with leftovers"
+            : "\(own) of \(all) selected, \(size) without leftovers"
     }
 
     private var action: some View {
@@ -393,11 +394,15 @@ struct ConfirmationSheet: View {
                         Text("To the Trash: \(files.formatted(.list(type: .and)))")
                             .font(.callout).foregroundStyle(.secondary).padding(.leading, 34)
                     }
+                    ForEach(paths(of: finding), id: \.self) { path in
+                        Text(path).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            .help(path).padding(.leading, 34)
+                    }
                 }
                 .padding(.vertical, 2)
             }
             .listStyle(.bordered)
-            .frame(height: min(340, chosen.reduce(16) { $0 + ($1.worktree?.ignoredFiles.isEmpty == false ? 54 : 34) }))
+            .frame(height: min(340, chosen.reduce(16) { $0 + height(of: $1) }))
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { model.isConfirming = false }.pointerStyle(.link)
@@ -420,5 +425,15 @@ struct ConfirmationSheet: View {
         }
         .padding(22)
         .frame(width: 480)
+    }
+
+    /// Files with the same name may lie in different folders.
+    private func paths(of finding: Finding) -> [String] {
+        guard model.section != .development else { return [] }
+        return finding.items.map { $0.path.shortened(home: model.workspace.home) }
+    }
+
+    private func height(of finding: Finding) -> CGFloat {
+        (finding.worktree?.ignoredFiles.isEmpty == false ? 54 : 34) + CGFloat(paths(of: finding).count) * 19
     }
 }

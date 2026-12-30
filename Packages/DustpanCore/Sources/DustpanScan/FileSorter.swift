@@ -17,6 +17,12 @@ public struct FileSorter: Sendable {
         self.now = now
     }
 
+    /// How many files of Downloads a rule would take on its own.
+    public func count(for rule: SortRule) async -> Int {
+        let sorter = FileSorter(settings, rules: [rule], isUkrainian: isUkrainian, now: now)
+        return ((try? await sorter.plan()) ?? []).count { $0.item.reason != .sorted(rule: nil) }
+    }
+
     private var downloads: String { settings.home + "/Downloads" }
 
     /// Files only from the top level. What fits nothing stays (FR-320, FR-322).
@@ -105,8 +111,7 @@ public struct FileSorter: Sendable {
             !SecretFile.matches(name) || name.lowercased().hasSuffix(".key") && FileContent.isArchive(path),
             !processes.isWritten(path)
         else { return false }
-        let dates = [status.identity.modifiedAt, FileDates.added(of: path)].compactMap(\.self)
-        return dates.allSatisfy { abs(now.timeIntervalSince($0)) > 60 }
+        return abs(now.timeIntervalSince(status.identity.modifiedAt)) > 60
     }
 }
 

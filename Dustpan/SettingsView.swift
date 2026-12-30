@@ -35,12 +35,22 @@ private struct GeneralSettings: View {
                 )
             }
             Section {
+                days("Files and apps", "doc", $cleaning.preferences.thresholds.files)
                 days("Projects", "square.stack.3d.up", $cleaning.preferences.thresholds.projects)
                 days("Worktrees", "arrow.triangle.branch", $cleaning.preferences.thresholds.worktrees)
             } header: {
                 Text("Suggest after no changes for")
             } footer: {
                 Text("Takes effect with the next scan.")
+            }
+            Section {
+                Toggle(isOn: $cleaning.preferences.includesCloudDrive) {
+                    Label("Check iCloud Drive", systemImage: "icloud")
+                }
+            } footer: {
+                Text(
+                    "Only big old files that are already on this Mac. Moving them to the Trash removes them from iCloud too."
+                )
             }
             Section {
                 Picker(selection: $keepingDays) {
