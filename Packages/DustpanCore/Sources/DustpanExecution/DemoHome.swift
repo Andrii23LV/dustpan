@@ -152,7 +152,13 @@
         }
 
         private static func write(_ path: String, megabytes: Int, days: Int = 64) throws {
-            try write(path, Data(repeating: 7, count: megabytes * 1_000_000), days: days)
+            try write(path, Data(), days: days)
+            // In parts, so the demo doesn't take hundreds of megabytes of memory.
+            let file = try FileHandle(forWritingTo: URL(filePath: path))
+            let part = Data(repeating: 7, count: 1_000_000)
+            for _ in 0..<megabytes { try file.write(contentsOf: part) }
+            try file.close()
+            try age(path, days: days)
         }
 
         private static func age(_ path: String, days: Int) throws {

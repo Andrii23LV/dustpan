@@ -159,3 +159,17 @@ func `FR-100 an unfinished operation blocks`(name: String) async throws {
     main.path = fixture.home + "/Work/app"
     #expect(await !fixture.scanner().isStillValid(main), "The main worktree is never removed")
 }
+
+@Test func `PERF-008 git never downloads the missing part of a partial clone`() async throws {
+    let fixture = try Fixture()
+    try fixture.repositoryWithWorktree()
+    try fixture.run("remote.git", "config", "uploadpack.allowFilter", "true")
+    let from = "file://" + fixture.home + "/remote.git"
+    try fixture.run("", "clone", "-q", "--filter=tree:0", "--no-checkout", from, "Work/part")
+    let part = fixture.home + "/Work/part"
+    let before = try fixture.run("Work/part", "count-objects", "-v")
+    #expect(throws: Command.Failure.self) { try fixture.git.lastCommit(in: part, touching: "a.txt") }
+    #expect(throws: Command.Failure.self) { try fixture.git.status(of: part) }
+    #expect(try fixture.git.lastCommit(in: part) != nil)
+    #expect(try fixture.run("Work/part", "count-objects", "-v") == before)
+}

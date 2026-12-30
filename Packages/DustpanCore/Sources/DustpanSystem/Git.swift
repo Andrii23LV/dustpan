@@ -46,6 +46,15 @@ package struct Git: Sendable {
     private func ask(_ folder: String, _ arguments: String..., accepting: Set<Int32> = [0]) throws -> (
         text: String, status: Int32
     ) {
+        try ask(folder, arguments, accepting: accepting)
+    }
+
+    private func ask(_ folder: String, _ arguments: [String], accepting: Set<Int32>) throws -> (
+        text: String, status: Int32
+    ) {
+        var command = command
+        // In a partial clone git would download what a question needs (PERF-008). Undo still may.
+        command.environment["GIT_NO_LAZY_FETCH"] = "1"
         let result = try command.run(Self.arguments(in: folder, arguments), accepting: accepting)
         return (String(decoding: result.output, as: UTF8.self), result.status)
     }
@@ -145,9 +154,11 @@ package struct Git: Sendable {
     package func lastCommit(in folder: String, touching path: String? = nil) throws -> (date: Date, subject: String)? {
         var arguments = ["log", "-1", "--format=%ct%x00%s"]
         if let path { arguments += ["--", path] }
-        let result = try command.run(Self.arguments(in: folder, arguments), accepting: [0, 128])
-        guard result.status == 0 else { return nil }
-        let fields = line(String(decoding: result.output, as: UTF8.self)).split(separator: "\0", maxSplits: 1)
+        // Fails without commits too, so only then it is not an error.
+        let hasCommits =
+            try ask(folder, "rev-parse", "--quiet", "--verify", "HEAD", accepting: [0, 1, 128]).status == 0
+        guard hasCommits else { return nil }
+        let fields = line(try ask(folder, arguments, accepting: [0]).text).split(separator: "\0", maxSplits: 1)
         guard let seconds = fields.first.flatMap({ Double($0) }) else { return nil }
         return (Date(timeIntervalSince1970: seconds), fields.count > 1 ? String(fields[1]) : "")
     }
