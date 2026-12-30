@@ -106,6 +106,8 @@
                     let folder = URL(filePath: cleaning.workspace.docker ?? "").deletingLastPathComponent()
                     FileManager.default.createFile(atPath: folder.appending(path: "off").path, contents: nil)
                     docker.scan()
+                case "clearHistory": await history.clear()
+                case "searchNothing": history.search = "zzz"
                 case "duplicates": files.group = .duplicates
                 case "sorting": sorting.isShown = true
                 case "sort":

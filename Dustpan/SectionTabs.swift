@@ -28,9 +28,9 @@ struct SectionTabs: View {
                     .padding(.horizontal, 11)
                     .frame(height: 28)
                     .background {
-                        if section == selection { RoundedRectangle(cornerRadius: 8).fill(.quaternary) }
+                        if section == selection { Capsule().fill(.quaternary) }
                     }
-                    .contentShape(.rect)
+                    .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
                 .pointerStyle(.link)

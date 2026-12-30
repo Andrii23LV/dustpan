@@ -13,13 +13,16 @@ struct HistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             SectionHeader(section: .history) { controls }
-            if model.operations.isEmpty {
-                ContentUnavailableView("Your actions will appear here", systemImage: AppSection.history.symbol)
-            } else if model.days.isEmpty {
-                ContentUnavailableView.search(text: model.search)
-            } else {
-                list
+            Group {
+                if model.operations.isEmpty {
+                    ContentUnavailableView("Your actions will appear here", systemImage: AppSection.history.symbol)
+                } else if model.days.isEmpty {
+                    ContentUnavailableView.search(text: model.search)
+                } else {
+                    list
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
