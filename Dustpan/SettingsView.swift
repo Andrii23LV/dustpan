@@ -2,11 +2,43 @@ import DustpanSystem
 import SwiftUI
 
 struct SettingsView: View {
+    let history: HistoryModel
+
     var body: some View {
         TabView {
+            Tab("General", systemImage: "gearshape") { GeneralSettings(history: history) }
             Tab("Access", systemImage: "lock.shield") { AccessSettings() }
         }
         .frame(width: 480)
+    }
+}
+
+private struct GeneralSettings: View {
+    let history: HistoryModel
+    @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
+    @State private var isConfirming = false
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Keep history", selection: $keepingDays) {
+                    ForEach(HistoryRetention.choices, id: \.self) { days in
+                        if days == 0 { Text("Forever").tag(days) } else { Text("\(days) days").tag(days) }
+                    }
+                }
+                Button("Clear History…", role: .destructive) { isConfirming = true }
+                    .pointerStyle(.link)
+                    .disabled(history.operations.isEmpty)
+            } footer: {
+                Text("A shorter period takes effect the next time you open Dustpan.")
+            }
+        }
+        .formStyle(.grouped)
+        .confirmationDialog("Clear the history?", isPresented: $isConfirming) {
+            Button("Clear History", role: .destructive) { Task { await history.clear() } }
+        } message: {
+            Text("Dustpan will no longer be able to put these items back. Files stay in the Trash.")
+        }
     }
 }
 

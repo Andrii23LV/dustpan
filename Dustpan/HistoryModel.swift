@@ -1,0 +1,123 @@
+import DustpanExecution
+import DustpanModel
+import Foundation
+import Observation
+
+@Observable
+final class HistoryModel {
+    struct Day: Identifiable {
+        let id: Date
+        var operations: [HistoryOperation]
+    }
+
+    /// Items that could not go back because something else is at their place (FR-506).
+    struct Conflict: Identifiable {
+        let id = UUID()
+        var entries: [HistoryEntry]
+        var restored: Int
+        var total: Int
+    }
+
+    private(set) var operations: [HistoryOperation] = []
+    /// Cleaning is off while the history does not work (ERR-007).
+    private(set) var isUnavailable = false
+    private(set) var isWorking = false
+    private(set) var recreatedFolders = false
+    var conflict: Conflict?
+    var search = ""
+    var kind: ItemKind?
+
+    let database: URL
+    private let makeExecutor: @Sendable () throws -> Executor
+    private var executor: Executor?
+
+    init(database: URL, makeExecutor: @escaping @Sendable () throws -> Executor) {
+        self.database = database
+        self.makeExecutor = makeExecutor
+    }
+
+    var totals: HistoryTotals { HistoryTotals(operations) }
+
+    /// Only the newest operation. An older one is never undone in its place (FR-503).
+    var lastUndoable: HistoryOperation? {
+        guard let last = operations.first, case .canRestore = last.status else { return nil }
+        return last
+    }
+
+    var days: [Day] {
+        let found = operations.filter { operation in
+            operation.entries.contains { entry in
+                (kind == nil || entry.kind == kind)
+                    && (search.isEmpty || entry.originalPath.localizedStandardContains(search))
+            }
+        }
+        return Dictionary(grouping: found) { Calendar.current.startOfDay(for: $0.startedAt) }
+            .map { Day(id: $0, operations: $1) }
+            .sorted { $0.id > $1.id }
+    }
+
+    /// - Parameter keepingDays: older operations are forgotten; 0 keeps everything.
+    func load(keepingDays: Int = 0) async {
+        await attempt { executor in
+            if keepingDays > 0 {
+                try await executor.forgetHistory(before: .now - Double(keepingDays) * 86_400)
+            }
+        }
+    }
+
+    func restore(_ entries: [HistoryEntry], keepingBoth: Bool = false) async {
+        guard !isWorking else { return }
+        isWorking = true
+        defer { isWorking = false }
+        await attempt { executor in
+            let result = try await executor.restore(entries, keepingBoth: keepingBoth)
+            let taken = result.lines.filter { $0.outcome == .skipped(.placeTaken) }.map(\.subject)
+            self.recreatedFolders = result.lines.contains(where: \.recreatedFolder)
+            self.conflict =
+                taken.isEmpty
+                ? nil : Conflict(entries: taken, restored: result.doneCount, total: result.lines.count)
+            if let error = result.journalError { throw error }
+        }
+    }
+
+    func clear() async {
+        await attempt { try await $0.forgetHistory(before: .distantFuture) }
+    }
+
+    /// Edit › Undo puts the last operation back, also after a restart. There is no redo (FR-504).
+    func registerUndo(with undoManager: UndoManager?) {
+        // Removing only this target can leave an empty group, and then Undo stays enabled for nothing.
+        undoManager?.removeAllActions()
+        guard let lastUndoable else { return }
+        undoManager?.registerUndo(withTarget: self) { model in
+            Task { await model.restore(lastUndoable.entries) }
+        }
+        undoManager?.setActionName(String(localized: "Move to Trash"))
+    }
+
+    #if DEBUG
+        func fillWithDemo() async { await attempt { try await DemoData.fill($0) } }
+    #endif
+
+    private func attempt(_ action: (Executor) async throws -> Void) async {
+        do {
+            let executor = try await openExecutor()
+            try await action(executor)
+            operations = try await executor.history()
+            isUnavailable = false
+        } catch is Executor.Busy {
+            // Another action is running. The screen reloads when it ends.
+        } catch {
+            executor = nil
+            isUnavailable = true
+        }
+    }
+
+    private func openExecutor() async throws -> Executor {
+        if let executor { return executor }
+        let make = makeExecutor
+        let opened = try await Task.detached { try make() }.value
+        executor = opened
+        return opened
+    }
+}

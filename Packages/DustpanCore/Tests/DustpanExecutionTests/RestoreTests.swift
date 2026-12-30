@@ -34,6 +34,7 @@ import Testing
     #expect(history.map(\.kind) == [.restore, .trash])
     #expect(history[0].undoOf == history[1].id)
     #expect(history[0].status == .irreversible)
+    #expect(history[0].entries[0].name == "a.txt", "Not the name inside the Trash")
     #expect(try await executor.restore(entries).lines.isEmpty)
     #expect(try await executor.history().count == 2)
 }

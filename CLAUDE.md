@@ -25,7 +25,7 @@ xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd 
 swift format lint --strict --recursive Dustpan DustpanTests Packages
 ```
 
-Debug builds run in dry-run mode. `--live` turns real actions on; use it only with fixtures.
+Debug builds run in dry-run mode. `--live` turns real actions on; use it only with fixtures. `--demo` opens History with sample files made in a temporary folder; they really go to the Trash and back.
 
 ## Rules for working on this Mac
 

@@ -52,10 +52,10 @@ struct Outcome         // done, skipped(чому), failed(чому), unknown
      ┌───────────────────────────────────────────────────────────────────┘
      ▼
 Виконавець (actor), по одному елементу:
-  1. захищене місце?            → відмова
-  2. записати намір у журнал    → не вдалося: зупинити всю операцію
-  3. та сама ідентичність?      → ні: пропустити
-  4. причина досі актуальна?    → ні: пропустити   (та сама перевірка, що в сканері)
+  1. записати намір у журнал    → не вдалося: зупинити всю операцію
+  2. захищене місце?            → відмова
+  3. причина досі актуальна?    → ні: пропустити   (та сама перевірка, що в сканері)
+  4. та сама ідентичність?      → ні: пропустити   (останньою, безпосередньо перед дією)
   5. виконати
   6. звірити, що перенесено саме той об'єкт → ні: негайно повернути
   7. записати результат
@@ -63,7 +63,7 @@ struct Outcome         // done, skipped(чому), failed(чому), unknown
 AsyncStream<Progress> ──► Екран
 ```
 
-- Крок 4 викликає функцію сканера `recheck(_:)`. Правило описано один раз, тож сканер і виконавець не можуть розійтися.
+- Крок 3 викликає функцію сканера `recheck(_:)`. Правило описано один раз, тож сканер і виконавець не можуть розійтися.
 - Виконавець працює послідовно. Паралельні переміщення нічого не прискорюють, зате ускладнюють відновлення.
 - «Зупинити» перевіряється між елементами, а не посеред дії (FR-701).
 
@@ -81,13 +81,15 @@ AsyncStream<Progress> ──► Екран
 Системний SQLite через `import SQLite3`. Файл: `~/Library/Application Support/Dustpan/history.sqlite`. Режим WAL, `synchronous=FULL`, `fullfsync=1`: намір має бути на диску раніше за дію.
 
 ```sql
-operation(id, started_at, finished_at, kind, undo_of)
-entry(id, operation_id, step, item_kind, name, source_path, result_path,
-      volume_id, file_id, size, modified_at, reason, payload, state, error, updated_at)
+operation(id, kind, undo_of, started_at)
+entry(id, operation_id, undo_of, item_kind, source_path, result_path, volume_uuid,
+      file_id, size, guaranteed_size, reason, state, problem, updated_at)
 ```
 
-Стани запису: `intended → done | skipped | failed | unknown`, потім `done → restored | gone`.
-`payload` містить JSON для виду: гілка, коміт і репозиторій для worktree; теги й digest для іміджа.
+Стани запису: `intended → done | shown | skipped | failed | unknown`, потім `done → restored | gone`.
+Поля для worktree (крок, гілка, коміт) і Docker (теги, digest) додасть міграція в M2 і M3.
+
+База відкривається з винятковим блокуванням, тож друга копія програми не може працювати з тією самою історією. Том записується за UUID, бо номер пристрою змінюється після перезавантаження.
 
 **Після аварійного завершення** кожен запис `intended` звіряється з диском:
 
@@ -99,7 +101,7 @@ entry(id, operation_id, step, item_kind, name, source_path, result_path,
 | Worktree: немає папки й запису в `git worktree list` | виконано |
 | Docker: об'єкта з цим ID немає | виконано |
 
-Поточний шлях об'єкта за volume ID і file ID дає `/.vol/<том>/<file ID>`. Перевірено в M0, також для файла, перейменованого в Кошику.
+Поточний шлях об'єкта за file ID дає `fsgetpath`, без відкриття самого файла. Перевірено також для файла, перейменованого в Кошику.
 
 ## 6. Дії
 

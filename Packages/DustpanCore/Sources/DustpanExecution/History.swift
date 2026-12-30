@@ -33,7 +33,9 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public let problem: Problem?
     public let updatedAt: Date
 
-    public var name: String { (sourcePath as NSString).lastPathComponent }
+    /// The user's own path, never the one inside the Trash.
+    public var originalPath: String { undoOf == nil ? sourcePath : resultPath ?? sourcePath }
+    public var name: String { (originalPath as NSString).lastPathComponent }
 }
 
 public struct HistoryOperation: Identifiable, Hashable, Sendable {

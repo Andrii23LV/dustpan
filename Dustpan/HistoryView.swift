@@ -1,0 +1,244 @@
+import DustpanExecution
+import DustpanModel
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct HistoryView: View {
+    @Bindable var model: HistoryModel
+    @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
+    @State private var export: HistoryFile?
+
+    var body: some View {
+        Group {
+            if model.operations.isEmpty {
+                ContentUnavailableView("Your actions will appear here", systemImage: AppSection.history.symbol)
+            } else if model.days.isEmpty {
+                ContentUnavailableView.search(text: model.search)
+            } else {
+                list
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+        .searchable(text: $model.search, prompt: "Name or path")
+        .toolbar {
+            Picker("Type", selection: $model.kind) {
+                Text("All Types").tag(ItemKind?.none)
+                Divider()
+                ForEach(ItemKind.allCases, id: \.self) { Text($0.title).tag(ItemKind?.some($0)) }
+            }
+            .pickerStyle(.menu)
+            Menu("Export…") {
+                Button("JSON") { export = HistoryFile(type: .json, data: try? model.operations.json()) }
+                Button("CSV") { export = HistoryFile(type: .commaSeparatedText, data: try? model.operations.csv()) }
+            }
+            .disabled(model.operations.isEmpty)
+        }
+        .fileExporter(
+            isPresented: Binding(get: { export != nil }, set: { if !$0 { export = nil } }),
+            document: export,
+            contentType: export?.type ?? .json,
+            defaultFilename: "Dustpan"
+        ) { _ in }
+    }
+
+    private var list: some View {
+        List {
+            Section {
+                let totals = model.totals
+                Group {
+                    if totals.freed > 0 {
+                        Text("\(size(totals.freed)) freed. Another \(size(totals.inTrash)) is in the Trash.")
+                    } else {
+                        Text("\(size(totals.inTrash)) in the Trash. Space is freed when you empty it.")
+                    }
+                }
+                .foregroundStyle(.secondary)
+                if model.recreatedFolders {
+                    Text("The original folder was missing, so Dustpan created it again.").foregroundStyle(.secondary)
+                }
+            }
+            .listRowSeparator(.hidden)
+            ForEach(model.days) { day in
+                Section {
+                    ForEach(day.operations) { OperationRow(operation: $0, model: model) }
+                } header: {
+                    Text(title(of: day.id))
+                }
+            }
+        }
+        .listStyle(.inset)
+    }
+
+    private var footer: some View {
+        Text(
+            keepingDays == 0
+                ? "History is kept forever. You can put files back until you empty the Trash."
+                : "History is kept for \(keepingDays) days. You can put files back until you empty the Trash."
+        )
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func title(of day: Date) -> LocalizedStringResource {
+        let date = day.formatted(.dateTime.day().month(.wide))
+        if Calendar.current.isDateInToday(day) { return "Today, \(date)" }
+        if Calendar.current.isDateInYesterday(day) { return "Yesterday, \(date)" }
+        return "\(date)"
+    }
+}
+
+private struct OperationRow: View {
+    let operation: HistoryOperation
+    let model: HistoryModel
+    @State private var isExpanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            ForEach(operation.entries) { entry in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(entry.displayName).lineLimit(1).truncationMode(.middle)
+                        Text(entry.originalPath)
+                            .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            .help(entry.originalPath)
+                    }
+                    Spacer(minLength: 12)
+                    Text(size(entry.size)).monospacedDigit().foregroundStyle(.secondary)
+                    // Not a Group: an empty one would lose the frame and break the column.
+                    HStack {
+                        if operation.kind == .trash, entry.state == .done, operation.entries.count > 1 {
+                            restoreButton([entry], name: entry.displayName)
+                        } else if let text = entry.stateText {
+                            Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                        }
+                    }
+                    .frame(width: 190, alignment: .trailing)
+                }
+                .padding(.vertical, 3)
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Text(operation.startedAt.formatted(date: .omitted, time: .shortened))
+                    .monospacedDigit().foregroundStyle(.secondary).frame(width: 48, alignment: .leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(operation.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                    if let subtitle = operation.subtitle {
+                        Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 12)
+                Text(size(operation.size)).monospacedDigit()
+                HStack {
+                    if case .canRestore = operation.status {
+                        restoreButton(operation.entries, name: String(localized: operation.title))
+                    } else if let text = operation.statusText {
+                        Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    }
+                }
+                .frame(width: 190, alignment: .trailing)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func restoreButton(_ entries: [HistoryEntry], name: String) -> some View {
+        Button("Put Back") { Task { await model.restore(entries) } }
+            .buttonBorderShape(.roundedRectangle(radius: 7))
+            .pointerStyle(.link)
+            .disabled(model.isWorking)
+            .accessibilityLabel(Text("Put Back: \(name)"))
+    }
+}
+
+/// Something else is at the original place, so the user decides (ERR-005).
+struct ConflictSheet: View {
+    let conflict: HistoryModel.Conflict
+    let model: HistoryModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Label {
+                    Text("Put back \(conflict.restored) of \(conflict.total)")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(Color(.blockedReason))
+                }
+                .font(.headline)
+                Text("Another item with the same name is already there. Dustpan didn't overwrite anything.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            GroupBox {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(conflict.entries) { entry in
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(entry.name).fontWeight(.medium)
+                                Text(entry.originalPath)
+                                    .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(4)
+                }
+                .frame(maxHeight: 180)
+                .fixedSize(horizontal: false, vertical: conflict.entries.count < 4)
+            }
+            HStack {
+                Spacer()
+                Button("Leave It There", role: .cancel) { model.conflict = nil }.pointerStyle(.link)
+                Button {
+                    Task { await model.restore(conflict.entries, keepingBoth: true) }
+                } label: {
+                    if conflict.entries.count == 1 {
+                        let path = FileName.available(conflict.entries[0].sourcePath)
+                        Text("Put Back as \((path as NSString).lastPathComponent)")
+                    } else {
+                        Text("Put Back with New Names")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .pointerStyle(.link)
+                .disabled(model.isWorking)
+            }
+            .buttonBorderShape(.roundedRectangle(radius: 7))
+            .controlSize(.large)
+        }
+        .padding(22)
+        .frame(width: 460)
+    }
+}
+
+enum HistoryRetention {
+    static let key = "historyDays"
+    static let standard = 180
+    /// 0 keeps everything.
+    static let choices = [30, 90, 180, 365, 0]
+}
+
+private struct HistoryFile: FileDocument {
+    static let readableContentTypes: [UTType] = [.json, .commaSeparatedText]
+    let type: UTType
+    let data: Data
+
+    init?(type: UTType, data: Data?) {
+        guard let data else { return nil }
+        self.type = type
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws { throw CocoaError(.featureUnsupported) }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+
+private func size(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file)) }

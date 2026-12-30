@@ -182,7 +182,7 @@ public actor Executor {
                 )
             }
             var line = OperationResult.Line(subject: entry, outcome: .failed(.placeTaken))
-            var destination = entry.sourcePath
+            var destination = keepingBoth ? FileName.available(entry.sourcePath) : entry.sourcePath
             let intent = try journal.addRestoreIntent(
                 entry,
                 from: source,
@@ -190,12 +190,10 @@ public actor Executor {
                 operation: operation,
                 at: .now
             )
-            var number = 2
             while true {
                 (line.outcome, line.recreatedFolder) = putBack(source, to: destination)
                 guard keepingBoth, line.outcome == .skipped(.placeTaken) else { break }
-                destination = FileName.numbered(entry.sourcePath, number)
-                number += 1
+                destination = FileName.available(entry.sourcePath)
                 // The new destination is recorded first: recovery relies on it.
                 try journal.update(intent, state: .intended, resultPath: destination, at: .now)
             }
@@ -350,12 +348,18 @@ public actor Executor {
     }
 }
 
-enum FileName {
-    /// `report.pdf` → `report 2.pdf`, the way Finder does it.
-    static func numbered(_ path: String, _ number: Int) -> String {
+public enum FileName {
+    /// The path itself when it is free, otherwise `report 2.pdf`, `report 3.pdf`, the way Finder does it.
+    public static func available(_ path: String) -> String {
         let fileExtension = (path as NSString).pathExtension
-        let base = (path as NSString).deletingPathExtension
-        return fileExtension.isEmpty ? "\(path) \(number)" : "\(base) \(number).\(fileExtension)"
+        let base = fileExtension.isEmpty ? path : (path as NSString).deletingPathExtension
+        var candidate = path
+        var number = 2
+        while (try? FileStatus(path: candidate)) != nil {
+            candidate = "\(base) \(number)" + (fileExtension.isEmpty ? "" : ".\(fileExtension)")
+            number += 1
+        }
+        return candidate
     }
 }
 
