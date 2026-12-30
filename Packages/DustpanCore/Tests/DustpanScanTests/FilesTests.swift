@@ -1,0 +1,374 @@
+import DustpanModel
+import Foundation
+import Testing
+
+@testable import DustpanScan
+@testable import DustpanSystem
+
+private func day(_ days: Int) -> Date { Date.now - Double(days) * 86_400 }
+
+extension Fixture {
+    fileprivate func settings(exclusions: [String] = [], projects: [String] = []) -> ScanSettings {
+        ScanSettings(
+            home: home,
+            projectFolders: projects.map { home + "/" + $0 },
+            thresholds: Thresholds(),
+            places: .current(home: home, exclusions: exclusions)
+        )
+    }
+
+    fileprivate func files(
+        _ dates: [String: FileDates] = [:],
+        packages: Set<String> = [],
+        minimumSize: Int64 = 0
+    ) -> FilesScanner {
+        FilesScanner(
+            settings(),
+            dates: { [home] in
+                dates[String($0.dropFirst(home.count + 1))] ?? FileDates(changed: FileDates(of: $0).changed)
+            },
+            appFolders: [home + "/Applications"],
+            installedPackages: { packages },
+            minimumSize: minimumSize
+        )
+    }
+
+    fileprivate func relative(_ path: String) -> String { String(path.dropFirst(home.count + 1)) }
+}
+
+extension FilesScanner {
+    fileprivate func all() async -> [Finding] {
+        var findings: [Finding] = []
+        for await case .finding(let finding) in scan() { findings.append(finding) }
+        return findings.sorted { $0.id < $1.id }
+    }
+}
+
+// MARK: Old files
+
+@Test(
+    arguments: [
+        (FileDates(added: day(120), opened: day(100), changed: day(200)), .notOpened(days: 100)),
+        (FileDates(added: day(120), changed: day(200)), .added(days: 120)),
+        (FileDates(changed: day(200)), .unchanged(days: 200)),
+        // One fresh date is enough to keep it.
+        (FileDates(added: day(120), opened: day(3), changed: day(200)), nil),
+        (FileDates(added: day(3), opened: day(100), changed: day(200)), nil),
+        // The date of opening alone is not enough, and a future date proves nothing.
+        (FileDates(added: day(120), opened: day(-5), changed: day(200)), nil),
+    ] as [(FileDates, Reason?)]
+)
+func `FR-300 a file is old when every known date is old`(dates: FileDates, reason: Reason?) async throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.bin", date: day(200))
+    let findings = await fixture.files(["Downloads/a.bin": dates]).all()
+    #expect(findings.map(\.reason) == [reason].compactMap(\.self))
+    #expect(findings.allSatisfy { !$0.isPreselected }, "FR-308")
+}
+
+@Test func `FR-301 a folder in Downloads is one item, a sorting folder is looked into`() async throws {
+    let fixture = try Fixture()
+    for path in ["Downloads/pack/a.txt", "Downloads/pack/deep/b.txt", "Downloads/images/c.png", "Downloads/fresh/a"] {
+        try fixture.write(path, "text " + path)
+    }
+    try fixture.write("Downloads/fresh/deep/new.txt", date: .now)
+    try fixture.write("Downloads/repo/.git/HEAD")
+    try fixture.write("Downloads/photos/Old.photoslibrary/a")
+    try fixture.age("Downloads/pack")
+    let findings = await fixture.files().all()
+    #expect(findings.map { fixture.relative($0.id) } == ["Downloads/images/c.png", "Downloads/pack"])
+    #expect(findings.map(\.kind) == [.file, .folder])
+}
+
+@Test func `FR-302 only big files of Desktop and Documents, and nothing from projects`() async throws {
+    let fixture = try Fixture()
+    let big = String(repeating: "x", count: 100_000)
+    try fixture.write("Desktop/big.mov", big)
+    try fixture.write("Desktop/small.mov", "x")
+    try fixture.write("Documents/deep/er/big.zip", big + "1")
+    try fixture.write("Documents/repo/.git/HEAD")
+    try fixture.write("Documents/repo/big.bin", big + "2")
+    try fixture.write("Documents/app/package.json", "{}")
+    try fixture.write("Documents/app/assets/big.bin", big + "3")
+    let findings = await fixture.files(minimumSize: 50_000).all()
+    #expect(findings.map { fixture.relative($0.id) } == ["Desktop/big.mov", "Documents/deep/er/big.zip"])
+}
+
+@Test func `FR-307 SAFE-018 hidden files, keys and links are never suggested`() async throws {
+    let fixture = try Fixture()
+    for name in [".hidden", ".env", "server.pem", "id.key", "a.p12", "b.jks"] {
+        try fixture.write("Downloads/" + name)
+        try fixture.write("Desktop/" + name)
+    }
+    try FileManager.default.createSymbolicLink(
+        atPath: fixture.home + "/Downloads/link",
+        withDestinationPath: "/usr/bin/true"
+    )
+    #expect(await fixture.files().all().isEmpty)
+}
+
+@Test func `FR-306 a disk image is suggested when an app with its name is installed`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("Applications/Figma.app/Contents/Info.plist", "")
+    try fixture.write("Applications/Visual Studio Code.app/Contents/Info.plist", "")
+    for name in ["Figma.dmg", "figma-125.4.2-arm64.dmg", "Visual-Studio-Code-universal.dmg"] {
+        try fixture.write("Downloads/" + name, name, date: .now)
+    }
+    for name in ["Figma Plugins.dmg", "FigJam.dmg", "Code.dmg"] {
+        try fixture.write("Downloads/" + name, name, date: .now)
+    }
+    let findings = await fixture.files().all()
+    #expect(
+        Dictionary(uniqueKeysWithValues: findings.map { ($0.name, $0.reason) }) == [
+            "Figma.dmg": .installer(app: "Figma", isCertain: false),
+            "figma-125.4.2-arm64.dmg": .installer(app: "Figma", isCertain: false),
+            "Visual-Studio-Code-universal.dmg": .installer(app: "Visual Studio Code", isCertain: false),
+        ]
+    )
+}
+
+@Test func `FR-306 an installer package is recognized by its identifiers`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("root/file")
+    try FileManager.default.createDirectory(atPath: fixture.home + "/Downloads", withIntermediateDirectories: true)
+    let (component, product) = (fixture.home + "/Downloads/tool.pkg", fixture.home + "/Downloads/suite.pkg")
+    _ = try Command("/usr/bin/pkgbuild").run(
+        [
+            "--quiet", "--root", fixture.home + "/root", "--identifier", "com.example.tool", "--version", "1",
+            "--install-location", "/tmp/never", component,
+        ]
+    )
+    _ = try Command("/usr/bin/productbuild").run(["--quiet", "--package", component, product])
+    #expect(try InstallerPackage.identifiers(of: component) == ["com.example.tool"])
+    #expect(try InstallerPackage.identifiers(of: product) == ["com.example.tool"])
+    let fresh = FileDates(added: .now)
+    let dates = ["Downloads/tool.pkg": fresh, "Downloads/suite.pkg": fresh]
+    #expect(await fixture.files(dates).all().isEmpty)
+    let findings = await fixture.files(dates, packages: ["com.example.tool"]).all()
+    #expect(findings.map(\.name) == ["suite.pkg", "tool.pkg"])
+    #expect(findings[0].reason == .installer(app: "com.example.tool", isCertain: true))
+}
+
+@Test(arguments: ["", "xar!", "xar!" + String(repeating: "\u{7F}", count: 100), "not a package at all, just text"])
+func `FR-306 a broken package is not an installer`(text: String) throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.pkg", text)
+    let found = try? InstallerPackage.identifiers(of: fixture.home + "/Downloads/a.pkg")
+    #expect(found ?? [] == [])
+}
+
+@Test func `SAFE-004 an old file that was opened again is no longer valid`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.bin")
+    let item = try #require(await fixture.files().all().first).items[0]
+    #expect(await fixture.files().isStillValid(item))
+    let opened = FileDates(opened: .now, changed: day(100))
+    #expect(await !fixture.files(["Downloads/a.bin": opened]).isStillValid(item))
+}
+
+// MARK: Duplicates
+
+@Test func `FR-303 the same content is found, the same beginning is not enough`() async throws {
+    let fixture = try Fixture()
+    let start = String(repeating: "x", count: 70_000)
+    try fixture.write("Downloads/a.bin", start + "1", date: .now)
+    try fixture.write("Downloads/b.bin", start + "2", date: .now)
+    try fixture.write("Desktop/deep/a copy.bin", start + "1", date: .now)
+    try fixture.write("Downloads/empty 1", "", date: .now)
+    try fixture.write("Downloads/empty 2", "", date: .now)
+    try fixture.write("Documents/a.bin", start + "1", date: .now)
+    #expect(link(fixture.home + "/Downloads/b.bin", fixture.home + "/Downloads/b link.bin") == 0)
+    let findings = await fixture.files().all()
+    #expect(findings.count == 1)
+    let duplicate = try #require(findings.first)
+    #expect(duplicate.items.map { fixture.relative($0.path) } == ["Downloads/a.bin"])
+    #expect(duplicate.duplicate.map { fixture.relative($0.kept.path) } == "Desktop/deep/a copy.bin")
+    #expect(!duplicate.isPreselected)
+}
+
+@Test func `FR-304 one copy always stays, whichever the user keeps`() async throws {
+    let fixture = try Fixture()
+    for name in ["a", "a (1)", "a (2)"] { try fixture.write("Downloads/\(name).bin", "same", date: .now) }
+    let scanner = fixture.files()
+    let group = try #require(await scanner.all().first)
+    #expect(group.duplicate?.kept.name == "a.bin")
+    let other = group.keeping(group.items[0])
+    #expect(other.id == group.id)
+    #expect(other.duplicate?.kept == group.items[0])
+    #expect(Set(other.items.map(\.name)) == Set(["a.bin", group.items[1].name]))
+    #expect(other.items.allSatisfy { $0.reason == .duplicate(of: group.items[0].path) })
+    for item in group.items { #expect(await scanner.isStillValid(item)) }
+
+    // The copy that has to stay is changed, then gone.
+    let kept = try #require(group.duplicate).kept.path
+    try Data("semi".utf8).write(to: URL(filePath: kept))
+    #expect(await !scanner.isStillValid(group.items[0]))
+    try FileManager.default.removeItem(atPath: kept)
+    #expect(await !scanner.isStillValid(group.items[0]))
+    // Another name of the same file is not a copy.
+    #expect(link(group.items[0].path, kept) == 0)
+    #expect(await !scanner.isStillValid(group.items[0]))
+}
+
+@Test func `FR-305 a clone frees nothing`() async throws {
+    let fixture = try Fixture()
+    let data = String(repeating: "clone", count: 200_000)
+    try fixture.write("Downloads/a.bin", data, date: .now)
+    #expect(clonefile(fixture.home + "/Downloads/a.bin", fixture.home + "/Downloads/a copy.bin", 0) == 0)
+    let finding = try #require(await fixture.files().all().first)
+    #expect(finding.size > 900_000)
+    #expect(finding.guaranteedSize == 0)
+}
+
+// MARK: Sorting
+
+/// The files of the tests were added just now, so the clock is two minutes ahead.
+extension Fixture {
+    fileprivate func plan(_ rules: [SortRule] = [], isUkrainian: Bool = false, exclusions: [String] = []) async throws
+        -> [String: String]
+    {
+        let moves = try await FileSorter(
+            settings(exclusions: exclusions),
+            rules: rules,
+            isUkrainian: isUkrainian,
+            now: .now + 120
+        )
+        .plan()
+        return Dictionary(uniqueKeysWithValues: moves.map { ($0.item.name, relative($0.folder) + "/" + $0.name) })
+    }
+}
+
+@Test func `FR-321 FR-322 files go to folders by type`() async throws {
+    let fixture = try Fixture()
+    for name in [
+        "a.PNG", "b.pdf", "c.xlsx", "d.zip", "e.dmg", "f.mp3", "g.mp4", "h.swift", "i.json", "j.fig", "k.what",
+    ] {
+        try fixture.write("Downloads/" + name)
+    }
+    try fixture.write("Downloads/folder.zip/a.txt")
+    #expect(
+        try await fixture.plan() == [
+            "a.PNG": "Downloads/images/a.PNG", "b.pdf": "Downloads/documents/b.pdf",
+            "c.xlsx": "Downloads/documents/c.xlsx", "d.zip": "Downloads/archives/d.zip",
+            "e.dmg": "Downloads/installers/e.dmg", "f.mp3": "Downloads/audio/f.mp3", "g.mp4": "Downloads/video/g.mp4",
+        ]
+    )
+    #expect(try await fixture.plan(isUkrainian: true)["a.PNG"] == "Downloads/Зображення/a.PNG")
+}
+
+@Test func `FR-321 an existing folder is used in either language and letter case`() async throws {
+    let fixture = try Fixture()
+    for name in ["a.png", "b.pdf", "c.csv", "h.swift"] { try fixture.write("Downloads/" + name) }
+    for name in ["Images", "ДОКУМЕНТИ", "таблиці", "Code"] {
+        try FileManager.default.createDirectory(
+            atPath: fixture.home + "/Downloads/" + name,
+            withIntermediateDirectories: true
+        )
+    }
+    #expect(
+        try await fixture.plan() == [
+            "a.png": "Downloads/Images/a.png", "b.pdf": "Downloads/ДОКУМЕНТИ/b.pdf",
+            "c.csv": "Downloads/таблиці/c.csv", "h.swift": "Downloads/Code/h.swift",
+        ]
+    )
+}
+
+@Test func `FR-323 FR-324 the first matching rule wins over the type`() async throws {
+    let fixture = try Fixture()
+    for name in ["Invoice-12.pdf", "invoice.png", "talk.m4a", "note.txt"] { try fixture.write("Downloads/" + name) }
+    let finance = fixture.home + "/Documents/Finance"
+    let calls = fixture.home + "/Documents/Calls"
+    var rules = [
+        SortRule(name: "Off", conditions: [.nameContains("note")], folder: calls, isEnabled: false),
+        SortRule(name: "Empty", conditions: [.nameContains(" ")], folder: calls),
+        SortRule(name: "Nothing", conditions: [], folder: calls),
+        SortRule(name: "Bills", conditions: [.nameContains("invoice"), .fileExtension("pdf, docx")], folder: finance),
+        SortRule(name: "All invoices", conditions: [.nameContains("INVOICE")], folder: calls),
+        // The files were added just now.
+        SortRule(name: "Calls", conditions: [.fileExtension(".m4a"), .olderThan(days: 7)], folder: calls),
+    ]
+    #expect(
+        try await fixture.plan(rules) == [
+            "Invoice-12.pdf": "Documents/Finance/Invoice-12.pdf", "invoice.png": "Documents/Calls/invoice.png",
+            "talk.m4a": "Downloads/audio/talk.m4a", "note.txt": "Downloads/documents/note.txt",
+        ]
+    )
+    rules[5].conditions = [.fileExtension(".m4a"), .olderThan(days: 0)]
+    #expect(try await fixture.plan(rules)["talk.m4a"] == "Documents/Calls/talk.m4a")
+}
+
+@Test func `FR-323 a rule knows where the file was downloaded from`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.pdf")
+    let sources = try PropertyListEncoder().encode(["https://cdn.example.com/a.pdf", "https://bank.example.com/"])
+    let result = sources.withUnsafeBytes {
+        let name = "com.apple.metadata:kMDItemWhereFroms"
+        return setxattr(fixture.home + "/Downloads/a.pdf", name, $0.baseAddress, $0.count, 0, 0)
+    }
+    #expect(result == 0)
+    func plan(_ text: String) async throws -> String? {
+        let folder = fixture.home + "/Documents/Bank"
+        return try await fixture.plan([SortRule(name: "Bank", conditions: [.downloadedFrom(text)], folder: folder)])[
+            "a.pdf"
+        ]
+    }
+    #expect(try await plan("Bank.example") == "Documents/Bank/a.pdf")
+    #expect(try await plan("other.example") == "Downloads/documents/a.pdf")
+}
+
+@Test func `FR-325 a rule cannot send files to a protected place`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.pdf")
+    try fixture.write(".ssh/config")
+    try fixture.write("Documents/keep/x")
+    try FileManager.default.createSymbolicLink(
+        atPath: fixture.home + "/Documents/link",
+        withDestinationPath: fixture.home + "/.ssh"
+    )
+    let settings = fixture.settings(exclusions: [fixture.home + "/Documents/keep"])
+    for folder in [
+        ".ssh", ".new", "Library/Mail", "Library/New", "Downloads", "Documents/link", "Documents/link/deep",
+        "Documents/keep", "Documents/keep/deep", "Downloads/a.pdf",
+    ] {
+        #expect(FileSorter.accepts(fixture.home + "/" + folder, settings) == nil, "\(folder)")
+        let rule = SortRule(name: "Bad", conditions: [.fileExtension("pdf")], folder: fixture.home + "/" + folder)
+        #expect(try await FileSorter(settings, rules: [rule], isUkrainian: false).plan().isEmpty, "\(folder)")
+    }
+    for folder in ["/", "/tmp", "/Volumes/Other/x", "", "relative"] {
+        #expect(FileSorter.accepts(folder, settings) == nil, "\(folder)")
+    }
+    let new = fixture.home + "/Documents/New/Deep"
+    #expect(FileSorter.accepts(new, settings) == new)
+}
+
+@Test func `FR-327 the plan shows the new name when the old one is taken`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.pdf")
+    try fixture.write("Downloads/documents/a.pdf")
+    #expect(try await fixture.plan() == ["a.pdf": "Downloads/documents/a 2.pdf"])
+}
+
+@Test func `FR-307 FR-328 unfinished, open and fresh files stay`() async throws {
+    let fixture = try Fixture()
+    for name in [
+        "a.pdf.crdownload", "b.zip.download", "c.zip.part", "c.zip", "d.zip.partial", ".hidden.pdf", "open.pdf",
+        "secret.key", "deck.key",
+    ] { try fixture.write("Downloads/" + name) }
+    try fixture.write("Downloads/deck.key", "PK\u{3}\u{4}")
+    try fixture.write("Downloads/new.pdf", date: .now)
+    let file = try #require(FileHandle(forWritingAtPath: fixture.home + "/Downloads/open.pdf"))
+    defer { try? file.close() }
+    let now = Date.now + 120
+    let path = fixture.home + "/Downloads/"
+    // The files of this test are new, so the clock is moved. This process does not see its own open files.
+    let writer = Process()
+    writer.executableURL = URL(filePath: "/usr/bin/tail")
+    writer.arguments = ["-f", "/dev/null"]
+    writer.standardOutput = file
+    try writer.run()
+    defer { writer.terminate() }
+    try await Task.sleep(for: .milliseconds(200))
+    let moves = try await FileSorter(fixture.settings(), rules: [], isUkrainian: false, now: now).plan()
+    #expect(moves.map(\.item.name) == ["deck.key", "new.pdf"])
+    #expect(!FileSorter.isReady(path + "new.pdf", RunningProcesses()))
+}

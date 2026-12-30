@@ -4,6 +4,7 @@ import Foundation
 /// Folders and files the user's processes use right now. Processes of other users are not visible.
 package struct RunningProcesses: Sendable {
     private var uses: [(path: String, name: String)] = []
+    private var written: Set<String> = []
 
     package init() {
         var ids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
@@ -15,7 +16,15 @@ package struct RunningProcesses: Sendable {
             if proc_pidinfo(id, PROC_PIDVNODEPATHINFO, 0, &folders, size) == size {
                 paths.insert(Self.text(&folders.pvi_cdir.vip_path))
             }
-            for path in Self.openFiles(of: id) { paths.insert(path) }
+            for file in Self.openFiles(of: id) {
+                paths.insert(file.path)
+                if file.isWritten { written.insert(file.path) }
+            }
+            // An app that runs may have none of its own files open.
+            var executable = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+            if proc_pidpath(id, &executable, UInt32(executable.count)) > 0 {
+                paths.insert(executable.withUnsafeBufferPointer { String(cString: $0.baseAddress!) })
+            }
             paths = paths.filter { $0.count > 1 }
             guard !paths.isEmpty else { continue }
             var name = [CChar](repeating: 0, count: 256)
@@ -32,7 +41,10 @@ package struct RunningProcesses: Sendable {
         uses.first { $0.path == folder || $0.path.hasPrefix(folder + "/") }?.name
     }
 
-    private static func openFiles(of id: pid_t) -> [String] {
+    /// Whether some program has the file open for writing (FR-328).
+    package func isWritten(_ path: String) -> Bool { written.contains(path) }
+
+    private static func openFiles(of id: pid_t) -> [(path: String, isWritten: Bool)] {
         let stride = MemoryLayout<proc_fdinfo>.stride
         let bytes = proc_pidinfo(id, PROC_PIDLISTFDS, 0, nil, 0)
         guard bytes > 0 else { return [] }
@@ -43,7 +55,7 @@ package struct RunningProcesses: Sendable {
             var info = vnode_fdinfowithpath()
             let size = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
             guard proc_pidfdinfo(id, file.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else { return nil }
-            return text(&info.pvip.vip_path)
+            return (text(&info.pvip.vip_path), info.pfi.fi_openflags & UInt32(FWRITE) != 0)
         }
     }
 

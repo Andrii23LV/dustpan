@@ -23,6 +23,9 @@ public enum Blocker: Hashable, Codable, Sendable {
     case inUse(by: String)
     case cloudOnly
     case unreadable
+    // App
+    /// Starts by itself, now or at login.
+    case backgroundItem
 }
 
 /// One row on the screen: something to remove, or something that looks like it but must stay.
@@ -55,6 +58,26 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
         }
     }
 
+    /// Files with the same content. The items are the copies that go; this one stays (FR-304).
+    public struct Duplicate: Hashable, Codable, Sendable {
+        public var kept: Item
+
+        public init(kept: Item) { self.kept = kept }
+    }
+
+    public struct App: Hashable, Codable, Sendable {
+        public var bundleID: String?
+        public var lastLaunch: Date?
+        /// The name for `brew uninstall --cask` (FR-405).
+        public var cask: String?
+
+        public init(bundleID: String?, lastLaunch: Date?, cask: String?) {
+            self.bundleID = bundleID
+            self.lastLaunch = lastLaunch
+            self.cask = cask
+        }
+    }
+
     /// The path of the first item at the time of the scan. Stays the same when some of the items are gone.
     public let id: String
     /// "repository / branch", "project / node_modules"; empty for caches, which the app names itself.
@@ -67,6 +90,8 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
     /// `.next/standalone`: a build someone may be running (FR-122).
     public var hasLocalDeploy: Bool
     public var worktree: Worktree?
+    public var duplicate: Duplicate?
+    public var app: App?
 
     public init(
         name: String,
@@ -74,7 +99,9 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
         blockers: [Blocker] = [],
         lastActivity: String? = nil,
         hasLocalDeploy: Bool = false,
-        worktree: Worktree? = nil
+        worktree: Worktree? = nil,
+        duplicate: Duplicate? = nil,
+        app: App? = nil
     ) {
         id = items[0].path
         self.name = name
@@ -83,6 +110,26 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
         self.lastActivity = lastActivity
         self.hasLocalDeploy = hasLocalDeploy
         self.worktree = worktree
+        self.duplicate = duplicate
+        self.app = app
+    }
+
+    /// The app this leftover belongs to.
+    public var owner: String? {
+        if case .leftover(_, let app) = reason { app } else { nil }
+    }
+
+    /// The same group with another copy that stays.
+    public func keeping(_ item: Item) -> Finding {
+        guard let duplicate, item != duplicate.kept, items.contains(item) else { return self }
+        var finding = self
+        finding.duplicate = Duplicate(kept: item)
+        finding.items = (items.filter { $0 != item } + [duplicate.kept]).map { copy in
+            var copy = copy
+            copy.reason = .duplicate(of: item.path)
+            return copy
+        }
+        return finding
     }
 
     public var kind: ItemKind { items[0].kind }

@@ -19,7 +19,10 @@ private let places = ProtectedPlaces(
     "/Users/me/Downloads", "/Users/me/Documents", "/Users/me/Pictures", "/Users/me/Music/Music/x",
     "/Users/me/Movies/TV", "/Users/me/Pictures/Photos Library.photoslibrary",
     "/Users/me/Pictures/Photos Library.photoslibrary/originals/a.heic", "/Applications",
-    "/Applications/Utilities/X.app",
+    "/Applications/Utilities/X.app", "/Applications/A.app/Contents/B.app", "/Applications/Folder",
+    "/Users/me/Library/Caches/com.example.app/deep", "/Users/me/Library/Caches/example.app",
+    "/Users/me/Library/Caches/com.apple.Safari", "/Users/me/Library/Group Containers/com.example.app",
+    "/Users/me/Library/Application Support/Tool", "/Users/me/Library/Cookies/com.example.app",
 ])
 func `SAFE-005 protected place`(path: String) {
     #expect(places.contains(path))
@@ -47,6 +50,8 @@ func `SAFE-005 letter case and dots do not get around the rule`(path: String) {
 @Test(arguments: [
     "/Users/me/Downloads/a.dmg", "/Users/me/Documents/Work/app/node_modules", "/Users/me/Library/Caches/Yarn/v6",
     "/Users/me/.npm/_cacache", "/Applications/Figma.app", "/Users/me/Applications/Tool.app",
+    "/Applications/Folder/Figma.app", "/Users/me/Library/Preferences/com.example.app.plist",
+    "/Users/me/Library/Containers/com.example.app",
 ])
 func `SAFE-005 ordinary places are open`(path: String) {
     #expect(!places.contains(path))

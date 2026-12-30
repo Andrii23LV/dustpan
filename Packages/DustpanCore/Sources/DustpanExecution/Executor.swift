@@ -230,6 +230,73 @@ public actor Executor {
         return await Task.detached { await check(item) }.value
     }
 
+    // MARK: Sorting
+
+    /// Moves files into folders. Never overwrites anything, and History puts them back (FR-327, FR-329).
+    public func sort(
+        _ moves: [SortMove],
+        progress: @Sendable (OperationProgress) async -> Void = { _ in }
+    ) async throws -> OperationResult<SortMove> {
+        try await perform(moves, kind: .sort, undoOf: nil, name: \.item.name, progress: progress) { move, operation in
+            var item = move.item
+            item.path = ResolvedPath.resolve(item.path) ?? item.path
+            let folder = FileSorter.accepts(move.folder, home: configuration.home, places: configuration.places())
+            let place = (folder ?? move.folder) + "/" + item.name
+            var destination = FileName.available(place)
+            let entry = try journal.addIntent(
+                item,
+                linkCount: (try? FileStatus(path: item.path))?.linkCount ?? 1,
+                resultPath: destination,
+                operation: operation,
+                volumeUUID: locator.volumeUUID,
+                at: .now
+            )
+            var result = Move(.skipped(.protectedPlace))
+            while folder != nil {
+                result = moveIntoFolder(item, to: destination)
+                guard result.outcome == .failed(.placeTaken) else { break }
+                // Taken a moment ago. The new destination is recorded first: recovery relies on it.
+                destination = FileName.available(place)
+                try journal.update(entry, state: .intended, resultPath: destination, at: .now)
+            }
+            return (
+                OperationResult.Line(subject: move, outcome: result.outcome),
+                { [journal, result] in
+                    try journal.update(
+                        entry,
+                        state: result.state,
+                        fileID: result.fileID,
+                        problem: result.outcome.problem,
+                        at: .now
+                    )
+                }
+            )
+        }
+    }
+
+    private func moveIntoFolder(_ item: Item, to destination: String) -> Move {
+        guard !configuration.places().contains(item.path) else { return Move(.skipped(.protectedPlace)) }
+        let status: FileStatus
+        do { status = try FileStatus(path: item.path) } catch { return Move(.skipped(Problem(error))) }
+        guard status.identity.volumeID == volumeID else { return Move(.skipped(.protectedPlace)) }
+        guard status.identity == item.identity else { return Move(.skipped(.changed)) }
+        guard FileSorter.isReady(item.path, RunningProcesses()) else { return Move(.skipped(.reasonExpired)) }
+        guard !configuration.isDryRun else { return Move(.shown) }
+        do {
+            try mutator.createFolder((destination as NSString).deletingLastPathComponent)
+            try mutator.move(item.path, to: destination)
+        } catch {
+            return Move(.failed(Problem(error)))
+        }
+        // Something may have replaced the file between the check and the move. Then it goes straight back.
+        let movedID = (try? FileStatus(path: destination))?.identity.fileID
+        guard movedID == item.identity.fileID else {
+            guard (try? mutator.move(destination, to: item.path)) == nil else { return Move(.skipped(.changed)) }
+            return Move(.failed(.changed), path: destination, fileID: movedID)
+        }
+        return Move(.done, path: destination)
+    }
+
     // MARK: Worktrees
 
     /// Ignored files that do not come back go to the Trash, then git removes the worktree (FR-107).
@@ -445,7 +512,7 @@ public actor Executor {
     ) async throws -> OperationResult<HistoryEntry> {
         // Fresh from the journal: the screen may be out of date.
         let current = Dictionary(
-            uniqueKeysWithValues: try journal.operations().filter { $0.kind == .trash }.flatMap(\.entries)
+            uniqueKeysWithValues: try journal.operations().filter(\.kind.isReversible).flatMap(\.entries)
                 .map { ($0.id, $0) }
         )
         let entries = entries.compactMap { current[$0.id] }.filter { $0.state == .done }
@@ -563,7 +630,7 @@ public actor Executor {
         var operations = try journal.operations()
         var isChanged = false
         // During an operation the newest entry may be between two states.
-        for entry in operations.filter({ $0.kind == .trash }).flatMap(\.entries)
+        for entry in operations.filter(\.kind.isReversible).flatMap(\.entries)
         where entry.state == .done && entry.kind != .worktree && !isBusy {
             switch Self.find(entry, locator: locator, trashFolders: configuration.trashFolders) {
             case .inTrash(let path):
@@ -676,14 +743,16 @@ public actor Executor {
                     continue
                 }
                 switch (operation.kind, find(entry, locator: locator, trashFolders: trashFolders)) {
-                case (.trash, .inTrash(let path)):
+                // A sorted file is in the folder it was meant for, which counts as its "Trash".
+                case (.trash, .inTrash(let path)), (.sort, .inTrash(let path)):
                     try journal.update(entry.id, state: .done, resultPath: path, at: .now)
-                case (.trash, .elsewhere(entry.sourcePath)), (.restore, .inTrash):
+                case (.trash, .elsewhere(entry.sourcePath)), (.sort, .elsewhere(entry.sourcePath)),
+                    (.restore, .inTrash):
                     try journal.update(entry.id, state: .skipped, problem: .interrupted, at: .now)
                 case (.restore, .elsewhere(let path)):
                     guard let original = entry.undoOf else { continue }
                     try journal.finishRestore(entry.id, original: original, path: path, at: .now)
-                case (.trash, _), (.restore, .nowhere), (.delete, _):
+                case (.trash, _), (.sort, _), (.restore, .nowhere), (.delete, _):
                     try journal.update(entry.id, state: .unknown, at: .now)
                 }
             }
@@ -703,21 +772,6 @@ public actor Executor {
             try journal.update(entry.id, state: .skipped, problem: .interrupted, at: .now)
         default: try journal.update(entry.id, state: .unknown, at: .now)
         }
-    }
-}
-
-public enum FileName {
-    /// The path itself when it is free, otherwise `report 2.pdf`, `report 3.pdf`, the way Finder does it.
-    public static func available(_ path: String) -> String {
-        let fileExtension = (path as NSString).pathExtension
-        let base = fileExtension.isEmpty ? path : (path as NSString).deletingPathExtension
-        var candidate = path
-        var number = 2
-        while (try? FileStatus(path: candidate)) != nil {
-            candidate = "\(base) \(number)" + (fileExtension.isEmpty ? "" : ".\(fileExtension)")
-            number += 1
-        }
-        return candidate
     }
 }
 

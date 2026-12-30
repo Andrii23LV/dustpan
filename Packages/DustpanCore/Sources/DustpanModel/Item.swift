@@ -15,6 +15,19 @@ public enum Reason: Codable, Hashable, Sendable {
     case ignoredInWorktree
     /// No container needs it, or the container is stopped (FR-202, FR-204).
     case unusedInDocker
+    /// Nobody knows when the file was opened last (FR-300).
+    case added(days: Int)
+    case unchanged(days: Int)
+    /// - Parameter isCertain: `false` when only the names match (FR-306).
+    case installer(app: String, isCertain: Bool)
+    /// - Parameter of: the copy that stays (FR-304).
+    case duplicate(of: String)
+    case notLaunched(days: Int)
+    case launchUnknown
+    /// Belongs to an app that goes too (FR-430).
+    case leftover(bundleID: String, app: String)
+    /// - Parameter rule: `nil` when the type of the file decided.
+    case sorted(rule: String?)
 }
 
 /// Something the user can remove, exactly as it was when the scanner saw it.

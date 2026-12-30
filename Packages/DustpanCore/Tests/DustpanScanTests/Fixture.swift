@@ -47,6 +47,10 @@ final class Fixture: Sendable {
         if date == Self.old { try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: parent) }
     }
 
+    func age(_ path: String) throws {
+        try FileManager.default.setAttributes([.modificationDate: Self.old], ofItemAtPath: home + "/" + path)
+    }
+
     /// Work/app with a remote, pushed, and `Work/feat` as a clean old worktree on branch `feat`.
     func repositoryWithWorktree() throws {
         try write("Work/app/.gitignore", "node_modules\n.env\ndist\nvendor\n")

@@ -1,5 +1,6 @@
 #if DEBUG
     import DustpanModel
+    import DustpanScan
     import DustpanSystem
     import Foundation
 

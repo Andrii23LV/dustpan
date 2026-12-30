@@ -62,8 +62,12 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
 public struct HistoryOperation: Identifiable, Hashable, Sendable {
     public enum Kind: String, Codable, Sendable {
         case trash, restore
+        /// Files moved into folders.
+        case sort
         /// Docker has no Trash.
         case delete
+
+        var isReversible: Bool { self == .trash || self == .sort }
     }
 
     /// Exactly one per operation (FR-511).
@@ -110,7 +114,7 @@ public struct HistoryTotals: Hashable, Sendable {
     public var inTrash: Int64 = 0
 
     public init(_ operations: [HistoryOperation]) {
-        for entry in operations.filter({ $0.kind != .restore }).flatMap(\.entries) {
+        for entry in operations.filter({ $0.kind == .trash || $0.kind == .delete }).flatMap(\.entries) {
             // Git and Docker delete at once; only the ignored files of a worktree go to the Trash.
             let isDeleted = (entry.kind == .worktree || entry.docker != nil) && entry.state == .done
             if entry.state == .gone || isDeleted { freed += entry.guaranteedSize }

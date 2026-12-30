@@ -84,6 +84,7 @@ final class Journal {
         linkCount: Int,
         worktree: WorktreeRecord? = nil,
         docker: DockerRecord? = nil,
+        resultPath: String? = nil,
         operation: Int64,
         volumeUUID: String,
         at date: Date
@@ -91,7 +92,7 @@ final class Journal {
         try run(
             """
             INSERT INTO entry(operation_id, worktree, docker, link_count, item_kind, source_path, volume_uuid, file_id,
-                size, guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                size, guaranteed_size, reason, state, updated_at, result_path) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
             operation,
             try worktree.map(JSONText.encode),
@@ -105,7 +106,8 @@ final class Journal {
             item.guaranteedSize,
             try JSONText.encode(item.reason),
             EntryState.intended.rawValue,
-            date.timeIntervalSince1970
+            date.timeIntervalSince1970,
+            resultPath
         )
         return sqlite3_last_insert_rowid(database)
     }

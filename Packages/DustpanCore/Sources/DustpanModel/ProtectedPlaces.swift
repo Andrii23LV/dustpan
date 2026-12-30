@@ -26,17 +26,34 @@ public struct ProtectedPlaces: Sendable {
         if path.contains(where: Self.isMediaLibrary) { return true }
 
         guard path.starts(with: home), path.count > home.count else {
-            return !(path.count == 2 && path[0] == "applications" && path[1].hasSuffix(".app"))
+            // An app, also in a folder of its own, but nothing inside an app. Utilities belong to macOS.
+            guard path.count >= 2, path[0] == "applications", path[1] != "utilities" else { return true }
+            return path.firstIndex { $0.hasSuffix(".app") } != path.count - 1
         }
         let inside = Array(path.dropFirst(home.count))
         if Self.never.contains(where: { inside.starts(with: $0) || $0.starts(with: inside) }) { return true }
         if inside.count == 1, Self.standardFolders.contains(inside[0]) { return true }
         if allowed.contains(where: { inside.starts(with: $0) }) { return false }
+        if Self.isLeftover(inside) { return false }
         if inside[0] == "library" {
             return !(includesCloudDrive && inside.count > 3 && inside[1] == "mobile documents")
         }
         return inside[0].hasPrefix(".")
     }
+
+    /// Folders in Library where apps keep things under their bundle ID (FR-430).
+    public static let leftoverFolders = [
+        "Application Support", "Caches", "Preferences", "Logs", "Saved Application State", "HTTPStorages", "WebKit",
+        "Containers",
+    ]
+
+    /// Something named with a bundle ID, directly in one of these folders. Nothing of Apple.
+    private static func isLeftover(_ inside: [String]) -> Bool {
+        guard inside.count == 3, inside[0] == "library", leftovers.contains(inside[1]) else { return false }
+        return inside[2].split(separator: ".").count >= 3 && !inside[2].hasPrefix("com.apple.")
+    }
+
+    private static let leftovers = Set(leftoverFolders.map { $0.lowercased() })
 
     /// Photos, Music and TV libraries are protected wherever they are.
     public static func isMediaLibrary(_ name: String) -> Bool {
