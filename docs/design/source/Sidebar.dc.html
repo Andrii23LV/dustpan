@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Бічна панель</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Розділи" style="--ink: {{t.ink}}; --ink2: {{t.ink2}}; --fill: {{t.fill}}; --accent: {{t.accent}}; --tint: {{t.tint}}; --side: {{t.side}}; --line: {{t.line}}; box-sizing: border-box; min-height: 764px; height: 100%; margin: 0; padding: 18px 10px 14px; display: flex; flex-direction: column; gap: 2px; background: var(--side); border: 1px solid var(--line); border-radius: 14px; font: 13px/1.35 -apple-system, BlinkMacSystemFont, Inter, sans-serif; color: var(--ink)">
+<div aria-hidden="true" style="display: flex; gap: 8px; padding: 0 8px 22px">
+<span style="width: 12px; height: 12px; border-radius: 50%; background: #ff5f57"></span>
+<span style="width: 12px; height: 12px; border-radius: 50%; background: #febc2e"></span>
+<span style="width: 12px; height: 12px; border-radius: 50%; background: #28c840"></span>
+</div>
+<sc-for list="{{items}}" as="it" hint-placeholder-count="6">
+<a href="{{it.href}}" aria-current="{{it.current}}" style="display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 9px; margin-top: {{it.gap}}; border-radius: 8px; text-decoration: none; color: var(--ink); background: {{it.bg}}; font-weight: {{it.weight}}">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{it.d}}"></path></svg>
+<span style="flex: 1">{{it.label}}</span>
+<span style="font-size: 12px; font-weight: 400; color: var(--ink2); font-variant-numeric: tabular-nums">{{it.size}}</span>
+</a>
+</sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"active":{"editor":"enum","options":["Main","Dev","Docker","Files","Apps","History"],"default":"Main"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"devSize":{"editor":null},"sizes":{"editor":null},"$preview":{"width":224,"height":780}}'>
+const ACC = {
+plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
+moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
+ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+};
+class Component extends DCLogic {
+renderVals() {
+const dark = this.props.theme === 'dark';
+const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
+const active = this.props.active ?? 'Main';
+const t = dark
+? { ink: '#f2f2f4', ink2: '#b0b0b7', fill: 'rgba(255,255,255,0.11)', side: '#2a2a2d', line: 'rgba(255,255,255,0.09)' }
+: { ink: '#1d1d1f', ink2: '#5c5c62', fill: 'rgba(0,0,0,0.08)', side: '#f3f3f5', line: 'rgba(0,0,0,0.07)' };
+Object.assign(t, { accent, tint });
+const raw = [
+['Main', 'Огляд', '', 'M2 4h12M2 8h12M2 12h8', '0'],
+['Docker', 'Docker', '38,4 ГБ', 'M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6', '14px'],
+['Dev', 'Розробка', this.props.devSize ?? '29,6 ГБ', 'M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5', '0'],
+['Apps', 'Програми', '12,8 ГБ', 'M2.5 2.5H7V7H2.5zM9 2.5h4.5V7H9zM2.5 9H7v4.5H2.5zM9 9h4.5v4.5H9z', '0'],
+['Files', 'Файли', '9,3 ГБ', 'M2 3.5h4L7.5 5H14v8H2z', '0'],
+['History', 'Історія', '', 'M8 4.5V8l2.5 1.5M14 8A6 6 0 1 1 8 2a6 6 0 0 1 6 6z', '14px']
+];
+const z = this.props.sizes || {};
+return { t, items: raw.map(([id, label, own, d, gap]) => ({
+label, size: z[id] ?? own, d, gap,
+href: id + (dark ? 'Dark' : '') + '.dc.html',
+current: id === active ? 'page' : undefined,
+bg: id === active ? 'var(--tint)' : 'transparent',
+weight: id === active ? 600 : 400
+})) };
+}
+}
+</script>
+</body>
+</html>

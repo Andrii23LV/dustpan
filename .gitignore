@@ -1,0 +1,11 @@
+# Private audit data with local paths; this repository is public
+docs/local/
+
+.DS_Store
+
+# Build output
+.build/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate

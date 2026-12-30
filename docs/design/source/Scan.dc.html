@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Сканування</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+@keyframes sw-spin{to{transform:rotate(360deg)}}
+@keyframes sw-draw{from{stroke-dashoffset:12}}
+@media (prefers-reduced-motion: reduce){.sw-spin,.sw-draw{animation:none!important}}
+</style>
+</helmet>
+<div style="color-scheme: {{t.scheme}}; --win: {{t.win}}; --group: {{t.group}}; --ink: {{t.ink}}; --ink2: {{t.ink2}}; --line: {{t.line}}; --fill: {{t.fill}}; --btn: {{t.btn}}; box-sizing: border-box; min-height: 100vh; padding: 8px; display: flex; flex-wrap: wrap; background: var(--win); color: var(--ink); font: 13px/1.4 -apple-system, BlinkMacSystemFont, Inter, sans-serif">
+<div style="flex: 1 0 216px"><dc-import name="Sidebar" active="Main" theme="{{theme}}" accent="{{acc}}" sizes="{{sizes}}" hint-size="100%,764px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 20px 10px 24px">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Огляд</h1>
+<button type="button" onClick="{{press}}" style="height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 500">{{action}}</button>
+</header>
+<div style="padding: 14px 24px 24px; display: flex; flex-direction: column; gap: 26px; width: 100%; max-width: 860px; margin: 0 auto; box-sizing: border-box">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px"><h2 style="margin: 0; font-size: 22px; font-weight: 600; flex: 1 1 auto">{{title}}</h2><span style="color: var(--ink2)">Вільно 61,2 ГБ з 494,4 ГБ</span></div>
+<div aria-hidden="true" style="height: 6px; border-radius: 3px; overflow: hidden; display: flex; background: var(--fill)"><div style="width: {{rest}}; background: {{t.used}}; transition: {{tr}}"></div><div style="width: {{found}}; background: var(--btn); transition: {{tr}}"></div></div>
+<div role="status" style="font-size: 12px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{path}}</div>
+</section>
+<section style="background: var(--group); border: 1px solid var(--line); border-radius: 12px; padding: 0 16px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px; min-height: 62px; border-top: {{r.top}}">
+<span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 500">{{r.name}}</span><span style="display: block; font-size: 12px; color: var(--ink2)">{{r.text}}</span></span>
+<sc-if value="{{r.busy}}" hint-placeholder-val="{{ false }}"><svg class="sw-spin" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="var(--ink2)" stroke-width="1.7" stroke-linecap="round" style="flex: none; animation: sw-spin 0.8s steps(8) infinite"><path d="M8 1.6v2.9" transform="rotate(0 8 8)" opacity="0.2"></path><path d="M8 1.6v2.9" transform="rotate(45 8 8)" opacity="0.3"></path><path d="M8 1.6v2.9" transform="rotate(90 8 8)" opacity="0.4"></path><path d="M8 1.6v2.9" transform="rotate(135 8 8)" opacity="0.5"></path><path d="M8 1.6v2.9" transform="rotate(180 8 8)" opacity="0.6"></path><path d="M8 1.6v2.9" transform="rotate(225 8 8)" opacity="0.7"></path><path d="M8 1.6v2.9" transform="rotate(270 8 8)" opacity="0.8"></path><path d="M8 1.6v2.9" transform="rotate(315 8 8)" opacity="0.9"></path></svg></sc-if>
+<span style="font-variant-numeric: tabular-nums">{{r.size}}</span>
+</div>
+</sc-for>
+</section>
+<p style="margin: 0; color: var(--ink2)">{{hint}}</p>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
+const ACC = {
+plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
+moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
+ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+};
+const ROWS = [
+['Docker', 'Docker', 384, 'Перевіряю іміджі, контейнери й томи', 'Іміджі без контейнерів, build cache, 2 томи. Скасувати не можна', 'Docker Desktop, локальний контекст'],
+['Dev', 'Розробка', 296, 'Перевіряю репозиторії та worktree', '2 worktree, 3 папки node_modules, 3 кеші', '~/Work/web-client/packages/ui'],
+['Apps', 'Програми', 128, 'Перевіряю дати останнього запуску', '4 не запускалися понад 90 днів, для 1 дата невідома', '/Applications'],
+['Files', 'Файли', 93, 'Шукаю старі файли й дублікати', '5 старих файлів, 6 зайвих копій. Ще 7 файлів можна розкласти по папках', '~/Downloads']
+];
+const gb = (n) => (n / 10).toFixed(1).replace('.', ',') + ' ГБ';
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { step: 1, stopped: false }; }
+componentDidMount() { if (!calm()) this.run(); }
+componentWillUnmount() { clearTimeout(this.timer); }
+run() {
+clearTimeout(this.timer);
+this.timer = setTimeout(() => { this.setState((s) => ({ step: s.step >= 4 ? 0 : s.step + 1 })); this.run(); }, this.state.step >= 4 ? 4000 : 1800);
+}
+renderVals() {
+const dark = this.props.theme === 'dark';
+const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
+const t = Object.assign({ accent, btn, tint }, dark
+? { scheme: 'dark', win: '#1e1e20', group: '#29292c', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', fill: 'rgba(255,255,255,0.1)', used: '#77777f' }
+: { scheme: 'light', win: '#ffffff', group: '#f7f7f8', ink: '#1d1d1f', ink2: '#5c5c62', line: 'rgba(0,0,0,0.1)', fill: 'rgba(0,0,0,0.07)', used: '#a6a6ad' });
+const { step, stopped } = this.state, end = step >= 4;
+const sum = ROWS.slice(0, step).reduce((a, r) => a + r[2], 0);
+const pct = sum / 49.44, sizes = {};
+ROWS.forEach((r, i) => { sizes[r[0]] = i < step ? gb(r[2]) : ''; });
+return { t, acc, sizes, theme: dark ? 'dark' : 'light', tr: calm() ? 'none' : 'width 0.4s ease',
+title: end ? 'Можна прибрати ≈ ' + gb(sum) : step ? 'Уже знайдено ≈ ' + gb(sum) : 'Сканую…',
+found: pct.toFixed(1) + '%', rest: (87.6 - pct).toFixed(1) + '%',
+path: stopped ? 'Сканування зупинено. Показано те, що вже знайдено.' : end ? 'Проскановано щойно' : ROWS[step][5],
+action: stopped || end ? 'Сканувати знову' : 'Зупинити',
+hint: end ? '' : 'Знайдене можна переглядати, не чекаючи кінця.',
+press: () => { if (stopped || end) { this.setState({ step: 0, stopped: false }); this.run(); } else { clearTimeout(this.timer); this.setState({ stopped: true }); } },
+rows: ROWS.map((r, i) => ({ name: r[1], top: i ? '1px solid var(--line)' : '0', busy: i === step && !stopped, size: i < step ? gb(r[2]) : '', text: i < step ? r[4] : i === step && !stopped ? r[3] : stopped ? 'Не перевірено' : 'У черзі' })) };
+}
+}
+</script>
+</body>
+</html>

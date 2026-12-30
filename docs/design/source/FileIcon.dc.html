@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Іконка типу</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg aria-hidden="true" width="{{size}}" height="{{size}}" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display: block">
+<path d="{{a}}" fill="{{af}}" stroke="{{as}}" stroke-width="1"></path>
+<path d="{{b}}" fill="{{col}}"></path>
+<path d="{{c}}" stroke="{{col}}" stroke-width="1.4"></path>
+<text x="12" y="{{ty}}" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-weight="700" font-size="{{fs}}" fill="#ffffff">{{label}}</text>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["pdf","image","vector","doc","sheet","zip","video","disk","package","app","branch","modules","build","cache","layers","container","volume"],"default":"pdf"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"letter":{"editor":null},"size":{"editor":null},"$preview":{"width":48,"height":48}}'>
+const N = 'M0 0';
+const PAGE = 'M5.5 2.5H14l4.5 4.5v14.5h-13zM14 2.5V7h4.5';
+const K = {
+pdf: [PAGE, 'M3.5 11.5h17v7h-17z', N, '#c8372d', '#d9574d'],
+image: [PAGE, 'M7.2 18.5l3-4.6 2.2 3 1.4-1.8 2.7 3.4zM14.6 9.6a1.2 1.2 0 1 0 .01 0z', N, '#2a78c2', '#6db3f2'],
+vector: [PAGE, 'M7 16.5h2.4v2.4H7zM14.6 9h2.4v2.4h-2.4z', 'M9 17.5c5 0 1-7 5.6-7.3', '#b4622a', '#eda36c'],
+doc: [PAGE, N, 'M8 10.5h8M8 13h8M8 15.5h8M8 18h5', '#2a63b8', '#7fb0f5'],
+sheet: [PAGE, N, 'M8 10.5h8v8H8zM8 13.2h8M8 15.8h8M11.4 10.5v8', '#2c8048', '#74cc90'],
+zip: [PAGE, 'M8.6 3h1.5v1.5H8.6zM10.1 4.5h1.5V6h-1.5zM8.6 6h1.5v1.5H8.6zM10.1 7.5h1.5V9h-1.5zM8.6 9h1.5v1.5H8.6zM8.6 11.5h3v4.5h-3z', N, '#7a6a3a', '#cbb878'],
+video: [PAGE, 'M9.5 10.5l6.5 4-6.5 4z', N, '#6a4fb0', '#b7a1f2'],
+disk: ['M4 6h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 18H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 6z', 'M16.5 14.8a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0', 'M5.5 14.8h6', '#5c5c62', '#c2c2c9'],
+package: ['M12 3l8 4v10l-8 4-8-4V7z', N, 'M4 7l8 4 8-4M12 11v10M8 5l8 4', '#94692e', '#dcb078'],
+app: ['M7 2.5h10A4.5 4.5 0 0 1 21.5 7v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5z', N, N, '#66666e', '#66666e'],
+branch: [N, N, 'M7 7.5v9M7 14c5.500 0 10-.8 10-5.500M5 5.500a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 18.500a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 6.500a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
+modules: ['M3 5.500h6l2 2h10V19H3z', N, 'M12 10l3 1.600v3.300l-3 1.600-3-1.600v-3.300zM9 11.600l3 1.600 3-1.600M12 13.200v3.300'],
+build: [N, N, 'M5 19.500l8-8.500M10 6.500l3.500-3 7 6.500-3.200 3.300z'],
+cache: [N, N, 'M3.500 5h17v4h-17zM5 9v10.500h14V9M10 12.500h4'],
+layers: [N, N, 'M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4'],
+container: [N, N, 'M3.500 6.500h17v11h-17zM8 10v4M12 10v4M16 10v4'],
+volume: [N, N, 'M5 6.500c0-1.700 3-3 7-3s7 1.300 7 3-3 3-7 3-7-1.300-7-3zM5 6.500v11c0 1.700 3 3 7 3s7-1.300 7-3v-11M5 12c0 1.700 3 3 7 3s7-1.300 7-3']
+};
+class Component extends DCLogic {
+renderVals() {
+const dark = this.props.theme === 'dark', kind = K[this.props.kind] ? this.props.kind : 'pdf';
+const [a, b, c, l, d] = K[kind], app = kind === 'app';
+const col = (dark ? d : l) || (dark ? '#b0b0b7' : '#5c5c62');
+return { a, b, c, col, size: this.props.size ?? 24,
+af: app ? col : a === N ? 'none' : dark ? '#3a3a3e' : '#ffffff', as: app ? 'none' : dark ? '#77777f' : '#a6a6ad',
+label: app ? this.props.letter ?? 'A' : kind === 'pdf' ? 'PDF' : '', ty: app ? 16.2 : 17, fs: app ? 12 : 5.6 };
+}
+}
+</script>
+</body>
+</html>

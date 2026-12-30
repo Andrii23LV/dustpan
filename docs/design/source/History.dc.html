@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Історія</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="color-scheme: {{t.scheme}}; --win: {{t.win}}; --group: {{t.group}}; --ink: {{t.ink}}; --ink2: {{t.ink2}}; --line: {{t.line}}; --fill: {{t.fill}}; --accent: {{t.accent}}; --btn: {{t.btn}}; --sheet: {{t.sheet}}; --warn: {{t.warn}}; position: relative; box-sizing: border-box; min-height: 100vh; padding: 8px; display: flex; flex-wrap: wrap; background: var(--win); color: var(--ink); font: 13px/1.4 -apple-system, BlinkMacSystemFont, Inter, sans-serif">
+<div style="flex: 1 0 216px"><dc-import name="Sidebar" active="History" theme="{{theme}}" accent="{{acc}}" hint-size="100%,764px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 10px 24px">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Історія</h1>
+<label style="display: flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--group)">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--ink2)" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4"></circle><path d="M9 9l3.5 3.5"></path></svg>
+<input type="search" aria-label="Пошук в історії" placeholder="Назва або шлях" style="width: 160px; border: 0; outline-offset: 6px; background: none; color: var(--ink); font: inherit">
+</label>
+<button type="button" style="height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 500">Експорт…</button>
+</header>
+<div style="flex: 1; min-width: 0; padding: 4px 14px 18px; display: flex; flex-direction: column; gap: 22px; overflow-x: auto">
+<p style="margin: 0; padding: 0 10px; color: var(--ink2)">За останні 3 дні звільнено 8,3 ГБ. Ще 5,3 ГБ лежить у Кошику.</p>
+<section>
+<h2 style="margin: 0; padding: 0 10px 6px; font-size: 13px; font-weight: 600">Сьогодні, 30 грудня</h2>
+<table style="width: 100%; min-width: 660px; border-collapse: separate; border-spacing: 0; text-align: left">
+<tbody>
+<tr><td style="width: 8%; padding: 11px 10px; border-top: 1px solid var(--line); color: var(--ink2)">11:20</td><th scope="row" style="width: 50%; padding: 11px 10px; font-weight: 500; border-top: 1px solid var(--line)">Розкладено 14 файлів<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Із Downloads у 4 папки</span></th><td style="width: 14%; padding: 11px 10px; border-top: 1px solid var(--line); text-align: right">0,4 ГБ</td><td style="width: 28%; padding: 11px 10px; border-top: 1px solid var(--line); text-align: right"><span style="display: {{m.hide}}; color: var(--ink2)">{{mText}}</span><button type="button" onClick="{{m.go}}" style="display: {{m.show}}; height: 28px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 500">Повернути</button></td></tr>
+<tr><td style="padding: 11px 10px; border-top: 1px solid var(--line); color: var(--ink2)">11:05</td><th scope="row" style="padding: 11px 10px; font-weight: 500; border-top: 1px solid var(--line)">Прибрано worktree mobile-app / spike-camera<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Чистий і запушений, без змін 58 днів</span></th><td style="padding: 11px 10px; border-top: 1px solid var(--line); text-align: right">2,2 ГБ</td><td style="padding: 11px 10px; border-top: 1px solid var(--line); text-align: right"><span style="display: {{w.hide}}; color: var(--ink2)">Повернуто щойно</span><button type="button" onClick="{{w.go}}" style="display: {{w.show}}; height: 28px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 500">Повернути</button></td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2 style="margin: 0; padding: 0 10px 6px; font-size: 13px; font-weight: 600">Учора, 29 грудня</h2>
+<table style="width: 100%; min-width: 660px; border-collapse: separate; border-spacing: 0; text-align: left">
+<tbody>
+<tr><td style="width: 8%; padding: 11px 10px; border-top: 1px solid var(--line); color: var(--ink2)">18:31</td><th scope="row" style="width: 50%; padding: 11px 10px; font-weight: 500; border-top: 1px solid var(--line)">Видалено 9 іміджів Docker<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Скасувати не можна, але 6 з них можна завантажити знову</span></th><td style="width: 14%; padding: 11px 10px; border-top: 1px solid var(--line); text-align: right">7,4 ГБ</td><td style="width: 28%; padding: 11px 10px; border-top: 1px solid var(--line); text-align: right"><button type="button" style="height: 28px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 500">Копіювати docker pull</button></td></tr>
+<tr><td style="padding: 11px 10px; border-top: 1px solid var(--line); color: var(--ink2)">18:02</td><th scope="row" style="padding: 11px 10px; font-weight: 500; border-top: 1px solid var(--line)">У Кошик: 4 папки node_modules<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Проєкти не змінювалися понад 30 днів</span></th><td style="padding: 11px 10px; border-top: 1px solid var(--line); text-align: right">3,1 ГБ</td><td style="padding: 11px 10px; border-top: 1px solid var(--line); text-align: right"><span style="display: {{n.hide}}; color: var(--ink2)">Повернуто щойно</span><button type="button" onClick="{{n.go}}" style="display: {{n.show}}; height: 28px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 500">Повернути</button></td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2 style="margin: 0; padding: 0 10px 6px; font-size: 13px; font-weight: 600">28 грудня</h2>
+<table style="width: 100%; min-width: 660px; border-collapse: separate; border-spacing: 0; text-align: left">
+<tbody>
+<tr><td style="width: 8%; padding: 11px 10px; border-top: 1px solid var(--line); color: var(--ink2)">20:15</td><th scope="row" style="width: 50%; padding: 11px 10px; font-weight: 500; border-top: 1px solid var(--line)">У Кошик: програма Figma<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Не запускалася 133 дні</span></th><td style="width: 14%; padding: 11px 10px; border-top: 1px solid var(--line); text-align: right">0,9 ГБ</td><td style="width: 28%; padding: 11px 10px; border-top: 1px solid var(--line); text-align: right; color: var(--ink2)">Кошик очищено 28 грудня</td></tr>
+<tr><td style="padding: 11px 10px; border-top: 1px solid var(--line); color: var(--ink2)">20:02</td><th scope="row" style="padding: 11px 10px; font-weight: 500; border-top: 1px solid var(--line)">У Кошик: 12 старих файлів<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Із Desktop і Documents</span></th><td style="padding: 11px 10px; border-top: 1px solid var(--line); text-align: right">5,6 ГБ</td><td style="padding: 11px 10px; border-top: 1px solid var(--line); text-align: right; color: var(--ink2)">Повернуто 28 грудня о 20:09</td></tr>
+</tbody>
+</table>
+</section>
+</div>
+<footer style="padding: 12px 12px 10px 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink2)">Історія зберігається 180 днів. Повернути файли можна, доки не очищено Кошик.</footer>
+</main>
+<sc-if value="{{conflict}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: center; padding: 20px">
+<div role="alertdialog" aria-modal="true" aria-labelledby="c-title" style="box-sizing: border-box; width: 100%; max-width: 460px; padding: 22px; border-radius: 20px; background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 14px">
+<div><h2 id="c-title" style="margin: 0; display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 2.2l7 12.6H2zM9 7v3.6M9 12.7v.1"></path></svg>Повернуто 13 із 14 файлів</h2><p style="margin: 6px 0 0; color: var(--ink2)">У Downloads уже є інший файл із такою назвою. Програма нічого не перезаписала.</p></div>
+<div style="border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="pdf" theme="{{theme}}" hint-size="24px,24px"></dc-import></span><span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 500">report.pdf</span><span style="display: block; font-size: 12px; color: var(--ink2)">Зараз у Downloads / Документи</span></span></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px">
+<button type="button" onClick="{{keep}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--fill); color: var(--ink); font: inherit; font-weight: 500">Лишити де є</button>
+<button type="button" onClick="{{rename}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; font: inherit; font-weight: 600">Повернути як report 2.pdf</button>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"conflict":{"editor":"boolean","default":false},"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
+const ACC = {
+plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
+moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
+ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+};
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = props.conflict === true ? { m: true, conflict: true, part: true } : {}; }
+renderVals() {
+const dark = this.props.theme === 'dark';
+const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
+const t = dark
+? { scheme: 'dark', win: '#1e1e20', group: '#29292c', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', sheet: '#2b2b2e', warn: '#ffb765', fill: 'rgba(255,255,255,0.1)' }
+: { scheme: 'light', win: '#ffffff', group: '#f7f7f8', ink: '#1d1d1f', ink2: '#5c5c62', line: 'rgba(0,0,0,0.1)', sheet: '#ffffff', warn: '#8f4a00', fill: 'rgba(0,0,0,0.07)' };
+Object.assign(t, { accent, btn, tint });
+const row = (k) => ({ show: this.state[k] ? 'none' : 'inline-block', hide: this.state[k] ? 'inline' : 'none', go: () => this.setState({ [k]: true }) });
+return { acc, t, theme: dark ? 'dark' : 'light', mText: this.state.part ? 'Повернуто 13 із 14' : 'Повернуто щойно', conflict: !!this.state.conflict,
+keep: () => this.setState({ conflict: false }), rename: () => this.setState({ conflict: false, part: false }), m: row('m'), w: row('w'), n: row('n') };
+}
+}
+</script>
+</body>
+</html>

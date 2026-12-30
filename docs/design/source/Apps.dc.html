@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Програми</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="color-scheme: {{t.scheme}}; --win: {{t.win}}; --group: {{t.group}}; --ink: {{t.ink}}; --ink2: {{t.ink2}}; --line: {{t.line}}; --fill: {{t.fill}}; --accent: {{t.accent}}; --btn: {{t.btn}}; box-sizing: border-box; min-height: 100vh; padding: 8px; display: flex; flex-wrap: wrap; background: var(--win); color: var(--ink); font: 13px/1.4 -apple-system, BlinkMacSystemFont, Inter, sans-serif">
+<div style="flex: 1 0 216px"><dc-import name="Sidebar" active="Apps" theme="{{theme}}" accent="{{acc}}" hint-size="100%,764px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 10px 24px">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Програми</h1>
+<label style="display: flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--group)">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--ink2)" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4"></circle><path d="M9 9l3.5 3.5"></path></svg>
+<input type="search" aria-label="Пошук програм" placeholder="Пошук" style="width: 140px; border: 0; outline-offset: 6px; background: none; color: var(--ink); font: inherit">
+</label>
+</header>
+<div style="flex: 1; display: flex; flex-wrap: wrap; min-width: 0">
+<div style="flex: 999 1 420px; min-width: 0; padding: 4px 14px 16px; display: flex; flex-direction: column; gap: 24px; overflow-x: auto">
+<section>
+<h2 style="margin: 0; padding: 0 10px 6px; font-size: 13px; font-weight: 600">Не запускалися понад 90 днів</h2>
+<table style="width: 100%; min-width: 540px; border-collapse: separate; border-spacing: 0; text-align: left">
+<thead><tr>
+<th scope="col" style="width: 38%; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ink2); border-bottom: 1px solid var(--line)">Програма</th>
+<th scope="col" style="width: 26%; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ink2); border-bottom: 1px solid var(--line)">Останній запуск</th>
+<th scope="col" style="width: 18%; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ink2); border-bottom: 1px solid var(--line); text-align: right">Розмір</th>
+<th scope="col" style="width: 18%; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ink2); border-bottom: 1px solid var(--line); text-align: right">Залишки</th>
+</tr></thead>
+<tbody>
+<tr><th scope="row" style="padding: 12px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{a}}" onChange="{{ta}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="app" theme="{{theme}}" letter="U" hint-size="24px,24px"></dc-import></span>Unity Hub</label></th><td style="padding: 12px 10px; border-bottom: 1px solid var(--line)">168 днів тому</td><td style="padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: right">0,5 ГБ</td><td style="padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: right">6,1 ГБ</td></tr>
+<tr><th scope="row" style="padding: 12px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{b}}" onChange="{{tb}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="app" theme="{{theme}}" letter="B" hint-size="24px,24px"></dc-import></span>Blender</label></th><td style="padding: 12px 10px; border-bottom: 1px solid var(--line)">214 днів тому</td><td style="padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: right">1,3 ГБ</td><td style="padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: right">0,9 ГБ</td></tr>
+<tr><th scope="row" style="padding: 12px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{c}}" onChange="{{tc}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="app" theme="{{theme}}" letter="V" hint-size="24px,24px"></dc-import></span>VirtualBox</label></th><td style="padding: 12px 10px; border-bottom: 1px solid var(--line)">97 днів тому</td><td style="padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: right">0,5 ГБ</td><td style="padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: right">1,2 ГБ</td></tr>
+<tr><th scope="row" style="padding: 12px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{d}}" onChange="{{td}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="app" theme="{{theme}}" letter="P" hint-size="24px,24px"></dc-import></span>Postman</label></th><td style="padding: 12px 10px; border-bottom: 1px solid var(--line)">121 день тому</td><td style="padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: right">0,6 ГБ</td><td style="padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: right">0,7 ГБ</td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2 style="margin: 0; padding: 0 10px 2px; font-size: 13px; font-weight: 600">Дата запуску невідома</h2>
+<p style="margin: 0; padding: 0 10px 6px; font-size: 12px; color: var(--ink2)">macOS не зберегла дату. Це не означає, що програма не потрібна.</p>
+<table style="width: 100%; min-width: 540px; border-collapse: separate; border-spacing: 0; text-align: left">
+<tbody>
+<tr><th scope="row" style="width: 38%; padding: 12px 10px; font-weight: 500; border-top: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{e}}" onChange="{{te}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="app" theme="{{theme}}" letter="Z" hint-size="24px,24px"></dc-import></span>Zoom</label></th><td style="width: 26%; padding: 12px 10px; border-top: 1px solid var(--line)">Невідомо</td><td style="width: 18%; padding: 12px 10px; border-top: 1px solid var(--line); text-align: right">0,3 ГБ</td><td style="width: 18%; padding: 12px 10px; border-top: 1px solid var(--line); text-align: right">0,7 ГБ</td></tr>
+</tbody>
+</table>
+</section>
+</div>
+<aside aria-label="Деталі" style="flex: 1 1 250px; box-sizing: border-box; min-width: 0; padding: 6px 18px 18px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px">
+<dc-import name="FileIcon" kind="app" letter="U" size="{{ 48 }}" theme="{{theme}}" hint-size="48px,48px"></dc-import>
+<div><h2 style="margin: 0; font-size: 15px; font-weight: 600">Unity Hub</h2><div style="margin-top: 3px; font-size: 12px; color: var(--ink2)">/Applications/Unity Hub.app</div></div>
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 13px; font-weight: 600">Залишки в ~/Library</h3>
+<div style="background: var(--group); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px">
+<label style="display: flex; align-items: center; gap: 10px; padding: 9px 0"><input type="checkbox" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 1; min-width: 0">Application Support</span><span style="color: var(--ink2)">5,4 ГБ</span></label>
+<label style="display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line)"><input type="checkbox" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 1; min-width: 0">Caches</span><span style="color: var(--ink2)">0,7 ГБ</span></label>
+</div>
+<p style="margin: 0; font-size: 12px; color: var(--ink2)">Можуть містити твої налаштування, тому не вибрані.</p>
+</section>
+<section style="display: flex; flex-direction: column; gap: 4px">
+<h3 style="margin: 0; font-size: 13px; font-weight: 600">Установлено через Homebrew</h3>
+<p style="margin: 0; font-size: 12px; color: var(--ink2)">Щоб Homebrew не вважав її встановленою, краще видалити командою:</p>
+<code style="margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: var(--fill); font: 12px/1.4 ui-monospace, Menlo, monospace; overflow-wrap: anywhere">brew uninstall --cask unity-hub</code>
+</section>
+</aside>
+</div>
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 6px 24px; border-top: 1px solid var(--line)">
+<span style="flex: 1 1 240px; color: var(--ink2)">{{sum}}</span>
+<button type="button" disabled="{{none}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; opacity: {{op}}; font: inherit; font-weight: 600">{{cta}}</button>
+</footer>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"picked":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
+const ACC = {
+plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
+moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
+ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+};
+class Component extends DCLogic {
+constructor(props) { super(props); const p = props.picked === true; this.state = { a: p, b: p, c: false, d: false, e: false }; }
+renderVals() {
+const dark = this.props.theme === 'dark';
+const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
+const t = dark
+? { scheme: 'dark', win: '#1e1e20', group: '#29292c', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', fill: 'rgba(255,255,255,0.1)' }
+: { scheme: 'light', win: '#ffffff', group: '#f7f7f8', ink: '#1d1d1f', ink2: '#5c5c62', line: 'rgba(0,0,0,0.1)', fill: 'rgba(0,0,0,0.07)' };
+Object.assign(t, { accent, btn, tint });
+const mb = { a: 5, b: 13, c: 5, d: 6, e: 3 };
+const ks = Object.keys(mb), on = ks.filter((k) => this.state[k]), n = on.length;
+const total = on.reduce((x, k) => x + mb[k], 0);
+const word = n === 1 ? 'програму' : n > 1 && n < 5 ? 'програми' : 'програм';
+const out = { acc, t, theme: dark ? 'dark' : 'light', none: !n, op: n ? 1 : 0.45,
+sum: n ? 'Вибрано ' + n + ' із 5, ≈ ' + (total / 10).toFixed(1).replace('.', ',') + ' ГБ без залишків' : 'Нічого не вибрано',
+cta: n ? 'Перемістити ' + n + ' ' + word + ' у Кошик…' : 'Перемістити в Кошик' };
+ks.forEach((k) => { out[k] = this.state[k]; out['t' + k] = () => this.setState((s) => ({ [k]: !s[k] })); });
+return out;
+}
+}
+</script>
+</body>
+</html>

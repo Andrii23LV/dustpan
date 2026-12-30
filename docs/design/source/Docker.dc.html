@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Docker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="color-scheme: {{t.scheme}}; --win: {{t.win}}; --group: {{t.group}}; --ink: {{t.ink}}; --ink2: {{t.ink2}}; --line: {{t.line}}; --fill: {{t.fill}}; --btn: {{t.btn}}; --red: {{t.red}}; box-sizing: border-box; min-height: 100vh; padding: 8px; display: flex; flex-wrap: wrap; background: var(--win); color: var(--ink); font: 13px/1.4 -apple-system, BlinkMacSystemFont, Inter, sans-serif">
+<div style="flex: 1 0 216px"><dc-import name="Sidebar" active="Docker" theme="{{theme}}" accent="{{acc}}" hint-size="100%,764px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 10px 24px">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Docker</h1>
+<span style="font-size: 12px; color: var(--ink2)">Docker Desktop працює, локальний контекст</span>
+<button type="button" style="height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 500">Сканувати знову</button>
+</header>
+<div style="flex: 1; min-width: 0; padding: 4px 14px 16px; display: flex; flex-direction: column; gap: 22px">
+<section style="overflow-x: auto">
+<h2 style="margin: 0; padding: 0 10px 6px; font-size: 13px; font-weight: 600">Іміджі, контейнери й кеш</h2>
+<table style="width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 0; text-align: left">
+<thead><tr>
+<th scope="col" style="width: 36%; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ink2); border-bottom: 1px solid var(--line)">Назва</th>
+<th scope="col" style="width: 27%; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ink2); border-bottom: 1px solid var(--line)">Чому пропонуємо</th>
+<th scope="col" style="width: 24%; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ink2); border-bottom: 1px solid var(--line)">Як відновити</th>
+<th scope="col" style="width: 13%; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ink2); border-bottom: 1px solid var(--line); text-align: right">Розмір</th>
+</tr></thead>
+<tbody>
+<tr>
+<th scope="row" style="padding: 8px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{a}}" onChange="{{ta}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="cache" theme="{{theme}}" hint-size="24px,24px"></dc-import></span><span>Build cache<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Старший за 30 днів</span></span></label></th>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Проміжні шари збірок</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Створиться знову</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums">14,2 ГБ</td>
+</tr>
+<tr>
+<th scope="row" style="padding: 8px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{b}}" onChange="{{tb}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="layers" theme="{{theme}}" hint-size="24px,24px"></dc-import></span><span>14 іміджів без тегу<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Створені 2–9 місяців тому</span></span></label></th>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Лишилися від старих збірок</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Не відновлюються</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums">9,7 ГБ</td>
+</tr>
+<tr>
+<th scope="row" style="padding: 8px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{c}}" onChange="{{tc}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="layers" theme="{{theme}}" hint-size="24px,24px"></dc-import></span><span>api-gateway:dev<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Створений 4 місяці тому</span></span></label></th>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Немає контейнерів</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Лише зібрати знову</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums">6,8 ГБ</td>
+</tr>
+<tr>
+<th scope="row" style="padding: 8px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{d}}" onChange="{{td}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="container" theme="{{theme}}" hint-size="24px,24px"></dc-import></span><span>5 зупинених контейнерів<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Останній зупинено 52 дні тому</span></span></label></th>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Не працюють</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Не відновлюються</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums">1,6 ГБ</td>
+</tr>
+<tr>
+<th scope="row" style="padding: 8px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{e}}" onChange="{{te}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="layers" theme="{{theme}}" hint-size="24px,24px"></dc-import></span><span>node:18<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Створений 14 місяців тому</span></span></label></th>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Немає контейнерів</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">docker pull</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums">1,1 ГБ</td>
+</tr>
+<tr>
+<th scope="row" style="padding: 8px 10px; font-weight: 500; border-bottom: 1px solid var(--line)"><label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="{{f}}" onChange="{{tf}}" style="width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="layers" theme="{{theme}}" hint-size="24px,24px"></dc-import></span><span>mongo:5<span style="display: block; font-size: 12px; font-weight: 400; color: var(--ink2)">Створений 19 місяців тому</span></span></label></th>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">Немає контейнерів</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line)">docker pull</td>
+<td style="padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums">0,7 ГБ</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section style="overflow-x: auto">
+<h2 style="margin: 0; padding: 0 10px 2px; font-size: 13px; font-weight: 600">Томи без контейнерів</h2>
+<p style="margin: 0; padding: 0 10px 6px; font-size: 12px; color: var(--ink2)">Тут можуть бути локальні бази даних. Для кожного тому потрібне окреме підтвердження.</p>
+<table style="width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 0; text-align: left">
+<tbody>
+<tr>
+<th scope="row" style="width: 36%; padding: 9px 10px; font-weight: 500; border-top: 1px solid var(--line)"><div style="display: flex; align-items: center; gap: 10px"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="volume" theme="{{theme}}" hint-size="24px,24px"></dc-import></span>web-client_pgdata</div></th>
+<td style="width: 27%; padding: 9px 10px; border-top: 1px solid var(--line)">Схоже на базу PostgreSQL</td>
+<td style="width: 24%; padding: 9px 10px; border-top: 1px solid var(--line)"><button type="button" style="height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--red); font: inherit; font-weight: 500">Видалити том…</button></td>
+<td style="width: 13%; padding: 9px 10px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums">3,6 ГБ</td>
+</tr>
+<tr>
+<th scope="row" style="padding: 9px 10px; font-weight: 500; border-top: 1px solid var(--line)"><div style="display: flex; align-items: center; gap: 10px"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="volume" theme="{{theme}}" hint-size="24px,24px"></dc-import></span>old-shop_redis</div></th>
+<td style="padding: 9px 10px; border-top: 1px solid var(--line)">Схоже на базу Redis</td>
+<td style="padding: 9px 10px; border-top: 1px solid var(--line)"><button type="button" style="height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--red); font: inherit; font-weight: 500">Видалити том…</button></td>
+<td style="padding: 9px 10px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums">0,7 ГБ</td>
+</tr>
+</tbody>
+</table>
+</section>
+</div>
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 6px 24px; border-top: 1px solid var(--line)">
+<span style="flex: 1 1 240px"><span style="font-weight: 500">{{sum}}</span> <span style="color: var(--ink2)">Дії в Docker не можна скасувати.</span></span>
+<button type="button" disabled="{{none}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: {{t.redBtn}}; color: #ffffff; opacity: {{op}}; font: inherit; font-weight: 600">{{cta}}</button>
+</footer>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"picked":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
+const ACC = {
+plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
+moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
+ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+};
+class Component extends DCLogic {
+constructor(props) { super(props); const p = props.picked === true; this.state = { a: p, b: p, c: false, d: false, e: false, f: false }; }
+renderVals() {
+const dark = this.props.theme === 'dark';
+const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
+const t = dark
+? { scheme: 'dark', win: '#1e1e20', group: '#29292c', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', fill: 'rgba(255,255,255,0.1)', red: '#ff9086', redBtn: '#c9362b' }
+: { scheme: 'light', win: '#ffffff', group: '#f7f7f8', ink: '#1d1d1f', ink2: '#5c5c62', line: 'rgba(0,0,0,0.1)', fill: 'rgba(0,0,0,0.07)', red: '#b3261e', redBtn: '#c4291c' };
+Object.assign(t, { accent, btn, tint });
+const mb = { a: 142, b: 97, c: 68, d: 16, e: 11, f: 7 };
+const ks = Object.keys(mb), on = ks.filter((k) => this.state[k]), n = on.length;
+const total = on.reduce((x, k) => x + mb[k], 0);
+const word = n === 1 ? 'позицію' : n > 1 && n < 5 ? 'позиції' : 'позицій';
+const out = { acc, t, theme: dark ? 'dark' : 'light', none: !n, op: n ? 1 : 0.45,
+sum: n ? 'Вибрано ' + n + ' із 6, ≈ ' + (total / 10).toFixed(1).replace('.', ',') + ' ГБ.' : 'Нічого не вибрано.',
+cta: n ? 'Видалити ' + n + ' ' + word + '…' : 'Видалити' };
+ks.forEach((k) => { out[k] = this.state[k]; out['t' + k] = () => this.setState((s) => ({ [k]: !s[k] })); });
+return out;
+}
+}
+</script>
+</body>
+</html>

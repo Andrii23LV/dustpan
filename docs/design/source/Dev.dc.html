@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Розробка</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+@keyframes sw-spin{to{transform:rotate(360deg)}}
+@keyframes sw-draw{from{stroke-dashoffset:12}}
+@media (prefers-reduced-motion: reduce){.sw-spin,.sw-draw{animation:none!important}}
+</style>
+</helmet>
+<div style="color-scheme: {{t.scheme}}; --win: {{t.win}}; --group: {{t.group}}; --ink: {{t.ink}}; --ink2: {{t.ink2}}; --line: {{t.line}}; --fill: {{t.fill}}; --accent: {{t.accent}}; --tint: {{t.tint}}; --btn: {{t.btn}}; --sheet: {{t.sheet}}; --warn: {{t.warn}}; position: relative; box-sizing: border-box; min-height: 100vh; padding: 8px; display: flex; flex-wrap: wrap; background: var(--win); color: var(--ink); font: 13px/1.4 -apple-system, BlinkMacSystemFont, Inter, sans-serif">
+<div style="flex: 1 0 216px"><dc-import name="Sidebar" active="Dev" theme="{{theme}}" accent="{{acc}}" dev-size="{{leftSize}}" hint-size="100%,764px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 10px 24px">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Розробка</h1>
+<div role="group" aria-label="Показати" style="display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--fill)">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{tb.on}}" onClick="{{tb.pick}}" style="height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: {{tb.bg}}; color: var(--ink); font: inherit; font-weight: {{tb.weight}}">{{tb.label}}</button>
+</sc-for>
+</div>
+</header>
+<div style="flex: 1; display: flex; flex-wrap: wrap; min-width: 0">
+<div style="flex: 999 1 420px; min-width: 0; padding: 4px 12px 12px 14px; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<section>
+<h2 style="margin: 0; padding: 0 10px 6px; font-size: 12px; font-weight: 600; color: var(--ink2)">{{g.label}}</h2>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; padding: 0 10px; height: {{r.h}}; opacity: {{r.op}}; visibility: {{r.vis}}; overflow: hidden; transition: {{r.tr}}; border-radius: 8px; background: {{r.bg}}">
+<sc-if value="{{r.busy}}" hint-placeholder-val="{{ false }}"><svg class="sw-spin" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="var(--ink2)" stroke-width="1.7" stroke-linecap="round" style="flex: none; animation: sw-spin 0.8s steps(8) infinite"><path d="M8 1.6v2.9" transform="rotate(0 8 8)" opacity="0.2"></path><path d="M8 1.6v2.9" transform="rotate(45 8 8)" opacity="0.3"></path><path d="M8 1.6v2.9" transform="rotate(90 8 8)" opacity="0.4"></path><path d="M8 1.6v2.9" transform="rotate(135 8 8)" opacity="0.5"></path><path d="M8 1.6v2.9" transform="rotate(180 8 8)" opacity="0.6"></path><path d="M8 1.6v2.9" transform="rotate(225 8 8)" opacity="0.7"></path><path d="M8 1.6v2.9" transform="rotate(270 8 8)" opacity="0.8"></path><path d="M8 1.6v2.9" transform="rotate(315 8 8)" opacity="0.9"></path></svg></sc-if>
+<sc-if value="{{r.idle}}" hint-placeholder-val="{{ true }}"><input type="checkbox" aria-label="{{r.aria}}" checked="{{r.on}}" disabled="{{r.locked}}" onChange="{{r.toggle}}" style="flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--btn)"></sc-if>
+<span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="{{r.kind}}" theme="{{theme}}" hint-size="24px,24px"></dc-import></span>
+<button type="button" onClick="{{r.focus}}" style="flex: 1; min-width: 0; padding: 5px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left">
+<span style="display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</span>
+<span style="display: block; font-size: 12px; color: {{r.whyColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.why}}</span>
+</button>
+<span style="font-variant-numeric: tabular-nums; white-space: nowrap">{{r.size}}</span>
+</div>
+</sc-for>
+</section>
+</sc-for>
+</div>
+<aside aria-label="Деталі" style="flex: 1 1 250px; box-sizing: border-box; min-width: 0; padding: 6px 18px 18px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px">
+<div><h2 style="margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere">{{d.name}}</h2><div style="margin-top: 3px; font-size: 12px; color: var(--ink2); overflow-wrap: anywhere">{{d.path}}</div></div>
+<dl style="margin: 0; display: flex; flex-direction: column">
+<sc-for list="{{d.facts}}" as="f" hint-placeholder-count="4">
+<div style="padding: 9px 0; border-top: 1px solid var(--line)"><dt style="font-size: 12px; color: var(--ink2)">{{f.k}}</dt><dd style="margin: 1px 0 0; overflow-wrap: anywhere">{{f.v}}</dd></div>
+</sc-for>
+</dl>
+<button type="button" style="align-self: flex-start; height: 30px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 500">Показати у Finder</button>
+</aside>
+</div>
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 6px 24px; border-top: 1px solid var(--line)">
+<sc-if value="{{isClean}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div role="status" style="display: flex; gap: 8px; min-width: 0"><span style="font-weight: 600; white-space: nowrap">{{cleanTitle}}</span><span style="color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{cleanNow}}</span></div>
+<div role="progressbar" aria-label="Перебіг прибирання" aria-valuenow="{{pct}}" style="height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden"><div style="width: {{pctW}}; height: 100%; border-radius: 2px; background: var(--btn); transition: {{barTr}}"></div></div>
+</div>
+<button type="button" onClick="{{stop}}" style="height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 600">Зупинити</button>
+</sc-if>
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="flex: 1 1 240px; display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="9" cy="9" r="8" fill="var(--btn)"></circle><path class="sw-draw" d="M5.4 9.3l2.4 2.4 4.8-5" stroke="#ffffff" stroke-width="1.7" stroke-dasharray="12" style="animation: sw-draw 0.35s ease-out"></path></svg><span><span style="font-weight: 600">{{doneTitle}}</span> <span style="color: var(--ink2)">Місце звільниться, коли очистиш Кошик.</span></span></div>
+<button type="button" onClick="{{undo}}" style="height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 600">Повернути все&ensp;⌘Z</button>
+</sc-if>
+<sc-if value="{{isPartial}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="flex: 1 1 240px; display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 2.2l7 12.6H2zM9 7v3.6M9 12.7v.1"></path></svg><span><span style="font-weight: 600">Переміщено 5 із 6 об'єктів, ≈ 11,0 ГБ.</span> <span style="color: var(--ink2)">1 залишився на місці.</span></span></div>
+<button type="button" onClick="{{undo}}" style="height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 600">Повернути 5</button>
+<button type="button" onClick="{{start}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; font: inherit; font-weight: 600">Повторити</button>
+</sc-if>
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+<span style="flex: 1 1 200px; color: var(--ink2)">{{summary}}</span>
+<button type="button" disabled="{{none}}" onClick="{{ask}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; opacity: {{askOpacity}}; font: inherit; font-weight: 600">{{cta}}…</button>
+</sc-if>
+</footer>
+</main>
+<sc-if value="{{isConfirm}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: center; padding: 20px">
+<div role="dialog" aria-modal="true" aria-labelledby="sheet-title" style="box-sizing: border-box; width: 100%; max-width: 460px; padding: 22px; border-radius: 20px; background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 14px">
+<div><h2 id="sheet-title" style="margin: 0; font-size: 16px; font-weight: 600">{{sheetTitle}}</h2><p style="margin: 5px 0 0; color: var(--ink2)">{{sheetBody}}</p></div>
+<div style="border: 1px solid var(--line); border-radius: 10px; padding: 0 12px">
+<sc-for list="{{chosen}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; gap: 12px; padding: 7px 0; border-top: {{c.top}}"><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.name}}</span><span style="color: var(--ink2); font-variant-numeric: tabular-nums">{{c.size}}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 10px">
+<button type="button" onClick="{{cancel}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--fill); color: var(--ink); font: inherit; font-weight: 500">Скасувати</button>
+<button type="button" onClick="{{start}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; font: inherit; font-weight: 600">{{cta}}</button>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"paused":{"editor":null},"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"stage":{"editor":"enum","options":["list","confirm","cleaning","partial","done"],"default":"list"},"$preview":{"width":1160,"height":780}}'>
+const ACC = {
+plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
+moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
+ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+};
+const ITEMS = [
+{ id: 'w1', kind: 'branch', g: 'wt', name: 'api-gateway / feat-billing', why: 'Чистий і запушений, без змін 47 днів', mb: 42, path: '~/Work/worktrees/api-gateway-feat-billing', facts: [['Гілка', 'feat-billing, залишиться в репозиторії'], ['Коміти', 'Усі на origin. Останній fetch сьогодні о 09:12'], ['Ігноровані файли', '.env.local. Перейде в Кошик окремо'], ['Як повернути', 'Програма відтворить worktree на тому самому коміті й поверне .env.local']] },
+{ id: 'w2', kind: 'branch', g: 'wt', name: 'web-client / fix-login', why: 'Чистий і запушений, без змін 36 днів', mb: 31, path: '~/Work/worktrees/web-client-fix-login', facts: [['Гілка', 'fix-login, залишиться в репозиторії'], ['Коміти', 'Усі на origin. Останній fetch учора о 17:40'], ['Ігноровані файли', 'Лише node_modules'], ['Як повернути', 'Програма відтворить worktree на тому самому коміті']] },
+{ id: 'w3', kind: 'branch', g: 'wt', locked: true, name: 'web-client / new-onboarding', why: 'Не можна прибрати: 3 незапушені коміти', mb: 28, path: '~/Work/worktrees/web-client-new-onboarding', facts: [['Гілка', 'new-onboarding'], ['Коміти', '3 коміти є лише на цьому Mac'], ['Що зробити', 'Запуш гілку, і worktree можна буде вибрати']] },
+{ id: 'n1', kind: 'modules', g: 'nm', name: 'admin-panel / node_modules', why: 'Проєкт не змінювався 64 дні', mb: 26, path: '~/Work/admin-panel/node_modules', facts: [['Lockfile', 'pnpm-lock.yaml'], ['Розмір', '≈ 2,6 ГБ. Звільниться менше, якщо файли спільні зі сховищем pnpm'], ['Як повернути', 'З Кошика або pnpm install']] },
+{ id: 'n2', kind: 'modules', g: 'nm', name: 'landing-2025 / node_modules', why: 'Проєкт не змінювався 112 днів', mb: 19, path: '~/Work/landing-2025/node_modules', facts: [['Lockfile', 'package-lock.json'], ['Як повернути', 'З Кошика або npm ci']] },
+{ id: 'n3', kind: 'modules', g: 'nm', name: 'design-tokens / node_modules', why: 'Проєкт не змінювався 41 день', mb: 8, path: '~/Work/design-tokens/node_modules', facts: [['Lockfile', 'package-lock.json'], ['Як повернути', 'З Кошика або npm ci']] },
+{ id: 'c1', kind: 'build', g: 'ch', name: 'Xcode DerivedData', why: 'Xcode створить знову, перша збірка буде довшою', mb: 113, path: '~/Library/Developer/Xcode/DerivedData', facts: [['Що станеться', 'Xcode створить дані знову. Перша збірка кожного проєкту буде довшою'], ['Як повернути', 'З Кошика']] },
+{ id: 'c2', kind: 'cache', g: 'ch', name: 'Кеш npm', why: 'Пакети завантажаться знову за потреби', mb: 34, path: '~/.npm/_cacache', facts: [['Що станеться', 'Наступне встановлення пакетів потребуватиме інтернету'], ['Як повернути', 'З Кошика']] },
+{ id: 'c3', kind: 'cache', g: 'ch', name: 'Кеш Homebrew', why: 'Старі завантаження, програми не зачепить', mb: 23, path: '~/Library/Caches/Homebrew', facts: [['Що станеться', 'Установлені програми працюватимуть як раніше'], ['Як повернути', 'З Кошика']] }
+];
+const gb = (n) => (n / 10).toFixed(1).replace('.', ',') + ' ГБ';
+const objs = (n) => { const a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? "об'єкт" : a > 1 && a < 5 && (b < 12 || b > 14) ? "об'єкти" : "об'єктів"); };
+const FAIL = [['Що сталося', 'Xcode відкритий і використовує ці файли'], ['Стан файлів', 'Папка на місці, нічого не видалено'], ['Що зробити', 'Закрий Xcode і натисни «Повторити»']];
+const SAFE = ['n1', 'n2', 'n3', 'c1', 'c2', 'c3'];
+const map = (ids) => Object.fromEntries(ids.map((i) => [i, true]));
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = this.first(); }
+first() {
+const base = { tab: 'all', sel: 'w1', stage: this.props.stage ?? 'list', on: map(SAFE), gone: {}, queue: [], step: 0, failed: {} };
+if (base.stage === 'cleaning') return { ...base, queue: SAFE, step: 2, gone: map(SAFE.slice(0, 2)) };
+if (base.stage === 'done') return { ...base, on: {}, gone: map(SAFE) };
+if (base.stage === 'partial') return { ...base, sel: 'c1', on: { c1: true }, gone: map(SAFE.filter((i) => i !== 'c1')), failed: { c1: true } };
+return base;
+}
+componentDidMount() { if (this.props.stage === 'cleaning' && this.props.paused !== true && !calm()) this.run(); }
+componentWillUnmount() { clearTimeout(this.timer); }
+run() {
+clearTimeout(this.timer);
+this.timer = setTimeout(() => {
+const s = this.state, id = s.queue[s.step], step = s.step + 1, end = step >= s.queue.length;
+this.setState({ step, gone: { ...s.gone, [id]: true }, failed: {}, on: { ...s.on, [id]: false }, stage: end ? 'done' : 'cleaning' });
+if (!end) this.run();
+else if (this.props.stage === 'cleaning') this.timer = setTimeout(() => { this.setState({ ...this.first(), step: 0, gone: {} }); this.run(); }, 3200);
+}, 900);
+}
+renderVals() {
+const dark = this.props.theme === 'dark';
+const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
+const t = dark
+? { scheme: 'dark', win: '#1e1e20', group: '#29292c', sheet: '#2b2b2e', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', fill: 'rgba(255,255,255,0.1)', on: '#56565c', warn: '#ffb765' }
+: { scheme: 'light', win: '#ffffff', group: '#f7f7f8', sheet: '#ffffff', ink: '#1d1d1f', ink2: '#5c5c62', line: 'rgba(0,0,0,0.1)', fill: 'rgba(0,0,0,0.07)', on: '#ffffff', warn: '#8f4a00' };
+Object.assign(t, { accent, btn, tint });
+const st = this.state, stage = st.stage, cleaning = stage === 'cleaning', still = calm();
+const left = ITEMS.filter((i) => !st.gone[i.id]);
+const picked = left.filter((i) => st.on[i.id]);
+const moved = ITEMS.filter((i) => st.gone[i.id]);
+const sum = (a) => a.reduce((x, i) => x + i.mb, 0), total = sum(picked);
+const hasWt = picked.some((i) => i.g === 'wt'), movedWt = moved.some((i) => i.g === 'wt');
+const cta = hasWt ? 'Прибрати ' + objs(picked.length) : 'Перемістити ' + objs(picked.length) + ' у Кошик';
+const names = { wt: 'Git worktree', nm: 'node_modules', ch: 'Кеші' };
+const cur = left.find((i) => i.id === st.sel) || left[0] || ITEMS[2];
+const now = ITEMS.find((i) => i.id === st.queue[st.step]);
+const n = st.queue.length || 1, pct = Math.round(100 * st.step / n);
+const facts = st.failed[cur.id] ? FAIL : cur.facts;
+return {
+acc, t, theme: dark ? 'dark' : 'light', cta, leftSize: gb(sum(left.filter((i) => !i.locked))),
+tabs: [['all', 'Усе'], ['wt', 'Worktree'], ['nm', 'node_modules'], ['ch', 'Кеші']].map(([id, label]) => ({ label, on: st.tab === id, bg: st.tab === id ? t.on : 'transparent', weight: st.tab === id ? 600 : 400, pick: () => this.setState({ tab: id }) })),
+groups: ['wt', 'nm', 'ch'].filter((g) => (st.tab === 'all' || st.tab === g) && (cleaning || left.some((i) => i.g === g))).map((g) => ({
+label: names[g],
+rows: ITEMS.filter((i) => i.g === g).map((i) => {
+const gone = !!st.gone[i.id], busy = cleaning && now && now.id === i.id, bad = !!st.failed[i.id];
+return {
+name: i.name, kind: i.kind, why: bad ? 'Не переміщено: файли використовує Xcode' : i.why, size: gb(i.mb), busy, idle: !busy,
+locked: !!i.locked || cleaning, on: !!st.on[i.id], aria: 'Вибрати ' + i.name,
+h: gone ? '0px' : '46px', op: gone ? 0 : 1, vis: gone ? 'hidden' : 'visible', tr: still ? 'none' : 'height 0.28s ease 0.08s, opacity 0.18s ease, visibility 0s linear ' + (gone ? '0.36s' : '0s'),
+whyColor: i.locked || bad ? t.warn : 'var(--ink2)', bg: i.id === cur.id ? 'var(--tint)' : 'transparent',
+toggle: () => this.setState((s) => ({ stage: 'list', on: { ...s.on, [i.id]: !s.on[i.id] } })),
+focus: () => this.setState({ sel: i.id })
+};
+})
+})),
+d: { name: cur.name, path: cur.path, facts: facts.map(([k, v]) => ({ k, v })) },
+summary: picked.length ? 'Вибрано ' + picked.length + ' із ' + left.filter((i) => !i.locked).length + ', ≈ ' + gb(total) : 'Нічого не вибрано',
+none: !picked.length, askOpacity: picked.length ? 1 : 0.45,
+isList: stage === 'list' || stage === 'confirm', isConfirm: stage === 'confirm', isDone: stage === 'done', isClean: cleaning, isPartial: stage === 'partial',
+cleanTitle: (hasWt || movedWt ? 'Прибираю ' : 'Переміщую в Кошик ') + Math.min(st.step + 1, n) + ' із ' + n, cleanNow: now ? now.name : '',
+pct, pctW: pct + '%', barTr: still ? 'none' : 'width 0.3s ease',
+sheetTitle: cta + '?',
+sheetBody: hasWt
+? '≈ ' + gb(total) + '. Worktree прибере git, гілки залишаться. Решта перейде в Кошик. Усе можна повернути з Історії, доки не очищено Кошик.'
+: '≈ ' + gb(total) + '. Місце звільниться, коли очистиш Кошик. До того все можна повернути з Історії.',
+chosen: picked.map((i, k) => ({ name: i.name, size: gb(i.mb), top: k ? '1px solid var(--line)' : '0' })),
+doneTitle: (movedWt ? 'Прибрано ' : 'У Кошику ') + objs(moved.length) + ', ≈ ' + gb(sum(moved)) + '.',
+ask: () => this.setState({ stage: 'confirm' }),
+cancel: () => this.setState({ stage: 'list' }),
+start: () => { this.setState({ stage: 'cleaning', queue: picked.map((i) => i.id), step: 0 }); this.run(); },
+stop: () => { clearTimeout(this.timer); this.setState({ stage: moved.length ? 'done' : 'list' }); },
+undo: () => { clearTimeout(this.timer); this.setState((s) => ({ stage: 'list', on: { ...s.on, ...map(Object.keys(s.gone).filter((i) => s.gone[i])) }, gone: {}, failed: {} })); }
+};
+}
+}
+</script>
+</body>
+</html>

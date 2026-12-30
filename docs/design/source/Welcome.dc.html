@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Перший запуск</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--win: {{t.win}}; --group: {{t.group}}; --ink: {{t.ink}}; --ink2: {{t.ink2}}; --line: {{t.line}}; --btn: {{t.btn}}; --accent: {{t.accent}}; position: relative; box-sizing: border-box; min-height: 100vh; padding: 60px 24px; display: flex; align-items: center; justify-content: center; background: var(--win); color: var(--ink); font: 13px/1.45 -apple-system, BlinkMacSystemFont, Inter, sans-serif">
+<div aria-hidden="true" style="position: absolute; top: 26px; left: 26px; display: flex; gap: 8px">
+<span style="width: 12px; height: 12px; border-radius: 50%; background: #ff5f57"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #febc2e"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #28c840"></span>
+</div>
+<main style="width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 24px">
+<div>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600">Що Sweep може перевірити</h1>
+<p style="margin: 8px 0 0; font-size: 14px; color: var(--ink2)">Програма лише шукає й пропонує. Без твого підтвердження нічого не видаляється й не переміщується.</p>
+</div>
+<div style="background: var(--group); border: 1px solid var(--line); border-radius: 12px; padding: 0 16px">
+<div style="display: flex; align-items: center; gap: 14px; padding: 13px 0"><span style="flex: 1"><span style="display: block; font-weight: 500">Папки з проєктами</span><span style="display: block; font-size: 12px; color: var(--ink2)">~/Work</span></span><button type="button" style="height: 28px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--win); color: var(--ink); font: inherit; font-weight: 500">Додати…</button></div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line)"><span style="flex: 1"><span style="display: block; font-weight: 500">Downloads, Desktop і Documents</span><span style="display: block; font-size: 12px; color: var(--ink2)">macOS попросить дозвіл для кожної папки</span></span></div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line)"><span style="flex: 1"><span style="display: block; font-weight: 500">Повний доступ до диска</span><span style="display: block; font-size: 12px; color: var(--ink2)">Необов'язково. Потрібен, щоб бачити всі кеші, залишки програм і повертати файли з Кошика</span></span><button type="button" style="height: 28px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--win); color: var(--ink); font: inherit; font-weight: 500; white-space: nowrap">Відкрити налаштування</button></div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line)"><span style="flex: 1"><span style="display: block; font-weight: 500">Ніколи не перевіряється</span><span style="display: block; font-size: 12px; color: var(--ink2)">Паролі, ключі SSH, пошта, повідомлення, медіатеки Photos і Music</span></span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px">
+<a href="{{next}}" style="display: flex; align-items: center; height: 36px; padding: 0 20px; border-radius: 7px; background: var(--btn); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600">Почати сканування</a>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
+const ACC = {
+plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
+moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
+ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+};
+class Component extends DCLogic {
+renderVals() {
+const dark = this.props.theme === 'dark';
+const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
+return { acc, next: dark ? 'MainDark.dc.html' : 'Main.dc.html', t: Object.assign({ accent, btn, tint }, dark
+? { win: '#1e1e20', group: '#29292c', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)' }
+: { win: '#ffffff', group: '#f7f7f8', ink: '#1d1d1f', ink2: '#5c5c62', line: 'rgba(0,0,0,0.1)' }) };
+}
+}
+</script>
+</body>
+</html>
