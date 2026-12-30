@@ -31,7 +31,9 @@ final class Fixture: Sendable {
 
     @discardableResult
     func run(_ folder: String, _ arguments: String...) throws -> String {
-        let result = try git.command.run(["-C", home + "/" + folder, "-c", "init.defaultBranch=main"] + arguments)
+        // A git left in the background would make the folder look like it is in use.
+        let settings = ["-c", "init.defaultBranch=main", "-c", "maintenance.auto=false"]
+        let result = try git.command.run(["-C", home + "/" + folder] + settings + arguments)
         return String(decoding: result.output, as: UTF8.self)
     }
 

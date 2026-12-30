@@ -34,6 +34,8 @@ final class CleaningModel {
         var total: Int
         /// Dry run.
         var shown = 0
+        /// Worktrees whose folders git could not delete to the end.
+        var leftovers = 0
 
         var size: Int64 { moved.reduce(0) { $0 + $1.size } }
         var hasWorktrees: Bool { moved.contains { $0.kind == .worktree } }
@@ -79,6 +81,7 @@ final class CleaningModel {
             if preferences.exclusions != oldValue.exclusions {
                 let places = workspace.places
                 remove { finding in finding.items.contains { places.contains($0.path) } }
+                save()
             }
         }
     }
@@ -87,6 +90,8 @@ final class CleaningModel {
     private var task: Task<Void, Never>?
     /// Everything removed since the scan, to show it again once it is put back.
     private var removed: [Finding] = []
+    /// When the first of them went away.
+    private var cleanedAt = Date.distantPast
     /// Done, but still on the screen.
     private var waiting: Set<String> = []
 
@@ -96,7 +101,9 @@ final class CleaningModel {
         guard let data = try? Data(contentsOf: workspace.savedResult),
             let saved = try? JSONDecoder().decode(SavedResult.self, from: data)
         else { return }
-        findings = saved.findings
+        // An exclusion may have been added after that scan.
+        let places = workspace.places
+        findings = saved.findings.filter { finding in !finding.items.contains { places.contains($0.path) } }
         unreadable = saved.unreadable
         scannedAt = saved.scannedAt
         isComplete = saved.isComplete
@@ -142,7 +149,6 @@ final class CleaningModel {
     func exclude(_ finding: Finding) {
         guard !isCleaning else { return }
         preferences.exclusions += finding.items.map(\.path)
-        save()
     }
 
     // MARK: Scan
@@ -186,6 +192,7 @@ final class CleaningModel {
         let chosen = chosen
         guard !chosen.isEmpty, !isBusy else { return }
         isCleaning = true
+        if removed.isEmpty { cleanedAt = .now }
         summary = nil
         failures = [:]
         task = Task {
@@ -210,25 +217,29 @@ final class CleaningModel {
     }
 
     private func finish(_ chosen: [Finding], _ result: OperationResult<Item>) {
-        let done = Set(result.lines.filter { $0.outcome == .done }.map(\.subject.path))
+        // By position: the executor resolves paths, so they may differ. What is not in the result was not started.
+        var lines = result.lines[...]
+        var done: Set<String> = []
         var summary = Summary(moved: [], total: chosen.count)
         for finding in chosen {
-            let lines = result.lines.filter { line in finding.items.contains { $0.path == line.subject.path } }
+            let own = Array(zip(finding.items, lines))
+            lines = lines.dropFirst(own.count)
             var gone = finding
-            gone.items = finding.items.filter { done.contains($0.path) }
+            gone.items = own.filter { $1.outcome == .done }.map { $0.0 }
+            done.formUnion(gone.items.map(\.path))
             if !gone.items.isEmpty { removed.append(gone) }
+            if own.contains(where: { $1.hasLeftovers }) { summary.leftovers += 1 }
+            for (_, line) in own {
+                switch line.outcome {
+                case .done, .shown: break
+                case .skipped(let problem), .failed(let problem): failures[finding.id] = Failure(problem: problem)
+                case .unknown: failures[finding.id] = Failure(problem: nil)
+                }
+            }
             if gone.items.count == finding.items.count {
                 summary.moved.append(finding)
-            } else if lines.contains(where: { $0.outcome == .shown }) {
+            } else if failures[finding.id] == nil, own.contains(where: { $1.outcome == .shown }) {
                 summary.shown += 1
-            } else {
-                for line in lines {
-                    switch line.outcome {
-                    case .done, .shown: break
-                    case .skipped(let problem), .failed(let problem): failures[finding.id] = Failure(problem: problem)
-                    case .unknown: failures[finding.id] = Failure(problem: nil)
-                    }
-                }
             }
         }
         hide(done)
@@ -264,10 +275,7 @@ final class CleaningModel {
             if finding.items.isEmpty {
                 selected.remove(findings[index].id)
                 findings.remove(at: index)
-            } else if finding.items.count != findings[index].items.count {
-                let old = findings[index].id
-                if selected.remove(old) != nil { selected.insert(finding.id) }
-                failures[finding.id] = failures.removeValue(forKey: old)
+            } else {
                 findings[index] = finding
             }
         }
@@ -279,14 +287,23 @@ final class CleaningModel {
     }
 
     /// Shows what the user put back, here or in History.
-    func refresh() {
+    /// The history knows that, not the disk: a tool may have made a cache of the same name again.
+    func refresh(from operations: [HistoryOperation]) {
         guard !isBusy, !removed.isEmpty else { return }
+        var places: [String: Date] = [:]
+        for operation in operations where operation.kind == .restore {
+            for entry in operation.entries where entry.state == .done {
+                places[entry.originalPath] = max(entry.updatedAt, places[entry.originalPath] ?? .distantPast)
+            }
+        }
         var stillGone: [Finding] = []
         for var finding in removed {
-            // The restored worktree is a new folder.
             let back = finding.items.compactMap { item -> Item? in
-                guard let status = try? FileStatus(path: item.path) else { return nil }
+                guard let path = ResolvedPath.resolve(item.path), places[path] ?? .distantPast > cleanedAt,
+                    let status = try? FileStatus(path: path)
+                else { return nil }
                 var item = item
+                // The restored worktree is a new folder.
                 item.identity = status.identity
                 return item
             }
@@ -296,9 +313,9 @@ final class CleaningModel {
             }
             summary?.moved.removeAll { $0.id == finding.id }
             finding.items = back
-            if let index = findings.firstIndex(where: { !Set($0.items.map(\.path)).isDisjoint(with: back.map(\.path)) })
-            {
-                findings[index] = finding
+            if let index = findings.firstIndex(where: { $0.id == finding.id }) {
+                let paths = Set(back.map(\.path))
+                findings[index].items = back + findings[index].items.filter { !paths.contains($0.path) }
             } else {
                 findings.append(finding)
             }

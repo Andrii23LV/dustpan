@@ -91,7 +91,8 @@
                 ],
                 uniquingKeysWith: { $1 }
             )
-            _ = try git.command.run(["-C", folder] + arguments)
+            // Or a commit leaves a git in the background, and the worktree looks like it is in use.
+            _ = try git.command.run(["-c", "maintenance.auto=false", "-C", folder] + arguments)
         }
 
         private static func write(_ path: String, megabytes: Int) throws {

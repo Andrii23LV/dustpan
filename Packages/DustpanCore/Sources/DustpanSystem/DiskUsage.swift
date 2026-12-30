@@ -12,6 +12,8 @@ public struct DiskUsage: Sendable {
     public private(set) var unreadable = 0
     public private(set) var cloudOnly = 0
     public private(set) var otherVolumes = 0
+    /// A `.git` somewhere inside.
+    public private(set) var hasRepository = false
     private var hardLinks: [UInt64: HardLink] = [:]
 
     private struct HardLink {
@@ -59,6 +61,7 @@ public struct DiskUsage: Sendable {
                 let isSameVolume = try FolderEntry.forEach(in: folder, volume: volume) { entry in
                     seen += 1
                     if seen % 256 == 1 { try Task.checkCancellation() }
+                    if entry.name == ".git" { usage.hasRepository = true }
                     if usage.add(entry) { stack.append(folder + "/" + entry.name) }
                 }
                 if !isSameVolume { usage.otherVolumes += 1 }
@@ -104,6 +107,7 @@ public struct DiskUsage: Sendable {
         unreadable += other.unreadable
         cloudOnly += other.cloudOnly
         otherVolumes += other.otherVolumes
+        hasRepository = hasRepository || other.hasRepository
         hardLinks.merge(other.hardLinks) { mine, theirs in
             var link = mine
             link.seen += theirs.seen

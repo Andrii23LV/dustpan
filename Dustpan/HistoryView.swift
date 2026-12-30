@@ -282,7 +282,7 @@ struct ConflictSheet: View {
                 Spacer()
                 Button("Leave It There", role: .cancel) { model.conflict = nil }.pointerStyle(.link)
                 Button {
-                    Task { await model.restore(conflict.entries, keepingBoth: true) }
+                    Task { await model.restore(conflict.entries + conflict.waiting, keepingBoth: true) }
                 } label: {
                     if conflict.entries.count == 1 {
                         let path = FileName.available(conflict.entries[0].sourcePath)

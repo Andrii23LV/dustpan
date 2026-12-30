@@ -55,10 +55,14 @@ package struct Command: Sendable {
         if isCancellable { try Task.checkCancellation() }
         let status = process.terminationStatus
         guard !isTimeout, process.terminationReason == .exit, accepting.contains(status) else {
-            let message = String(decoding: errors.finish(), as: UTF8.self)
+            let message = String(decoding: errors.finish() ?? Data(), as: UTF8.self)
             throw Failure(status: status, message: String(message.prefix(2000)), isTimeout: isTimeout)
         }
-        return (output.finish(), status)
+        // Half an answer must not look like "nothing found".
+        guard let answer = output.finish() else {
+            throw Failure(status: status, message: "The output could not be read", isTimeout: true)
+        }
+        return (answer, status)
     }
 
     /// Reads while the program runs: a full pipe would stop it.
@@ -79,11 +83,11 @@ package struct Command: Sendable {
             }
         }
 
-        /// The limit is for a child that outlived the program and still holds the pipe.
-        func finish() -> Data {
+        /// - Returns: `nil` when a child that outlived the program still holds the pipe.
+        func finish() -> Data? {
             guard isDone.wait(timeout: .now() + 2) == .success else {
                 pipe.fileHandleForReading.readabilityHandler = nil
-                return Data()
+                return nil
             }
             return data
         }

@@ -23,6 +23,8 @@ public enum Problem: Error, Codable, Hashable, Sendable {
     /// The worktree has to be back first.
     case worktreeNotRestored
     case git(String)
+    /// Git removed the worktree but could not delete some files. They are still in its folder.
+    case leftovers
 }
 
 public enum Outcome: Hashable, Sendable {

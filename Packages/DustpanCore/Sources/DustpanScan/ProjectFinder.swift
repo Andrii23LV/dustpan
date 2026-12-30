@@ -33,7 +33,9 @@ struct ProjectFinder {
                     case ".cache":
                         let webpack = path + "/webpack"
                         if (try? FileStatus(path: webpack))?.isFolder == true { buildOutput.append(webpack) }
-                    default: pending.append(path)
+                    default:
+                        // node_modules inside a built app belong to the app (SAFE-008).
+                        if !FolderEntry.isPackage(path) { pending.append(path) }
                     }
                 }
             } catch is POSIXError {

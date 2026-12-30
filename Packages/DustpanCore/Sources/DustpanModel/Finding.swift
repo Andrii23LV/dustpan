@@ -55,7 +55,8 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
         }
     }
 
-    public var id: String { items[0].path }
+    /// The path of the first item at the time of the scan. Stays the same when some of the items are gone.
+    public let id: String
     /// "repository / branch", "project / node_modules"; empty for caches, which the app names itself.
     public var name: String
     /// More than one only for the node_modules folders of a monorepo (FR-110).
@@ -75,6 +76,7 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
         hasLocalDeploy: Bool = false,
         worktree: Worktree? = nil
     ) {
+        id = items[0].path
         self.name = name
         self.items = items
         self.blockers = blockers

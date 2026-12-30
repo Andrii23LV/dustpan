@@ -181,3 +181,55 @@ func `SAFE-010 FR-130 every cache is found and preselected only when it restores
     }
     #expect(time < .milliseconds(200))
 }
+
+@Test func `SAFE-008 node_modules of a built app are not offered`() async throws {
+    let fixture = try Fixture()
+    for file in ["package.json", "package-lock.json", "node_modules/a/i.js"] { try fixture.write("Work/app/" + file) }
+    try fixture.write("Work/app/dist/My.app/Contents/Resources/node_modules/b/i.js")
+    let findings = await fixture.scan()
+    #expect(findings.flatMap(\.items).map(\.path) == [fixture.home + "/Work/app/node_modules"])
+}
+
+@Test func `SAFE-016 node_modules with a repository inside stay`() async throws {
+    let fixture = try Fixture()
+    for file in ["package.json", "package-lock.json", "node_modules/a/.git/HEAD"] {
+        try fixture.write("Work/app/" + file)
+    }
+    let finding = try #require(await fixture.scan().first)
+    #expect(finding.blockers == [.nestedRepository])
+    #expect(!finding.isPreselected)
+}
+
+@Test func `FR-601 what could not be checked is reported`() async throws {
+    let fixture = try Fixture()
+    for file in ["package.json", "package-lock.json", "node_modules/a/i.js"] { try fixture.write("Work/app/" + file) }
+    // Git may track node_modules here, but it cannot be asked.
+    try fixture.write("Work/app/.git", "gitdir: /nowhere")
+    // Nothing is known about the commits of a branch without any.
+    try fixture.write("Work/other/a.txt")
+    try fixture.run("Work/other", "init", "-q")
+    try fixture.run("Work/other", "add", ".")
+    try fixture.run("Work/other", "commit", "-qm", "First")
+    try fixture.run("Work/other", "remote", "add", "origin", "/nowhere")
+    try fixture.run("Work/other", "worktree", "add", "-q", "--orphan", "-b", "empty", fixture.home + "/Work/empty")
+    var unreadable: Set<String> = []
+    var findings: [Finding] = []
+    for await event in fixture.scanner().scan() {
+        if case .unreadable(let path) = event { unreadable.insert(path) }
+        if case .finding(let finding) = event { findings.append(finding) }
+    }
+    #expect(unreadable == [fixture.home + "/Work/app", fixture.home + "/Work/empty"])
+    #expect(findings.isEmpty)
+}
+
+@Test func `FR-130 a cache behind a linked folder can be cleaned`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("dotfiles/cache/uv/a")
+    try FileManager.default.createSymbolicLink(
+        atPath: fixture.home + "/.cache",
+        withDestinationPath: fixture.home + "/dotfiles/cache"
+    )
+    let finding = try #require(await fixture.scan().first)
+    #expect(finding.id == fixture.home + "/dotfiles/cache/uv")
+    #expect(await fixture.scanner().isStillValid(finding.items[0]))
+}

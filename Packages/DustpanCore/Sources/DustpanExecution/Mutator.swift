@@ -18,9 +18,12 @@ protocol Mutator: Sendable {
 
 extension Mutator {
     func removeWorktree(_ path: String, of repository: String, git: Git) throws -> Bool {
+        // Without the setting git deletes new files silently when the user has hidden them from "git status".
+        // The limit is only for a git that hangs: stopping it halfway would leave a broken worktree.
         _ = try git.command.run(
-            Git.arguments(in: repository, ["worktree", "remove", "--", path]),
-            timeout: 600
+            ["-c", "status.showUntrackedFiles=normal"]
+                + Git.arguments(in: repository, ["worktree", "remove", "--", path]),
+            timeout: 3600
         )
         return true
     }

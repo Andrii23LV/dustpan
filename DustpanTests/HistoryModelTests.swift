@@ -138,7 +138,7 @@ nonisolated private final class Broken: @unchecked Sendable { var value = true }
     let problems: [Problem] = [
         .protectedPlace, .secretFile, .cloudOnly, .changed, .reasonExpired, .missing, .noPermission, .placeTaken,
         .notInTrash, .interrupted, .system(code: 5, domain: "x"), .containsRepository, .commitMissing,
-        .repositoryMissing, .worktreeNotRestored, .git("x"),
+        .repositoryMissing, .worktreeNotRestored, .git("x"), .leftovers,
     ]
     let blockers: [Blocker] = [
         .changedFiles(2), .hiddenChanges(2), .unpushedCommits(2), .noRemote, .locked, .nestedRepository,

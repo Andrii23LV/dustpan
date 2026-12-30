@@ -51,13 +51,21 @@ public struct DevelopmentScanner: Sendable {
 
     private func run(_ send: @escaping @Sendable (ScanEvent) -> Void) async {
         let processes = RunningProcesses()
-        var jobs: [@Sendable () async throws -> Void] = Cache.allCases.map { cache in
-            {
+        var jobs = Cache.allCases.map { cache in
+            Job(path: settings.home + "/" + cache.path) {
                 if let finding = try await self.finding(for: cache, processes: processes) { send(.finding(finding)) }
             }
         }
-        await run(jobs)
+        await run(jobs, send)
         jobs = []
+        func add(_ path: String, _ work: @escaping @Sendable () async throws -> Void) {
+            jobs.append(
+                Job(path: path) {
+                    send(.checking(path))
+                    try await work()
+                }
+            )
+        }
 
         var repositories: Set<String> = []
         var seen: Set<String> = []
@@ -78,8 +86,7 @@ public struct DevelopmentScanner: Sendable {
                 projects[Project(owning: path), default: []].append(path)
             }
             for path in found.buildOutput where seen.insert(path).inserted {
-                jobs.append {
-                    send(.checking(path))
+                add(path) {
                     let project = Project(owning: path)
                     if let finding = try await self.finding(for: project, [path], .cache, processes) {
                         send(.finding(finding))
@@ -91,8 +98,7 @@ public struct DevelopmentScanner: Sendable {
             }
         }
         for (project, folders) in projects {
-            jobs.append {
-                send(.checking(project.folder))
+            add(project.folder) {
                 if let finding = try await self.finding(for: project, folders.sorted(), .nodeModules, processes) {
                     send(.finding(finding))
                 }
@@ -108,32 +114,44 @@ public struct DevelopmentScanner: Sendable {
             for repository in repositories {
                 guard let all = try? git.worktrees(of: repository) else { continue }
                 for record in all.dropFirst() where !settings.places.contains(record.path) {
-                    jobs.append {
-                        send(.checking(record.path))
+                    add(record.path) {
                         send(.finding(try await rules.finding(for: record, all: all)))
                     }
                 }
             }
         }
-        await run(jobs)
+        await run(jobs, send)
+    }
+
+    private struct Job: Sendable {
+        var path: String
+        var work: @Sendable () async throws -> Void
     }
 
     /// Four at a time: more only makes the disk busier (decision 0009).
-    private func run(_ jobs: [@Sendable () async throws -> Void]) async {
+    /// What fails is reported, so that a missing row is never taken for "nothing there" (FR-601).
+    private func run(_ jobs: [Job], _ send: @escaping @Sendable (ScanEvent) -> Void) async {
+        @Sendable func perform(_ job: Job) async {
+            do { try await job.work() } catch { if !Task.isCancelled { send(.unreadable(job.path)) } }
+        }
         await withTaskGroup(of: Void.self) { group in
             var rest = jobs[...]
-            for _ in 0..<4 { if let job = rest.popFirst() { group.addTask { try? await job() } } }
+            for _ in 0..<4 { if let job = rest.popFirst() { group.addTask { await perform(job) } } }
             while await group.next() != nil {
-                if !Task.isCancelled, let job = rest.popFirst() { group.addTask { try? await job() } }
+                if !Task.isCancelled, let job = rest.popFirst() { group.addTask { await perform(job) } }
             }
         }
     }
 
     // MARK: One item
 
+    /// Without symlinks in the parent folders: the executor compares real paths.
+    private func path(of cache: Cache) -> String? { ResolvedPath.resolve(settings.home + "/" + cache.path) }
+
     private func finding(for cache: Cache, processes: RunningProcesses) async throws -> Finding? {
-        let path = settings.home + "/" + cache.path
-        guard !settings.places.contains(path), let status = try? FileStatus(path: path), status.isFolder else {
+        guard let path = path(of: cache), !settings.places.contains(path), let status = try? FileStatus(path: path),
+            status.isFolder
+        else {
             return nil
         }
         let usage = try await DiskUsage.measure(path)
@@ -160,6 +178,7 @@ public struct DevelopmentScanner: Sendable {
         _ processes: RunningProcesses,
         measuring: Bool = true
     ) async throws -> Finding? {
+        guard git != nil || !Git.isInRepository(project.folder) else { throw POSIXError(.ENOENT) }
         var blockers: [Blocker] = []
         if kind == .nodeModules {
             if let git, try git.topFolder(of: project.folder) != nil,
@@ -184,6 +203,9 @@ public struct DevelopmentScanner: Sendable {
         for folder in folders {
             let usage = measuring ? try await DiskUsage.measure(folder) : nil
             if let usage, usage.cloudOnly > 0, !blockers.contains(.cloudOnly) { blockers.append(.cloudOnly) }
+            if let usage, usage.hasRepository, kind == .nodeModules, !blockers.contains(.nestedRepository) {
+                blockers.append(.nestedRepository)
+            }
             if let usage, usage.unreadable > 0, !blockers.contains(.unreadable) { blockers.append(.unreadable) }
             items.append(
                 Item(
@@ -226,7 +248,7 @@ public struct DevelopmentScanner: Sendable {
                 )
                 return try await rules.finding(for: record, all: all, measuring: false).canBeRemoved
             case (.cache, .cache(let cache)):
-                return item.path == settings.home + "/" + cache.path && processes.user(of: item.path) == nil
+                return item.path == path(of: cache) && processes.user(of: item.path) == nil
             case (.nodeModules, _), (.cache, _):
                 let project = Project(owning: item.path)
                 let finding = try await finding(for: project, [item.path], item.kind, processes, measuring: false)

@@ -30,7 +30,11 @@ package struct Git: Sendable {
     package init(executable: String, environment: [String: String] = [:]) {
         command = Command(
             executable,
-            environment: ["GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"].merging(environment) { $1 }
+            environment: [
+                "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0",
+                // Filters such as git-lfs live there. Without them a checkout fails.
+                "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin",
+            ].merging(environment) { $1 }
         )
     }
 
@@ -116,10 +120,25 @@ package struct Git: Sendable {
         line(try ask(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").text)
     }
 
-    /// The top folder of the repository or worktree that contains `folder`.
+    /// Whether any folder from here up has `.git`, readable for git or not.
+    package static func isInRepository(_ folder: String) -> Bool {
+        var folder = folder
+        while folder.count > 1 {
+            if (try? FileStatus(path: folder + "/.git")) != nil { return true }
+            folder = (folder as NSString).deletingLastPathComponent
+        }
+        return false
+    }
+
+    /// The top folder of the repository or worktree that contains `folder`, `nil` outside of git.
+    /// Throws when there is a repository that git cannot open: then nothing is known about its files.
     package func topFolder(of folder: String) throws -> String? {
         let answer = try ask(folder, "rev-parse", "--show-toplevel", accepting: [0, 128])
-        return answer.status == 0 ? line(answer.text) : nil
+        if answer.status == 0 { return line(answer.text) }
+        guard !Self.isInRepository(folder) else {
+            throw Command.Failure(status: answer.status, message: "git can't open the repository of \(folder)")
+        }
+        return nil
     }
 
     /// - Parameter path: relative to `folder`; `nil` for the whole history.

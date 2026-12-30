@@ -27,6 +27,8 @@ public struct OperationResult<Subject: Sendable>: Sendable {
         public var recreatedFolder = false
         /// The branch has moved or is open elsewhere, so the worktree is back without it (FR-109).
         public var isDetached = false
+        /// Git could not delete every file of the worktree.
+        public var hasLeftovers = false
     }
 
     public internal(set) var lines: [Line] = []
@@ -170,6 +172,7 @@ public actor Executor {
                 // Caches of package managers hold clones of their own.
                 let mayHoldRepositories = item.kind == .cache
                 var hasRepository = false
+                guard !isInsidePackage(path) else { return Move(.skipped(.protectedPlace)) }
                 let hasLibrary = try FolderEntry.contains(in: path) {
                     if $0.name == ".git" { hasRepository = true }
                     return ProtectedPlaces.isMediaLibrary($0.name)
@@ -204,6 +207,16 @@ public actor Executor {
             }
         }
         return Move(.done, path: moved)
+    }
+
+    /// An app or a library is one item: nothing is taken out of it (SAFE-008).
+    private func isInsidePackage(_ path: String) -> Bool {
+        var folder = (path as NSString).deletingLastPathComponent
+        while folder.count > configuration.home.count {
+            if FolderEntry.isPackage(folder) { return true }
+            folder = (folder as NSString).deletingLastPathComponent
+        }
+        return false
     }
 
     /// In a task of its own: "Stop" must not turn the current item into a skipped one.
@@ -246,7 +259,8 @@ public actor Executor {
         do {
             let status = try FileStatus(path: path)
             guard status.identity.volumeID == volumeID else { return result(.skipped(.protectedPlace)) }
-            guard status.identity == item.identity else { return result(.skipped(.changed)) }
+            // Not the date: it changes when node_modules inside are cleaned. Git and the rules look at the content.
+            guard status.identity.fileID == item.identity.fileID else { return result(.skipped(.changed)) }
             ignored = WorktreeRules.filesToKeep(try git.status(of: path).ignored)
         } catch {
             return result(.skipped(Problem(error)))
@@ -254,10 +268,10 @@ public actor Executor {
 
         var moved: [(entry: Int64, from: String, to: String)] = []
         /// Everything stays as it was, or stays restorable when even that fails.
+        /// All files first, records after them: the history may be what is broken.
         func putFilesBack(_ problem: Problem) throws {
-            for file in moved.reversed() where (try? mutator.move(file.to, to: file.from)) != nil {
-                try journal.update(file.entry, state: .skipped, problem: problem, at: .now)
-            }
+            let back = moved.reversed().filter { (try? mutator.move($0.to, to: $0.from)) != nil }
+            for file in back { try journal.update(file.entry, state: .skipped, problem: problem, at: .now) }
         }
         do {
             for name in ignored {
@@ -270,14 +284,33 @@ public actor Executor {
             try? putFilesBack(.interrupted)
             throw error
         }
+        // Moving took time, and git deletes new ignored files without a word.
+        if !configuration.isDryRun {
+            let status = try? git.status(of: path)
+            guard let status, status.changed == 0, WorktreeRules.filesToKeep(status.ignored).isEmpty else {
+                try putFilesBack(.changed)
+                return result(.skipped(.changed))
+            }
+        }
         do {
             return result(try mutator.removeWorktree(path, of: all[0].path, git: git) ? .done : .shown)
         } catch {
-            // Git refuses before it deletes anything. If the folder is gone, nobody can tell what happened.
-            guard (try? FileStatus(path: path)) != nil else { return result(.unknown) }
             let problem = Problem(error)
+            let isListed = (try? git.worktrees(of: all[0].path))?.contains { $0.path == path }
+            // Git has let the worktree go but could not delete every file. It can be made again.
+            if isListed == false {
+                let hasLeftovers = (try? FileStatus(path: path)) != nil
+                return (
+                    OperationResult.Line(subject: item, outcome: .done, hasLeftovers: hasLeftovers),
+                    { [journal] in
+                        try journal.update(intent, state: .done, problem: hasLeftovers ? .leftovers : nil, at: .now)
+                    }
+                )
+            }
             try putFilesBack(problem)
-            return result(.failed(problem))
+            // Git refused, or it was stopped halfway.
+            let isWhole = isListed == true && (try? git.status(of: path).changed) == 0
+            return result(isWhole ? .failed(problem) : .unknown)
         }
     }
 
@@ -340,11 +373,16 @@ public actor Executor {
         return (try? git.hasCommit(record.commit, in: record.repository)) == true ? nil : .commitMissing
     }
 
+    /// Not when it can never come back, and not when the user has made it again.
+    private func mustComeFirst(_ worktree: HistoryEntry) -> Bool {
+        guard let record = worktree.worktree, canBeMadeAgain(record) == nil else { return false }
+        return (try? git?.worktrees(of: record.repository))?.contains { $0.path == worktree.sourcePath } != true
+    }
+
     /// The branch when it still points at the same commit and is free, otherwise the commit itself (FR-109).
-    private func restoreWorktree(_ entry: HistoryEntry, operation: Int64) throws -> (
+    private func restoreWorktree(_ entry: HistoryEntry, to path: String, operation: Int64) throws -> (
         OperationResult<HistoryEntry>.Line, Record
     ) {
-        let path = entry.sourcePath
         let intent = try journal.addRestoreIntent(
             entry,
             from: entry.worktree?.repository ?? "",
@@ -362,14 +400,18 @@ public actor Executor {
             if let branch = record.branch, try git.commit(ofBranch: branch, in: record.repository) == record.commit {
                 isFree = try !git.worktrees(of: record.repository).contains { $0.branch == branch }
             }
-            line.isDetached = record.branch != nil && !isFree
-            try mutator.addWorktree(
-                path,
-                of: record.repository,
-                target: isFree ? record.branch ?? record.commit : record.commit,
-                isDetached: !isFree,
-                git: git
-            )
+            func add(_ target: String, isDetached: Bool) throws {
+                try mutator.addWorktree(path, of: record.repository, target: target, isDetached: isDetached, git: git)
+            }
+            do {
+                guard isFree, let branch = record.branch else { throw Problem.placeTaken }
+                try add(branch, isDetached: false)
+            } catch {
+                // Git may know better: a branch that is being rebased elsewhere is not in the list.
+                guard (try? FileStatus(path: path)) == nil else { throw error }
+                try add(record.commit, isDetached: true)
+                line.isDetached = record.branch != nil
+            }
             if configuration.isDryRun { line.outcome = .shown }
         } catch {
             let problem = Problem(error)
@@ -407,22 +449,31 @@ public actor Executor {
         let ordered =
             entries.reversed().filter { $0.kind == .worktree }
             + entries.reversed().filter { $0.kind != .worktree }
-        var restoredWorktrees: Set<Int64> = []
+        /// Where they are now.
+        var restoredWorktrees: [Int64: String] = [:]
 
         return try await perform(ordered, kind: .restore, undoOf: undoOf, name: \.name, progress: progress) {
             entry,
             operation in
             if entry.kind == .worktree {
-                let result = try restoreWorktree(entry, operation: operation)
-                if result.0.outcome == .done { restoredWorktrees.insert(entry.id) }
+                let path = keepingBoth ? FileName.available(entry.sourcePath) : entry.sourcePath
+                let result = try restoreWorktree(entry, to: path, operation: operation)
+                if result.0.outcome == .done { restoredWorktrees[entry.id] = path }
                 return result
             }
             // Alone, the file would take the place of its worktree.
             let worktree = current.values.first {
                 $0.kind == .worktree && $0.state == .done && $0.operationID == entry.operationID
-                    && entry.sourcePath.hasPrefix($0.sourcePath + "/") && !restoredWorktrees.contains($0.id)
+                    && entry.sourcePath.hasPrefix($0.sourcePath + "/")
             }
-            let mustWait = worktree?.worktree.map { canBeMadeAgain($0) == nil } ?? false
+            let newPlace = worktree.flatMap { restoredWorktrees[$0.id] }
+            let mustWait = newPlace == nil && worktree.map(mustComeFirst) == true
+            /// Next to its worktree, wherever that is now.
+            let place =
+                if let worktree, let newPlace { newPlace + entry.sourcePath.dropFirst(worktree.sourcePath.count) } else
+                {
+                    entry.sourcePath
+                }
             let source = mustWait ? nil : trashPath(of: entry)
             guard let source else {
                 let problem = mustWait ? Problem.worktreeNotRestored : .notInTrash
@@ -441,7 +492,7 @@ public actor Executor {
                 )
             }
             var line = OperationResult.Line(subject: entry, outcome: .failed(.placeTaken))
-            var destination = keepingBoth ? FileName.available(entry.sourcePath) : entry.sourcePath
+            var destination = keepingBoth ? FileName.available(place) : place
             let intent = try journal.addRestoreIntent(
                 entry,
                 from: source,
@@ -452,7 +503,7 @@ public actor Executor {
             while true {
                 (line.outcome, line.recreatedFolder) = putBack(source, to: destination)
                 guard keepingBoth, line.outcome == .skipped(.placeTaken) else { break }
-                destination = FileName.available(entry.sourcePath)
+                destination = FileName.available(place)
                 // The new destination is recorded first: recovery relies on it.
                 try journal.update(intent, state: .intended, resultPath: destination, at: .now)
             }

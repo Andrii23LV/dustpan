@@ -34,6 +34,7 @@ extension Problem {
         case .repositoryMissing: "The repository is no longer there"
         case .worktreeNotRestored: "Its worktree has to be put back first"
         case .git(let message): "Git refused: \(message)"
+        case .leftovers: "Some files could not be deleted and are still in its folder"
         }
     }
 }

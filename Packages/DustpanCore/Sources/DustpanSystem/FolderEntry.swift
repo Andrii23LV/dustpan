@@ -130,12 +130,14 @@ public struct FolderEntry: Sendable {
         let volume = try FileStatus(path: folder).identity.volumeID
         var result: [(FolderEntry, Bool)] = []
         _ = try forEach(in: folder, volume: volume) { entry in
-            let url = URL(filePath: folder).appending(path: entry.name, directoryHint: .notDirectory)
-            let isPackage =
-                entry.kind == .folder && !url.pathExtension.isEmpty
-                && (try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) == true
-            result.append((entry, isPackage))
+            result.append((entry, entry.kind == .folder && isPackage(folder + "/" + entry.name)))
         }
         return result
+    }
+
+    /// Whether Finder shows this folder as one item: an app, a bundle, a library.
+    public static func isPackage(_ folder: String) -> Bool {
+        let url = URL(filePath: folder, directoryHint: .notDirectory)
+        return !url.pathExtension.isEmpty && (try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) == true
     }
 }

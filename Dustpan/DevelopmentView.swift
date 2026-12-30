@@ -338,6 +338,7 @@ private struct SummaryText: View {
 
     private var note: LocalizedStringResource {
         if failures > 0 { return "\(failures) stayed in place." }
+        if summary.leftovers > 0 { return "Some files of a worktree could not be deleted and are still in its folder." }
         if summary.moved.count < summary.total { return "You stopped the rest." }
         return "Space is freed when you empty the Trash."
     }

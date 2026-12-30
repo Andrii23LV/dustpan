@@ -37,3 +37,15 @@ import Testing
     }
     #expect(try Command("/usr/bin/false").run([], accepting: [1]).status == 1)
 }
+
+@Test func `SAFE-012 an answer that could not be read to the end is a failure`() {
+    // The child keeps the pipe open after the program has ended.
+    #expect { try Command("/bin/sh").run(["-c", "echo half; sleep 4 & exit 0"]) } throws: { error in
+        (error as? Command.Failure)?.isTimeout == true
+    }
+}
+
+@Test func `FR-109 git finds filters installed with Homebrew`() {
+    let path = Git(executable: "/x").command.environment["PATH"] ?? ""
+    #expect(path.contains("/opt/homebrew/bin") && path.contains("/usr/local/bin"))
+}

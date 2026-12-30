@@ -62,7 +62,7 @@ private struct Demo {
         #expect(demo.cleaning.progress == nil)
 
         await demo.history.restore(try #require(demo.history.lastUndoable).entries)
-        demo.cleaning.refresh()
+        demo.cleaning.refresh(from: demo.history.operations)
         #expect(demo.exists("Work/worktrees/api-gateway-feat-billing/.env.local"))
         #expect(demo.cleaning.findings.count == 9)
         #expect(demo.cleaning.summary == nil)
@@ -131,6 +131,70 @@ private struct Demo {
         #expect(result?.lines.map(\.outcome) == [.skipped(.protectedPlace)])
         try await demo.scan()
         #expect(!demo.cleaning.findings.contains { $0.id == finding.id })
+    }
+
+    @Test func `FR-008 an exclusion added in the settings survives a restart`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let path = demo.workspace.home + "/Work/admin-panel"
+        demo.cleaning.preferences.exclusions.append(path)
+        #expect(!CleaningModel(demo.workspace).findings.contains { $0.id.hasPrefix(path) })
+    }
+
+    @Test func `FR-006 a cache that a tool made again is not taken for one put back`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        try await demo.clean()
+        let path = demo.workspace.home + "/.npm/_cacache"
+        try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: false)
+        demo.cleaning.refresh(from: demo.history.operations)
+        #expect(!demo.cleaning.findings.contains { $0.id == path })
+        #expect(demo.cleaning.summary?.moved.count == 6)
+    }
+
+    @Test func `SAFE-011 a monorepo with one folder left says why`() async throws {
+        // Slow enough for the first folder to leave the screen before the second one fails.
+        let demo = try Demo(pause: .milliseconds(400))
+        defer { demo.remove() }
+        let project = demo.workspace.home + "/Work/design-tokens"
+        try FileManager.default.createDirectory(
+            atPath: project + "/packages/a/node_modules",
+            withIntermediateDirectories: true
+        )
+        for folder in ["/packages/a", "/packages", ""] {
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date.now - 64 * 86_400],
+                ofItemAtPath: project + folder
+            )
+        }
+        try await demo.scan()
+        let finding = try demo.finding("design-tokens / node_modules")
+        #expect(finding.items.count == 2)
+        try Data().write(to: URL(filePath: finding.items[1].path + "/new.txt"))
+        demo.cleaning.selected = [finding.id]
+        try await demo.clean()
+        let left = try #require(demo.cleaning.findings.first { $0.name == finding.name })
+        #expect(left.items == [finding.items[1]])
+        #expect(demo.cleaning.failures[left.id]?.problem == .changed)
+        #expect(demo.cleaning.focusedFinding?.id == left.id)
+    }
+
+    @Test func `FR-506 a worktree whose place is taken comes back next to it`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let worktree = try demo.finding("api-gateway / feat-billing")
+        demo.cleaning.selected = [worktree.id]
+        try await demo.clean()
+        try FileManager.default.createDirectory(atPath: worktree.id, withIntermediateDirectories: false)
+        await demo.history.restore(try #require(demo.history.lastUndoable).entries)
+        let conflict = try #require(demo.history.conflict)
+        #expect(conflict.entries.count == 1 && conflict.waiting.count == 1)
+        await demo.history.restore(conflict.entries + conflict.waiting, keepingBoth: true)
+        #expect(demo.history.conflict == nil)
+        #expect(demo.exists("Work/worktrees/api-gateway-feat-billing 2/.env.local"))
     }
 
     @Test func `FR-601 a missing project folder is reported`() async throws {

@@ -14,6 +14,8 @@ final class HistoryModel {
     struct Conflict: Identifiable {
         let id = UUID()
         var entries: [HistoryEntry]
+        /// Files of a worktree that wait for it.
+        var waiting: [HistoryEntry]
         var restored: Int
         var total: Int
     }
@@ -86,12 +88,21 @@ final class HistoryModel {
         defer { isWorking = false }
         await attempt { executor in
             let result = try await executor.restore(entries, keepingBoth: keepingBoth)
-            let taken = result.lines.filter { $0.outcome == .skipped(.placeTaken) }.map(\.subject)
+            func skipped(_ problem: Problem) -> [HistoryEntry] {
+                result.lines.filter { $0.outcome == .skipped(problem) }.map(\.subject)
+            }
+            let taken = skipped(.placeTaken)
             self.recreatedFolders = result.lines.contains(where: \.recreatedFolder)
             self.detachedWorktrees = result.lines.contains(where: \.isDetached)
             self.conflict =
                 taken.isEmpty
-                ? nil : Conflict(entries: taken, restored: result.doneCount, total: result.lines.count)
+                ? nil
+                : Conflict(
+                    entries: taken,
+                    waiting: skipped(.worktreeNotRestored),
+                    restored: result.doneCount,
+                    total: result.lines.count
+                )
             if let error = result.journalError { throw error }
         }
     }

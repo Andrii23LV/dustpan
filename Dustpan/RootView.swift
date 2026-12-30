@@ -67,7 +67,7 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await history.load() }
         }
-        .onChange(of: history.operations) { cleaning.refresh() }
+        .onChange(of: history.operations) { cleaning.refresh(from: history.operations) }
         .onChange(of: cleaning.isCleaning) { announce() }
         .onChange(of: undoManager, initial: true) { history.undoManager = undoManager }
     }

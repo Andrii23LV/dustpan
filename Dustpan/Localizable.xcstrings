@@ -3923,6 +3923,40 @@
         }
       }
     },
+    "Some files could not be deleted and are still in its folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some files could not be deleted and are still in its folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Частину файлів не вдалося видалити, вони лишилися в його папці"
+          }
+        }
+      }
+    },
+    "Some files of a worktree could not be deleted and are still in its folder." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some files of a worktree could not be deleted and are still in its folder."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Частину файлів worktree не вдалося видалити, вони лишилися в його папці."
+          }
+        }
+      }
+    },
     "Space is freed when you empty the Trash." : {
       "extractionState" : "manual",
       "localizations" : {

@@ -303,6 +303,15 @@ import Testing
 extension Executor {
     /// SQLite reports a full disk as soon as the file has to grow.
     func stopJournalGrowth() throws { try journal.execute("PRAGMA max_page_count=1") }
+    /// No result can be written for paths that end like this.
+    func failUpdates(of suffix: String) throws {
+        try journal.execute(
+            """
+            CREATE TRIGGER broken BEFORE UPDATE ON entry WHEN NEW.source_path LIKE '%\(suffix)'
+            BEGIN SELECT RAISE(ABORT, 'broken'); END
+            """
+        )
+    }
     func breakJournal() throws { try journal.execute("PRAGMA query_only=1") }
 }
 
@@ -322,4 +331,14 @@ final class Log: @unchecked Sendable {
     private var items: [OperationProgress] = []
     func add(_ item: OperationProgress) { lock.withLock { items.append(item) } }
     var all: [OperationProgress] { lock.withLock { items } }
+}
+
+@Test func `SAFE-008 nothing is taken out of a built app`() async throws {
+    let fixture = try Fixture()
+    _ = try fixture.item("Work/app/dist/My.app/Contents/Resources/node_modules/a/index.js")
+    let item = try Fixture.describe(
+        fixture.home + "/Work/app/dist/My.app/Contents/Resources/node_modules",
+        kind: .nodeModules
+    )
+    #expect(try await fixture.executor().trash([item]).lines.map(\.outcome) == [.skipped(.protectedPlace)])
 }
