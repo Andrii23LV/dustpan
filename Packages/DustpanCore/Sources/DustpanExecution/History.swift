@@ -1,0 +1,148 @@
+import DustpanModel
+import Foundation
+
+public enum EntryState: String, Codable, CaseIterable, Sendable {
+    /// Written before the action. Still there after a restart means the app stopped halfway.
+    case intended
+    case done
+    /// Dry run: nothing was changed.
+    case shown
+    case skipped
+    case failed
+    case unknown
+    case restored
+    /// No longer in the Trash.
+    case gone
+}
+
+public struct HistoryEntry: Identifiable, Hashable, Sendable {
+    public let id: Int64
+    public let operationID: Int64
+    /// The entry this one puts back.
+    let undoOf: Int64?
+    public let kind: ItemKind
+    public let sourcePath: String
+    /// Where the object went: into the Trash, or back to its place.
+    public let resultPath: String?
+    let volumeUUID: String
+    let fileID: UInt64
+    public let size: Int64
+    public let guaranteedSize: Int64
+    public let reason: Reason
+    public let state: EntryState
+    public let problem: Problem?
+    public let updatedAt: Date
+
+    public var name: String { (sourcePath as NSString).lastPathComponent }
+}
+
+public struct HistoryOperation: Identifiable, Hashable, Sendable {
+    public enum Kind: String, Codable, Sendable { case trash, restore }
+
+    /// Exactly one per operation (FR-511).
+    public enum Status: Hashable, Sendable {
+        case canRestore(Int)
+        case restored(Int, of: Int)
+        case gone
+        /// Nothing was changed: a dry run, or every item was skipped or failed.
+        case nothingDone
+        /// The app stopped halfway and cannot tell what happened.
+        case unknown
+        case irreversible
+    }
+
+    public let id: Int64
+    public let kind: Kind
+    public let undoOf: Int64?
+    public let startedAt: Date
+    public let entries: [HistoryEntry]
+
+    public var status: Status {
+        func count(_ state: EntryState) -> Int { entries.count { $0.state == state } }
+        if kind == .restore { return .irreversible }
+        if count(.done) > 0 { return .canRestore(count(.done)) }
+        if count(.restored) > 0 { return .restored(count(.restored), of: count(.restored) + count(.gone)) }
+        if count(.gone) > 0 { return .gone }
+        return count(.unknown) > 0 ? .unknown : .nothingDone
+    }
+
+    /// What the operation really did, without skipped and failed items.
+    public var changed: [HistoryEntry] {
+        entries.filter { [.done, .restored, .gone].contains($0.state) }
+    }
+}
+
+public struct HistoryTotals: Hashable, Sendable {
+    /// Left the Trash for good.
+    public var freed: Int64 = 0
+    public var inTrash: Int64 = 0
+
+    public init(_ operations: [HistoryOperation]) {
+        for entry in operations.filter({ $0.kind == .trash }).flatMap(\.entries) {
+            if entry.state == .gone { freed += entry.guaranteedSize }
+            if entry.state == .done { inTrash += entry.size }
+        }
+    }
+}
+
+extension [HistoryOperation] {
+    private struct Row: Encodable {
+        var operation: Int64
+        var date: Date
+        var action: HistoryOperation.Kind
+        var kind: ItemKind
+        var path: String
+        var resultPath: String?
+        var size: Int64
+        var state: EntryState
+        var reason: Reason
+        var problem: Problem?
+    }
+
+    private var rows: [Row] {
+        flatMap { operation in
+            operation.entries.map {
+                Row(
+                    operation: operation.id,
+                    date: operation.startedAt,
+                    action: operation.kind,
+                    kind: $0.kind,
+                    path: $0.sourcePath,
+                    resultPath: $0.resultPath,
+                    size: $0.size,
+                    state: $0.state,
+                    reason: $0.reason,
+                    problem: $0.problem
+                )
+            }
+        }
+    }
+
+    public func json() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return try encoder.encode(rows)
+    }
+
+    public func csv() throws -> Data {
+        func quoted(_ text: String) -> String { "\"" + text.replacing("\"", with: "\"\"") + "\"" }
+        let lines = try rows.map { row in
+            [
+                String(row.operation), row.date.formatted(.iso8601), row.action.rawValue, row.kind.rawValue,
+                quoted(row.path), quoted(row.resultPath ?? ""), String(row.size), row.state.rawValue,
+                quoted(try JSONText.encode(row.reason)), quoted(try row.problem.map(JSONText.encode) ?? ""),
+            ].joined(separator: ",")
+        }
+        let header = "operation,date,action,kind,path,resultPath,size,state,reason,problem"
+        return Data(([header] + lines).joined(separator: "\r\n").utf8)
+    }
+}
+
+enum JSONText {
+    static func encode(_ value: some Encodable) throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return String(decoding: try encoder.encode(value), as: UTF8.self)
+    }
+}

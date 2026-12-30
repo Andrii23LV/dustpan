@@ -1,0 +1,49 @@
+import Foundation
+
+public enum ItemKind: String, Codable, CaseIterable, Sendable {
+    case file, folder, app, nodeModules, cache
+}
+
+/// Why the app suggested the item. Data only: the app turns it into text.
+public enum Reason: Codable, Hashable, Sendable {
+    case projectInactive(days: Int)
+    case notOpened(days: Int)
+}
+
+/// Something the user can remove, exactly as it was when the scanner saw it.
+public struct Item: Identifiable, Hashable, Sendable {
+    public var id: String { path }
+    public var kind: ItemKind
+    public var path: String
+    public var size: Int64
+    /// Space that comes back for certain: blocks that no other file shares.
+    public var guaranteedSize: Int64
+    public var identity: FileIdentity
+    public var reason: Reason
+
+    public var name: String { (path as NSString).lastPathComponent }
+
+    public init(
+        kind: ItemKind,
+        path: String,
+        size: Int64,
+        guaranteedSize: Int64,
+        identity: FileIdentity,
+        reason: Reason
+    ) {
+        self.kind = kind
+        self.path = path
+        self.size = size
+        self.guaranteedSize = guaranteedSize
+        self.identity = identity
+        self.reason = reason
+    }
+}
+
+public enum Age {
+    /// `nil` when the date is unknown or in the future: neither proves that something is old (SAFE-015).
+    public static func days(since date: Date?, now: Date) -> Int? {
+        guard let date, date <= now else { return nil }
+        return Int(now.timeIntervalSince(date) / 86_400)
+    }
+}
