@@ -100,9 +100,12 @@ public actor Executor {
             // Resolved again: a parent folder may have become a symlink since the scan. The journal gets the real path.
             let path = ResolvedPath.resolve(item.path)
             item.path = path ?? item.path
+            let status = try? FileStatus(path: item.path)
+            // Every folder has several links of its own; only files can have other names.
+            let linkCount = status.map { $0.isFolder ? 1 : $0.linkCount } ?? 1
             let entry = try journal.addIntent(
                 item,
-                linkCount: (try? FileStatus(path: item.path))?.linkCount ?? 1,
+                linkCount: linkCount,
                 operation: operation,
                 volumeUUID: locator.volumeUUID,
                 at: .now
@@ -113,8 +116,7 @@ public actor Executor {
                 { [journal] in
                     try journal.update(
                         entry,
-                        // Whatever is in the Trash can be put back, even when it is not what was intended.
-                        state: move.path == nil ? move.outcome.state : .done,
+                        state: move.state,
                         resultPath: move.path,
                         fileID: move.fileID,
                         problem: move.outcome.problem,
@@ -131,6 +133,13 @@ public actor Executor {
         var path: String?
         var fileID: UInt64?
 
+        /// Whatever is in the Trash can be put back, even when it is not what was intended.
+        /// Without its ID it cannot be recognized later, so the result is honestly unknown.
+        var state: EntryState {
+            guard path != nil, outcome != .done else { return outcome.state }
+            return fileID == nil ? .unknown : .done
+        }
+
         init(_ outcome: Outcome, path: String? = nil, fileID: UInt64? = nil) {
             self.outcome = outcome
             self.path = path
@@ -143,13 +152,16 @@ public actor Executor {
         let path = item.path
         guard !configuration.places.contains(path) else { return Move(.skipped(.protectedPlace)) }
         guard !SecretFile.matches((path as NSString).lastPathComponent) else { return Move(.skipped(.secretFile)) }
-        if item.kind == .folder {
-            do {
+        do {
+            // What the disk says, not the scanner. Cloud-only folders are left alone: listing would download them.
+            let status = try FileStatus(path: path)
+            guard !status.isCloudOnly else { return Move(.skipped(.cloudOnly)) }
+            if status.isFolder {
                 let hasLibrary = try FolderEntry.contains(in: path) { ProtectedPlaces.isMediaLibrary($0.name) }
                 guard !hasLibrary else { return Move(.skipped(.protectedPlace)) }
-            } catch {
-                return Move(.skipped(Problem(error)))
             }
+        } catch {
+            return Move(.skipped(Problem(error)))
         }
         guard await configuration.isStillValid(item) else { return Move(.skipped(.reasonExpired)) }
 

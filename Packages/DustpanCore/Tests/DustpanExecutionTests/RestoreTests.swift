@@ -82,6 +82,15 @@ import Testing
     #expect(try await executor.history()[0].status == .gone)
 }
 
+@Test func `FR-505 a folder the user took out of the Trash is not gone`() async throws {
+    let fixture = try Fixture()
+    for name in ["a", "b", "c"] { _ = try fixture.item("Work/app/node_modules/\(name)/index.js") }
+    let executor = try fixture.executor()
+    _ = try await executor.trash([Fixture.describe(fixture.home + "/Work/app/node_modules", kind: .nodeModules)])
+    #expect(rename(fixture.trash + "/" + fixture.trashed[0], fixture.home + "/moved") == 0)
+    #expect(try await executor.history()[0].status == .restored(1, of: 1))
+}
+
 @Test func `FR-505 the folder macOS used counts as the Trash`() async throws {
     let fixture = try Fixture()
     let other = fixture.home + "/Library/Mobile Documents/.Trash"

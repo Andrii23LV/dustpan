@@ -136,6 +136,7 @@ final class Journal {
     /// - Parameters:
     ///   - resultPath: `nil` keeps the path that is already recorded.
     ///   - fileID: set when another object than intended was moved.
+    ///   - problem: `nil` keeps the one that is already recorded, so that a failure is never forgotten.
     func update(
         _ entry: Int64,
         state: EntryState,
@@ -146,8 +147,8 @@ final class Journal {
     ) throws {
         try run(
             """
-            UPDATE entry SET state=?, result_path=coalesce(?, result_path), file_id=coalesce(?, file_id), problem=?,
-                updated_at=? WHERE id=?
+            UPDATE entry SET state=?, result_path=coalesce(?, result_path), file_id=coalesce(?, file_id),
+                problem=coalesce(?, problem), updated_at=? WHERE id=?
             """,
             state.rawValue,
             resultPath,

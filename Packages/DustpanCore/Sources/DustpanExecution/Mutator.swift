@@ -40,6 +40,10 @@ struct DryRunMutator: Mutator {
 
 extension Problem {
     init(_ error: any Error) {
+        if let problem = error as? Problem {
+            self = problem
+            return
+        }
         let error = error as NSError
         switch (error.domain, error.code) {
         case (NSPOSIXErrorDomain, Int(EACCES)), (NSPOSIXErrorDomain, Int(EPERM)),

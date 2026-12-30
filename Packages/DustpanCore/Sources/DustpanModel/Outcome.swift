@@ -1,5 +1,5 @@
 /// Why an item stayed where it was. Data only: the app turns it into text.
-public enum Problem: Codable, Hashable, Sendable {
+public enum Problem: Error, Codable, Hashable, Sendable {
     case protectedPlace
     case secretFile
     case cloudOnly

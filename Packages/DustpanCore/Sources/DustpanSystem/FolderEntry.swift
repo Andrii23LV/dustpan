@@ -1,3 +1,4 @@
+import DustpanModel
 import Foundation
 
 /// One object as `getattrlistbulk` and `getattrlist` report it.
@@ -103,17 +104,23 @@ public struct FolderEntry: Sendable {
         }
     }
 
-    /// Whether something anywhere inside the folder matches. Symlinks and other volumes are not entered.
+    /// Whether something anywhere inside the folder matches. Symlinks are not entered.
+    /// Throws when a part of the folder cannot be read: then the answer is not known.
     public static func contains(in folder: String, where matches: (FolderEntry) -> Bool) throws -> Bool {
         let volume = try FileStatus(path: folder).identity.volumeID
         var pending = [folder]
         while let folder = pending.popLast() {
             var isFound = false
-            _ = try forEach(in: folder, volume: volume) { entry in
+            let isSameVolume = try forEach(in: folder, volume: volume) { entry in
                 if matches(entry) { isFound = true }
-                if entry.kind == .folder, !entry.isCloudOnly { pending.append(folder + "/" + entry.name) }
+                if entry.isUnreadable { throw Problem.noPermission }
+                guard entry.kind == .folder else { return }
+                // Listing it would download it.
+                if entry.isCloudOnly { throw Problem.cloudOnly }
+                pending.append(folder + "/" + entry.name)
             }
             if isFound { return true }
+            if !isSameVolume { throw Problem.protectedPlace }
         }
         return false
     }

@@ -120,6 +120,8 @@ import Testing
     #expect(operation.problemCount == 1)
     #expect(try await executor.restore(operation.entries, keepingBoth: true).doneCount == 1)
     #expect(fixture.text("Downloads/a 2.txt") == "other version")
+    // The failure stays visible after the object is back (SAFE-011).
+    #expect(try await executor.history().last?.problemCount == 1)
 }
 
 @Test func `SAFE-005 an exclusion added through a symlink protects the real folder`() async throws {
@@ -142,11 +144,26 @@ import Testing
     let fixture = try Fixture()
     _ = try fixture.item("Pictures/Old Mac/deep/Photos Library.photoslibrary/a.heic")
     _ = try fixture.item("Pictures/Plain/a.jpg")
+    let executor = try fixture.executor()
+    // Whatever the scanner calls it.
+    for kind in ItemKind.allCases {
+        let result = try await executor.trash([Fixture.describe(fixture.home + "/Pictures/Old Mac", kind: kind)])
+        #expect(result.lines.map(\.outcome) == [.skipped(.protectedPlace)])
+    }
+    let plain = try await executor.trash([Fixture.describe(fixture.home + "/Pictures/Plain", kind: .folder)])
+    #expect(plain.doneCount == 1)
+}
+
+@Test func `SAFE-005 a folder that cannot be checked inside is refused`() async throws {
+    let fixture = try Fixture()
+    _ = try fixture.item("Pictures/Old/closed/a.jpg")
+    let closed = fixture.home + "/Pictures/Old/closed"
+    #expect(chmod(closed, 0) == 0)
+    defer { chmod(closed, 0o700) }
     let result = try await fixture.executor().trash([
-        Fixture.describe(fixture.home + "/Pictures/Old Mac", kind: .folder),
-        Fixture.describe(fixture.home + "/Pictures/Plain", kind: .folder),
+        Fixture.describe(fixture.home + "/Pictures/Old", kind: .folder)
     ])
-    #expect(result.lines.map(\.outcome) == [.skipped(.protectedPlace), .done])
+    #expect(result.lines.map(\.outcome) == [.skipped(.noPermission)])
 }
 
 @Test func `SAFE-005 the executor refuses protected places whatever the scanner says`() async throws {
