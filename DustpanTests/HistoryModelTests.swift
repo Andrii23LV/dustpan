@@ -78,9 +78,26 @@ private func cleanUp(_ model: HistoryModel) async {
         let model = try await demoModel()
         let undo = UndoManager()
         model.undoManager = undo
-        undo.removeAllActions()
+        // Used while another action runs, so nothing is put back.
+        model.isWorking = true
+        undo.undo()
+        try await Task.sleep(for: .milliseconds(50))
+        model.isWorking = false
+        #expect(!undo.canUndo)
         await model.load()
         #expect(undo.canUndo)
+        await cleanUp(model)
+    }
+
+    @Test func `FR-503 a reload keeps undo of typing`() async throws {
+        let model = try await demoModel()
+        let undo = UndoManager()
+        model.undoManager = undo
+        let field = NSObject()
+        undo.registerUndo(withTarget: field) { _ in }
+        undo.setActionName("Typing")
+        await model.load()
+        #expect(undo.undoActionName == "Typing")
         await cleanUp(model)
     }
 

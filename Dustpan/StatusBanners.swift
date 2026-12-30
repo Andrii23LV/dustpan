@@ -14,25 +14,31 @@ struct StatusBanners: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Try Again") { Task { await history.load() } }.pointerStyle(.link)
-                Button("Show File") { NSWorkspace.shared.activateFileViewerSelecting([history.database]) }
-                    .pointerStyle(.link)
+                Button("Try Again", systemImage: "arrow.clockwise") { Task { await history.load() } }.pointerStyle(
+                    .link
+                )
+                Button("Show File", systemImage: "magnifyingglass") {
+                    NSWorkspace.shared.activateFileViewerSelecting([history.database])
+                }
+                .pointerStyle(.link)
             }
             .buttonBorderShape(.roundedRectangle(radius: 7))
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
-            .background(.bar)
             .overlay(alignment: .bottom) { Divider() }
             .accessibilityElement(children: .contain)
         }
         if AppMode.isDryRun {
-            Text(AppMode.isDemo ? "Demo: only sample files are used" : "Test mode: nothing on the disk changes")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 5)
-                .background(.bar)
-                .overlay(alignment: .bottom) { Divider() }
+            Label {
+                Text(AppMode.isDemo ? "Demo: only sample files are used" : "Test mode: nothing on the disk changes")
+            } icon: {
+                Image(systemName: "testtube.2")
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 5)
+            .overlay(alignment: .bottom) { Divider() }
         }
     }
 }

@@ -9,7 +9,7 @@ struct HistoryView: View {
     @State private var export: HistoryFile?
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
             if model.operations.isEmpty {
                 ContentUnavailableView("Your actions will appear here", systemImage: AppSection.history.symbol)
             } else if model.days.isEmpty {
@@ -17,21 +17,34 @@ struct HistoryView: View {
             } else {
                 list
             }
+            footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
         .searchable(text: $model.search, prompt: "Name or path")
         .toolbar {
             Picker("Type", selection: $model.kind) {
-                Text("All Types").tag(ItemKind?.none)
+                Label("All Types", systemImage: "line.3.horizontal.decrease").tag(ItemKind?.none)
                 Divider()
-                ForEach(ItemKind.allCases, id: \.self) { Text($0.title).tag(ItemKind?.some($0)) }
+                ForEach(ItemKind.allCases, id: \.self) { kind in
+                    Label {
+                        Text(kind.title)
+                    } icon: {
+                        Image(systemName: kind.symbol)
+                    }.tag(ItemKind?.some(kind))
+                }
             }
             .pickerStyle(.menu)
+            .labelStyle(.titleAndIcon)
             .padding(.horizontal, 8)
-            Menu("Export…") {
-                Button("JSON") { export = HistoryFile(type: .json, data: try? model.operations.json()) }
-                Button("CSV") { export = HistoryFile(type: .commaSeparatedText, data: try? model.operations.csv()) }
+            Menu {
+                Button("JSON", systemImage: "curlybraces") {
+                    export = HistoryFile(type: .json, data: try? model.operations.json())
+                }
+                Button("CSV", systemImage: "tablecells") {
+                    export = HistoryFile(type: .commaSeparatedText, data: try? model.operations.csv())
+                }
+            } label: {
+                Label("Export…", systemImage: "square.and.arrow.up").labelStyle(.titleAndIcon)
             }
             .padding(.horizontal, 8)
             .disabled(model.operations.isEmpty)
@@ -48,16 +61,22 @@ struct HistoryView: View {
         List {
             Section {
                 let totals = model.totals
-                Group {
+                Label {
                     if totals.freed > 0 {
                         Text("\(size(totals.freed)) freed. Another \(size(totals.inTrash)) is in the Trash.")
                     } else {
                         Text("\(size(totals.inTrash)) in the Trash. Space is freed when you empty it.")
                     }
+                } icon: {
+                    Image(systemName: "trash").foregroundStyle(Color(.symbolTint))
                 }
                 .foregroundStyle(.secondary)
                 if model.recreatedFolders {
-                    Text("The original folder was missing, so Dustpan created it again.").foregroundStyle(.secondary)
+                    Label(
+                        "The original folder was missing, so Dustpan created it again.",
+                        systemImage: "folder.badge.plus"
+                    )
+                    .foregroundStyle(.secondary)
                 }
             }
             .listRowSeparator(.hidden)
@@ -70,20 +89,24 @@ struct HistoryView: View {
             }
         }
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
     }
 
     private var footer: some View {
-        Text(
-            keepingDays == 0
-                ? "History is kept forever. You can put files back until you empty the Trash."
-                : "History is kept for \(keepingDays) days. You can put files back until you empty the Trash."
-        )
+        Label {
+            Text(
+                keepingDays == 0
+                    ? "History is kept forever. You can put files back until you empty the Trash."
+                    : "History is kept for \(keepingDays) days. You can put files back until you empty the Trash."
+            )
+        } icon: {
+            Image(systemName: "clock.arrow.circlepath")
+        }
         .font(.callout)
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
-        .background(.bar)
         .overlay(alignment: .top) { Divider() }
     }
 
@@ -114,13 +137,19 @@ private struct OperationRow: View {
                         .frame(width: Self.arrowWidth)
                     Text(operation.startedAt.formatted(date: .omitted, time: .shortened))
                         .monospacedDigit().foregroundStyle(.secondary).frame(width: Self.timeWidth, alignment: .leading)
+                    OperationIcon(operation: operation)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(operation.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                         if let subtitle = operation.subtitle {
                             Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                         }
                         if let problem = operation.problemText {
-                            Text(problem).font(.callout).foregroundStyle(Color(.blockedReason))
+                            Label {
+                                Text(problem)
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle")
+                            }
+                            .font(.callout).foregroundStyle(Color(.blockedReason))
                         }
                     }
                     Spacer(minLength: 0)
@@ -135,7 +164,12 @@ private struct OperationRow: View {
                 if case .canRestore = operation.status {
                     restoreButton(operation.entries, name: String(localized: operation.title))
                 } else if let text = operation.statusText {
-                    Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    Label {
+                        Text(text)
+                    } icon: {
+                        Image(systemName: operation.statusSymbol)
+                    }
+                    .foregroundStyle(.secondary).multilineTextAlignment(.trailing)
                 }
             }
             .frame(width: 190, alignment: .trailing)
@@ -145,6 +179,7 @@ private struct OperationRow: View {
         if isExpanded {
             ForEach(operation.entries) { entry in
                 HStack(spacing: 12) {
+                    ItemIcon(kind: entry.kind, name: entry.name)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(entry.displayName).lineLimit(1).truncationMode(.middle)
                         Text(entry.originalPath)
@@ -166,15 +201,16 @@ private struct OperationRow: View {
                 }
                 .padding(.vertical, 4)
                 .padding(.leading, Self.arrowWidth + Self.timeWidth + 24)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in Self.arrowWidth + Self.timeWidth + 60 }
             }
         }
     }
 
-    private static let arrowWidth: CGFloat = 10
-    private static let timeWidth: CGFloat = 48
+    nonisolated private static let arrowWidth: CGFloat = 10
+    nonisolated private static let timeWidth: CGFloat = 48
 
     private func restoreButton(_ entries: [HistoryEntry], name: String) -> some View {
-        Button("Put Back") { Task { await model.restore(entries) } }
+        Button("Put Back", systemImage: "arrow.uturn.backward") { Task { await model.restore(entries) } }
             .buttonBorderShape(.roundedRectangle(radius: 7))
             .pointerStyle(.link)
             .disabled(model.isWorking)
@@ -204,10 +240,13 @@ struct ConflictSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(conflict.entries) { entry in
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(entry.name).fontWeight(.medium)
-                                Text(entry.originalPath)
-                                    .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                            HStack(spacing: 10) {
+                                ItemIcon(kind: entry.kind, name: entry.name)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(entry.name).fontWeight(.medium)
+                                    Text(entry.originalPath)
+                                        .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                }
                             }
                         }
                     }

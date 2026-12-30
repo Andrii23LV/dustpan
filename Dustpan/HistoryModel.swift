@@ -21,7 +21,7 @@ final class HistoryModel {
     private(set) var operations: [HistoryOperation] = []
     /// Cleaning is off while the history does not work (ERR-007).
     private(set) var isUnavailable = false
-    private(set) var isWorking = false
+    var isWorking = false
     private(set) var recreatedFolders = false
     var conflict: Conflict?
     var search = ""
@@ -32,8 +32,14 @@ final class HistoryModel {
     /// One opening shared by all callers: the history can be open only once.
     private var opening: Task<Executor, any Error>?
 
+    /// The operation that Undo puts back now.
+    @ObservationIgnored private var registeredUndo: HistoryOperation.ID?
+
     @ObservationIgnored weak var undoManager: UndoManager? {
-        didSet { registerUndo() }
+        didSet {
+            registeredUndo = nil
+            registerUndo()
+        }
     }
 
     init(database: URL, makeExecutor: @escaping @Sendable () throws -> Executor) {
@@ -91,10 +97,14 @@ final class HistoryModel {
 
     /// Edit › Undo puts the last operation back, also after a restart. There is no redo (FR-504).
     private func registerUndo() {
+        // The window shares it with text fields: after a plain reload, Undo must still undo typing.
+        guard lastUndoable?.id != registeredUndo else { return }
+        registeredUndo = lastUndoable?.id
         // Removing only this target can leave an empty group, and then Undo stays enabled for nothing.
         undoManager?.removeAllActions()
         guard let lastUndoable else { return }
         undoManager?.registerUndo(withTarget: self) { model in
+            model.registeredUndo = nil
             Task { await model.restore(lastUndoable.entries) }
         }
         undoManager?.setActionName(String(localized: "Move to Trash"))

@@ -122,5 +122,14 @@ extension HistoryOperation {
         }
     }
 
+    var statusSymbol: String {
+        switch status {
+        case .restored: "checkmark.circle"
+        case .gone: "trash.slash"
+        case .unknown: "questionmark.circle"
+        case .canRestore, .irreversible, .nothingDone: "minus.circle"
+        }
+    }
+
     var size: Int64 { (changed.isEmpty ? entries : changed).reduce(0) { $0 + $1.size } }
 }

@@ -57,7 +57,7 @@ Each one is a `SAFE-*` requirement with a test. Write the test before the code.
 
 - Code, comments, commits and README are in English. The rest of `docs/` is in Ukrainian.
 - The core returns data (`Reason`, `Blocker`), not text. All UI text lives in the String Catalog, in both languages.
-- System components and semantic colors only. No hex values in code; the two custom colors (`AccentColor`, `BlockedReason`) live in the Asset Catalog.
+- System components and semantic colors only. No hex values in code; the custom colors live in the Asset Catalog.
 - Small commits, one task each. Put the requirement ID in the test function name, for example ``@Test func `SAFE-016 nested worktree blocks removal`()``. `--filter` matches function names only, not `@Test("…")` titles.
 - If a decision changes, update the spec first and tell the owner.
 - A milestone is done when the build has no warnings, tests pass, acceptance criteria are checked and `docs/` match the code. Then report and stop.

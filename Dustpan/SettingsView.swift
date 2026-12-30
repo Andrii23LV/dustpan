@@ -21,12 +21,14 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Keep history", selection: $keepingDays) {
+                Picker(selection: $keepingDays) {
                     ForEach(HistoryRetention.choices, id: \.self) { days in
                         if days == 0 { Text("Forever").tag(days) } else { Text("\(days) days").tag(days) }
                     }
+                } label: {
+                    Label("Keep history", systemImage: "clock.arrow.circlepath")
                 }
-                Button("Clear History…", role: .destructive) { isConfirming = true }
+                Button("Clear History…", systemImage: "trash", role: .destructive) { isConfirming = true }
                     .pointerStyle(.link)
                     .disabled(history.operations.isEmpty)
             } footer: {
@@ -53,10 +55,15 @@ private struct AccessSettings: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Full Disk Access") {
-                    Text(isGranted ? "Granted" : "Not granted")
+                LabeledContent {
+                    Label(
+                        isGranted ? "Granted" : "Not granted",
+                        systemImage: isGranted ? "checkmark.circle" : "xmark.circle"
+                    )
+                } label: {
+                    Label("Full Disk Access", systemImage: "externaldrive")
                 }
-                Button("Open System Settings") { openURL(Self.privacyPane) }
+                Button("Open System Settings", systemImage: "gear") { openURL(Self.privacyPane) }
                     .pointerStyle(.link)
             } footer: {
                 Text("Optional. Needed to see all caches and app leftovers.")

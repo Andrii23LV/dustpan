@@ -17,7 +17,8 @@ struct RootView: View {
             .background { SidebarGlass() }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
-            Group {
+            VStack(spacing: 0) {
+                StatusBanners(history: history)
                 if selection == .history {
                     HistoryView(model: history)
                 } else {
@@ -25,7 +26,8 @@ struct RootView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .safeAreaInset(edge: .top, spacing: 0) { VStack(spacing: 0) { StatusBanners(history: history) } }
+            .background { Backdrop() }
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .navigationTitle(Text(selection.title))
         }
         .frame(minWidth: 900, minHeight: 560)
