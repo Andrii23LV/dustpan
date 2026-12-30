@@ -82,7 +82,7 @@ AsyncStream<Progress> ──► Екран
 
 ```sql
 operation(id, kind, undo_of, started_at)
-entry(id, operation_id, undo_of, item_kind, source_path, result_path, volume_uuid,
+entry(id, operation_id, undo_of, link_count, item_kind, source_path, result_path, volume_uuid,
       file_id, size, guaranteed_size, reason, state, problem, updated_at)
 ```
 
@@ -102,6 +102,8 @@ entry(id, operation_id, undo_of, item_kind, source_path, result_path, volume_uui
 | Docker: об'єкта з цим ID немає | виконано |
 
 Поточний шлях об'єкта за file ID дає `fsgetpath`, без відкриття самого файла. Перевірено також для файла, перейменованого в Кошику.
+
+Кошиків може бути кілька: файли з iCloud, імовірно, мають власний. Тому Кошиком вважаються відомі папки й та, яку macOS назвала під час переміщення. Якщо файл мав кілька жорстких посилань (`link_count`), інше його ім'я не вважається поверненням.
 
 ## 6. Дії
 

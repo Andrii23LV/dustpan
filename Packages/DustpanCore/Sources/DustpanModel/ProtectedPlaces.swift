@@ -10,7 +10,7 @@ public struct ProtectedPlaces: Sendable {
     /// - Parameters:
     ///   - home: resolved path of the home folder.
     ///   - allowed: caches inside hidden folders and `Library` that may be cleaned, relative to `home`.
-    ///   - exclusions: absolute paths added by the user.
+    ///   - exclusions: absolute paths with symlinks resolved. `current` does that for paths from the user.
     public init(home: String, allowed: [String] = [], exclusions: [String] = [], includesCloudDrive: Bool = false) {
         self.home = Self.parts(home)
         self.allowed = allowed.map(Self.parts)
@@ -23,7 +23,7 @@ public struct ProtectedPlaces: Sendable {
         let path = Self.isPlain(path) ? Self.parts(path) : []
         guard !path.isEmpty else { return true }
         if exclusions.contains(where: { path.starts(with: $0) || $0.starts(with: path) }) { return true }
-        if path.contains(where: { Self.mediaLibraries.contains(($0 as NSString).pathExtension) }) { return true }
+        if path.contains(where: Self.isMediaLibrary) { return true }
 
         guard path.starts(with: home), path.count > home.count else {
             return !(path.count == 2 && path[0] == "applications" && path[1].hasSuffix(".app"))
@@ -36,6 +36,11 @@ public struct ProtectedPlaces: Sendable {
             return !(includesCloudDrive && inside.count > 3 && inside[1] == "mobile documents")
         }
         return inside[0].hasPrefix(".")
+    }
+
+    /// Photos, Music and TV libraries are protected wherever they are.
+    public static func isMediaLibrary(_ name: String) -> Bool {
+        mediaLibraries.contains((name as NSString).pathExtension.lowercased())
     }
 
     private static let never: [[String]] = [

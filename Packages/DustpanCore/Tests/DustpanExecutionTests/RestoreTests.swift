@@ -72,6 +72,46 @@ import Testing
     #expect(HistoryTotals(history).freed == 0)
 }
 
+@Test func `FR-505 a hard-linked file deleted from the Trash is gone, not put back`() async throws {
+    let fixture = try Fixture()
+    let item = try fixture.item("Downloads/a.txt")
+    #expect(link(item.path, fixture.home + "/Downloads/b.txt") == 0)
+    let executor = try fixture.executor()
+    _ = try await executor.trash([Fixture.describe(item.path)])
+    #expect(unlink(fixture.trash + "/" + fixture.trashed[0]) == 0)
+    #expect(try await executor.history()[0].status == .gone)
+}
+
+@Test func `FR-505 the folder macOS used counts as the Trash`() async throws {
+    let fixture = try Fixture()
+    let other = fixture.home + "/Library/Mobile Documents/.Trash"
+    try FileManager.default.createDirectory(atPath: other, withIntermediateDirectories: true)
+    let executor = try fixture.executor(FolderTrash(other))
+    _ = try await executor.trash([try fixture.item("Downloads/a.txt")])
+    #expect(try await executor.history()[0].status == .canRestore(1))
+    #expect(try await executor.restore(executor.history()[0].entries).doneCount == 1)
+}
+
+@Test func `FR-502 a parent folder renamed only in letter case does not stop the way back`() async throws {
+    let fixture = try Fixture()
+    let executor = try fixture.executor()
+    _ = try await executor.trash([try fixture.item("Work/app/a.txt")])
+    #expect(rename(fixture.home + "/Work", fixture.home + "/work") == 0)
+    #expect(try await executor.restore(executor.history()[0].entries).doneCount == 1)
+    #expect(fixture.text("work/app/a.txt") == "text")
+}
+
+@Test func `SAFE-011 a failure is counted next to a success`() async throws {
+    let fixture = try Fixture()
+    let executor = try fixture.executor()
+    let items = try ["a", "b"].map { try fixture.item("Downloads/\($0).txt") }
+    #expect(unlink(items[1].path) == 0)
+    _ = try await executor.trash(items)
+    let operation = try await executor.history()[0]
+    #expect(operation.status == .canRestore(1))
+    #expect(operation.problemCount == 1)
+}
+
 @Test func `SAFE-017 FR-506 ERR-005 a taken place is never overwritten`() async throws {
     let fixture = try Fixture()
     let executor = try fixture.executor()

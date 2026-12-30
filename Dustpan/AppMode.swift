@@ -27,6 +27,11 @@ enum AppMode {
         URL.applicationSupportDirectory.appending(path: "Dustpan/\(isDryRun ? "history-dry-run" : "history").sqlite")
     }
 
+    nonisolated static func trashFolders(home: String) -> [String] {
+        let cloud = home + "/Library/Mobile Documents"
+        return [home + "/.Trash", cloud + "/.Trash", cloud + "/com~apple~CloudDocs/.Trash"]
+    }
+
     nonisolated static func makeExecutor(database: URL, isDryRun: Bool) throws -> Executor {
         try FileManager.default.createDirectory(
             at: database.deletingLastPathComponent(),
@@ -37,10 +42,10 @@ enum AppMode {
         return try Executor(
             .init(
                 home: home,
-                trash: home + "/.Trash",
+                trashFolders: trashFolders(home: home),
                 database: database.path,
                 isDryRun: isDryRun,
-                places: ProtectedPlaces(home: home),
+                places: .current(home: home),
                 // No scanner yet, so there is nothing to confirm a reason with.
                 isStillValid: { _ in false }
             )

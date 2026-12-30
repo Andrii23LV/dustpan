@@ -41,7 +41,8 @@ public struct OperationResult<Subject: Sendable>: Sendable {
 public actor Executor {
     public struct Configuration: Sendable {
         public var home: String
-        public var trash: String
+        /// Every Trash of this home folder: items from iCloud have their own.
+        public var trashFolders: [String]
         public var database: String
         public var isDryRun: Bool
         public var places: ProtectedPlaces
@@ -50,14 +51,14 @@ public actor Executor {
 
         public init(
             home: String,
-            trash: String,
+            trashFolders: [String],
             database: String,
             isDryRun: Bool,
             places: ProtectedPlaces,
             isStillValid: @escaping @Sendable (Item) async -> Bool
         ) {
             self.home = home
-            self.trash = trash
+            self.trashFolders = trashFolders
             self.database = database
             self.isDryRun = isDryRun
             self.places = places
@@ -85,7 +86,7 @@ public actor Executor {
         locator = try FileLocator(volumeOf: configuration.home)
         volumeID = try FileStatus(path: configuration.home).identity.volumeID
         journal = try Journal(path: configuration.database)
-        try Self.recover(journal, locator: locator, trash: configuration.trash)
+        try Self.recover(journal, locator: locator, trashFolders: configuration.trashFolders)
     }
 
     // MARK: Trash
@@ -99,16 +100,24 @@ public actor Executor {
             // Resolved again: a parent folder may have become a symlink since the scan. The journal gets the real path.
             let path = ResolvedPath.resolve(item.path)
             item.path = path ?? item.path
-            let entry = try journal.addIntent(item, operation: operation, volumeUUID: locator.volumeUUID, at: .now)
-            let (outcome, result) = path == nil ? (.skipped(.missing), nil) : await moveToTrash(item)
+            let entry = try journal.addIntent(
+                item,
+                linkCount: (try? FileStatus(path: item.path))?.linkCount ?? 1,
+                operation: operation,
+                volumeUUID: locator.volumeUUID,
+                at: .now
+            )
+            let move = path == nil ? Move(.skipped(.missing)) : await moveToTrash(item)
             return (
-                OperationResult.Line(subject: item, outcome: outcome),
+                OperationResult.Line(subject: item, outcome: move.outcome),
                 { [journal] in
                     try journal.update(
                         entry,
-                        state: outcome.state,
-                        resultPath: result,
-                        problem: outcome.problem,
+                        // Whatever is in the Trash can be put back, even when it is not what was intended.
+                        state: move.path == nil ? move.outcome.state : .done,
+                        resultPath: move.path,
+                        fileID: move.fileID,
+                        problem: move.outcome.problem,
                         at: .now
                     )
                 }
@@ -116,34 +125,56 @@ public actor Executor {
         }
     }
 
+    private struct Move {
+        var outcome: Outcome
+        /// Set when something is in the Trash now.
+        var path: String?
+        var fileID: UInt64?
+
+        init(_ outcome: Outcome, path: String? = nil, fileID: UInt64? = nil) {
+            self.outcome = outcome
+            self.path = path
+            self.fileID = fileID
+        }
+    }
+
     /// `item.path` is already resolved.
-    private func moveToTrash(_ item: Item) async -> (Outcome, String?) {
+    private func moveToTrash(_ item: Item) async -> Move {
         let path = item.path
-        guard !configuration.places.contains(path) else { return (.skipped(.protectedPlace), nil) }
-        guard !SecretFile.matches((path as NSString).lastPathComponent) else { return (.skipped(.secretFile), nil) }
-        guard await configuration.isStillValid(item) else { return (.skipped(.reasonExpired), nil) }
+        guard !configuration.places.contains(path) else { return Move(.skipped(.protectedPlace)) }
+        guard !SecretFile.matches((path as NSString).lastPathComponent) else { return Move(.skipped(.secretFile)) }
+        if item.kind == .folder {
+            do {
+                let hasLibrary = try FolderEntry.contains(in: path) { ProtectedPlaces.isMediaLibrary($0.name) }
+                guard !hasLibrary else { return Move(.skipped(.protectedPlace)) }
+            } catch {
+                return Move(.skipped(Problem(error)))
+            }
+        }
+        guard await configuration.isStillValid(item) else { return Move(.skipped(.reasonExpired)) }
 
         // Last, so that as little time as possible passes between this check and the move.
         let status: FileStatus
-        do { status = try FileStatus(path: path) } catch { return (.skipped(Problem(error)), nil) }
-        guard status.identity.volumeID == volumeID else { return (.skipped(.protectedPlace), nil) }
-        guard !status.isCloudOnly else { return (.skipped(.cloudOnly), nil) }
-        guard status.identity == item.identity else { return (.skipped(.changed), nil) }
+        do { status = try FileStatus(path: path) } catch { return Move(.skipped(Problem(error))) }
+        guard status.identity.volumeID == volumeID else { return Move(.skipped(.protectedPlace)) }
+        guard !status.isCloudOnly else { return Move(.skipped(.cloudOnly)) }
+        guard status.identity == item.identity else { return Move(.skipped(.changed)) }
 
         let moved: String?
-        do { moved = try mutator.trash(path) } catch { return (.failed(Problem(error)), nil) }
-        guard let moved else { return (.shown, nil) }
+        do { moved = try mutator.trash(path) } catch { return Move(.failed(Problem(error))) }
+        guard let moved else { return Move(.shown) }
 
         // Something may have replaced the object between the check and the move. Then it goes straight back.
-        guard (try? FileStatus(path: moved))?.identity.fileID == item.identity.fileID else {
+        let movedID = (try? FileStatus(path: moved))?.identity.fileID
+        guard movedID == item.identity.fileID else {
             do {
                 try mutator.move(moved, to: path)
-                return (.skipped(.changed), nil)
+                return Move(.skipped(.changed))
             } catch {
-                return (.failed(.changed), moved)
+                return Move(.failed(.changed), path: moved, fileID: movedID)
             }
         }
-        return (.done, moved)
+        return Move(.done, path: moved)
     }
 
     // MARK: Restore
@@ -214,13 +245,13 @@ public actor Executor {
     private func putBack(_ source: String, to destination: String) -> (Outcome, recreatedFolder: Bool) {
         guard !configuration.isDryRun else { return (.shown, false) }
         let parent = (destination as NSString).deletingLastPathComponent
-        var existing = parent
-        while existing != "/", (try? FileStatus(path: existing)) == nil {
-            existing = (existing as NSString).deletingLastPathComponent
+        // A symlink in the way would send the object somewhere else. The recorded path had none.
+        var ancestor = parent
+        while ancestor != "/" {
+            if (try? FileStatus(path: ancestor))?.isSymlink == true { return (.failed(.changed), false) }
+            ancestor = (ancestor as NSString).deletingLastPathComponent
         }
-        // A symlink in the way would send the object somewhere else.
-        guard ResolvedPath.resolve(existing + "/x") == existing + "/x" else { return (.failed(.changed), false) }
-        let recreated = existing != parent
+        let recreated = (try? FileStatus(path: parent)) == nil
         do {
             if recreated { try mutator.createFolder(parent) }
             try mutator.move(source, to: destination)
@@ -233,7 +264,7 @@ public actor Executor {
 
     /// Where the object is in the Trash now, even if it was renamed there.
     private func trashPath(of entry: HistoryEntry) -> String? {
-        Self.find(entry, locator: locator, trash: configuration.trash).trashPath
+        Self.find(entry, locator: locator, trashFolders: configuration.trashFolders).trashPath
     }
 
     // MARK: History
@@ -244,7 +275,7 @@ public actor Executor {
         var isChanged = false
         // During an operation the newest entry may be between two states.
         for entry in operations.filter({ $0.kind == .trash }).flatMap(\.entries) where entry.state == .done && !isBusy {
-            switch Self.find(entry, locator: locator, trash: configuration.trash) {
+            switch Self.find(entry, locator: locator, trashFolders: configuration.trashFolders) {
             case .inTrash(let path):
                 guard path != entry.resultPath else { continue }
                 try journal.update(entry.id, state: .done, resultPath: path, at: .now)
@@ -312,27 +343,31 @@ public actor Executor {
         var trashPath: String? { if case .inTrash(let path) = self { path } else { nil } }
     }
 
-    private static func find(_ entry: HistoryEntry, locator: FileLocator, trash: String) -> Location {
+    private static func find(_ entry: HistoryEntry, locator: FileLocator, trashFolders: [String]) -> Location {
         guard entry.volumeUUID == locator.volumeUUID else { return .nowhere }
+        // The folder macOS really used counts as the Trash too.
+        let used = (entry.undoOf == nil ? entry.resultPath : entry.sourcePath).map {
+            ($0 as NSString).deletingLastPathComponent
+        }
+        let trash = trashFolders + [used].compactMap(\.self)
         func isEntry(_ path: String) -> Bool { (try? FileStatus(path: path))?.identity.fileID == entry.fileID }
         func location(_ path: String) -> Location {
-            path.hasPrefix(trash + "/") ? .inTrash(path) : .elsewhere(path)
+            trash.contains { path.hasPrefix($0 + "/") } ? .inTrash(path) : .elsewhere(path)
         }
         for path in [entry.resultPath, entry.sourcePath].compactMap(\.self) where isEntry(path) {
             return location(path)
         }
-        guard let path = locator.path(of: entry.fileID), let status = try? FileStatus(path: path) else {
-            return .nowhere
-        }
+        guard let path = locator.path(of: entry.fileID) else { return .nowhere }
+        let found = location(path)
         // The ID of a hard-linked file may lead to another of its names, which was never in the Trash.
-        if !path.hasPrefix(trash + "/"), !status.isFolder, status.linkCount > 1 { return .nowhere }
-        return location(path)
+        if case .elsewhere = found, entry.linkCount > 1 { return .nowhere }
+        return found
     }
 
-    private static func recover(_ journal: Journal, locator: FileLocator, trash: String) throws {
+    private static func recover(_ journal: Journal, locator: FileLocator, trashFolders: [String]) throws {
         for operation in try journal.operations() {
             for entry in operation.entries where entry.state == .intended {
-                switch (operation.kind, find(entry, locator: locator, trash: trash)) {
+                switch (operation.kind, find(entry, locator: locator, trashFolders: trashFolders)) {
                 case (.trash, .inTrash(let path)):
                     try journal.update(entry.id, state: .done, resultPath: path, at: .now)
                 case (.trash, .elsewhere(entry.sourcePath)), (.restore, .inTrash):

@@ -103,6 +103,21 @@ public struct FolderEntry: Sendable {
         }
     }
 
+    /// Whether something anywhere inside the folder matches. Symlinks and other volumes are not entered.
+    public static func contains(in folder: String, where matches: (FolderEntry) -> Bool) throws -> Bool {
+        let volume = try FileStatus(path: folder).identity.volumeID
+        var pending = [folder]
+        while let folder = pending.popLast() {
+            var isFound = false
+            _ = try forEach(in: folder, volume: volume) { entry in
+                if matches(entry) { isFound = true }
+                if entry.kind == .folder, !entry.isCloudOnly { pending.append(folder + "/" + entry.name) }
+            }
+            if isFound { return true }
+        }
+        return false
+    }
+
     /// Direct content of a folder. A package is one item: the caller does not look inside (SAFE-008).
     public static func list(_ folder: String) throws -> [(entry: FolderEntry, isPackage: Bool)] {
         let volume = try FileStatus(path: folder).identity.volumeID

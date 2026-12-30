@@ -96,6 +96,59 @@ import Testing
     #expect(fixture.trashed.isEmpty)
 }
 
+@Test func `SAFE-004 a swapped object that cannot go back stays restorable`() async throws {
+    let fixture = try Fixture()
+    let item = try fixture.item("Downloads/a.txt")
+    let path = item.path
+    let isFirst = Flag()
+    let mutator = FolderTrash(
+        fixture.trash,
+        before: { source in
+            // Another program replaces the file before the move and writes the path again after it.
+            if isFirst.take() {
+                try "other version".write(toFile: path, atomically: true, encoding: .utf8)
+            } else if source != path {
+                try "third version".write(toFile: path, atomically: true, encoding: .utf8)
+            }
+        }
+    )
+    let executor = try fixture.executor(mutator)
+    let result = try await executor.trash([item])
+    #expect(result.lines.map(\.outcome) == [.failed(.changed)])
+    let operation = try await executor.history()[0]
+    #expect(operation.status == .canRestore(1))
+    #expect(operation.problemCount == 1)
+    #expect(try await executor.restore(operation.entries, keepingBoth: true).doneCount == 1)
+    #expect(fixture.text("Downloads/a 2.txt") == "other version")
+}
+
+@Test func `SAFE-005 an exclusion added through a symlink protects the real folder`() async throws {
+    let fixture = try Fixture()
+    let item = try fixture.item("Code/keep/a.txt")
+    #expect(symlink(fixture.home + "/Code", fixture.home + "/Work") == 0)
+    let executor = try fixture.executor(FolderTrash(fixture.trash), exclusions: [fixture.home + "/Work/keep"])
+    #expect(try await executor.trash([item]).lines.map(\.outcome) == [.skipped(.protectedPlace)])
+}
+
+@Test func `SAFE-005 the app never removes itself`() {
+    let places = ProtectedPlaces.current(home: "/Users/me")
+    #expect(places.contains(Bundle.main.bundlePath))
+    let home = (Bundle.main.bundlePath as NSString).deletingLastPathComponent
+    #expect(ProtectedPlaces.current(home: home).contains(Bundle.main.bundlePath))
+    #expect(!ProtectedPlaces(home: home).contains(home + "/some.app"))
+}
+
+@Test func `SAFE-005 a folder with a media library inside is refused`() async throws {
+    let fixture = try Fixture()
+    _ = try fixture.item("Pictures/Old Mac/deep/Photos Library.photoslibrary/a.heic")
+    _ = try fixture.item("Pictures/Plain/a.jpg")
+    let result = try await fixture.executor().trash([
+        Fixture.describe(fixture.home + "/Pictures/Old Mac", kind: .folder),
+        Fixture.describe(fixture.home + "/Pictures/Plain", kind: .folder),
+    ])
+    #expect(result.lines.map(\.outcome) == [.skipped(.protectedPlace), .done])
+}
+
 @Test func `SAFE-005 the executor refuses protected places whatever the scanner says`() async throws {
     let fixture = try Fixture()
     let ssh = try fixture.item(".ssh/id_ed25519")
@@ -215,7 +268,7 @@ import Testing
     let item = try fixture.item("Downloads/dustpan-test-\(UUID().uuidString).txt")
     let configuration = Executor.Configuration(
         home: fixture.home,
-        trash: NSHomeDirectory() + "/.Trash",
+        trashFolders: [NSHomeDirectory() + "/.Trash"],
         database: fixture.database,
         isDryRun: false,
         places: ProtectedPlaces(home: fixture.home),

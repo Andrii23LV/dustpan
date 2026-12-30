@@ -35,6 +35,35 @@ public enum ResolvedPath {
         defer { free(parent) }
         return (String(cString: parent) as NSString).appendingPathComponent(name)
     }
+
+    /// Resolves every symlink, the last component included.
+    public static func follow(_ path: String) -> String? {
+        guard let target = realpath(path, nil) else { return nil }
+        defer { free(target) }
+        return String(cString: target)
+    }
+}
+
+extension ProtectedPlaces {
+    /// The rules for this Mac. Also protects the app itself.
+    /// - Parameter exclusions: as the user added them. A symlink and what it leads to are both protected.
+    public static func current(
+        home: String,
+        allowed: [String] = [],
+        exclusions: [String] = [],
+        includesCloudDrive: Bool = false
+    ) -> ProtectedPlaces {
+        let paths = exclusions + [Bundle.main.bundlePath]
+        let resolved = paths.flatMap { path in
+            [path, ResolvedPath.resolve(path), ResolvedPath.follow(path)].compactMap(\.self)
+        }
+        return ProtectedPlaces(
+            home: home,
+            allowed: allowed,
+            exclusions: resolved,
+            includesCloudDrive: includesCloudDrive
+        )
+    }
 }
 
 /// Finds an object by its file ID, wherever it was moved on the same volume.

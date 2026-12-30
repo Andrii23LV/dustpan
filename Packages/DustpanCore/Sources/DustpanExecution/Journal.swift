@@ -11,7 +11,7 @@ public struct JournalError: Error, Hashable, Sendable {
 /// Records what is about to happen before it happens. Not thread-safe: the executor owns it.
 final class Journal {
     private let database: OpaquePointer
-    private static let version: Int32 = 1
+    private static let version: Int32 = 2
 
     init(path: String) throws {
         var handle: OpaquePointer?
@@ -60,6 +60,7 @@ final class Journal {
                     """
                 )
             }
+            if version < 2 { try execute("ALTER TABLE entry ADD COLUMN link_count INTEGER NOT NULL DEFAULT 1") }
             try execute("PRAGMA user_version=\(Self.version)")
         }
     }
@@ -76,13 +77,20 @@ final class Journal {
         return sqlite3_last_insert_rowid(database)
     }
 
-    func addIntent(_ item: Item, operation: Int64, volumeUUID: String, at date: Date) throws -> Int64 {
+    func addIntent(
+        _ item: Item,
+        linkCount: Int,
+        operation: Int64,
+        volumeUUID: String,
+        at date: Date
+    ) throws -> Int64 {
         try run(
             """
-            INSERT INTO entry(operation_id, item_kind, source_path, volume_uuid, file_id, size, guaranteed_size,
-                reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO entry(operation_id, link_count, item_kind, source_path, volume_uuid, file_id, size,
+                guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)
             """,
             operation,
+            Int64(linkCount),
             item.kind.rawValue,
             item.path,
             volumeUUID,
@@ -105,11 +113,12 @@ final class Journal {
     ) throws -> Int64 {
         try run(
             """
-            INSERT INTO entry(operation_id, undo_of, item_kind, source_path, result_path, volume_uuid, file_id, size,
-                guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO entry(operation_id, undo_of, link_count, item_kind, source_path, result_path, volume_uuid,
+                file_id, size, guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
             operation,
             entry.id,
+            Int64(entry.linkCount),
             entry.kind.rawValue,
             source,
             destination,
@@ -124,20 +133,25 @@ final class Journal {
         return sqlite3_last_insert_rowid(database)
     }
 
-    /// - Parameter resultPath: `nil` keeps the path that is already recorded.
+    /// - Parameters:
+    ///   - resultPath: `nil` keeps the path that is already recorded.
+    ///   - fileID: set when another object than intended was moved.
     func update(
         _ entry: Int64,
         state: EntryState,
         resultPath: String? = nil,
+        fileID: UInt64? = nil,
         problem: Problem? = nil,
         at date: Date
     ) throws {
         try run(
             """
-            UPDATE entry SET state=?, result_path=coalesce(?, result_path), problem=?, updated_at=? WHERE id=?
+            UPDATE entry SET state=?, result_path=coalesce(?, result_path), file_id=coalesce(?, file_id), problem=?,
+                updated_at=? WHERE id=?
             """,
             state.rawValue,
             resultPath,
+            fileID.map(Int64.init(bitPattern:)),
             try problem.map(JSONText.encode),
             date.timeIntervalSince1970,
             entry
@@ -163,7 +177,7 @@ final class Journal {
         let entries = try rows(
             """
             SELECT id, operation_id, undo_of, item_kind, source_path, result_path, volume_uuid, file_id, size,
-                guaranteed_size, reason, state, problem, updated_at FROM entry ORDER BY id
+                guaranteed_size, reason, state, problem, updated_at, link_count FROM entry ORDER BY id
             """
         ) { row in
             guard let kind = ItemKind(rawValue: row.text(3)), let state = EntryState(rawValue: row.text(11)) else {
@@ -183,7 +197,8 @@ final class Journal {
                 reason: try row.json(10, Reason.self),
                 state: state,
                 problem: row.optionalText(12) == nil ? nil : try row.json(12, Problem.self),
-                updatedAt: Date(timeIntervalSince1970: row.double(13))
+                updatedAt: Date(timeIntervalSince1970: row.double(13)),
+                linkCount: Int(row.int(14))
             )
         }
         let byOperation = Dictionary(grouping: entries, by: \.operationID)

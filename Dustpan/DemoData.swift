@@ -19,7 +19,7 @@
             return try Executor(
                 .init(
                     home: home,
-                    trash: realHome + "/.Trash",
+                    trashFolders: AppMode.trashFolders(home: realHome),
                     database: folder.appending(path: "history.sqlite").path,
                     isDryRun: false,
                     places: ProtectedPlaces(home: home),

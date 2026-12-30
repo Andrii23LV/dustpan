@@ -32,6 +32,8 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public let state: EntryState
     public let problem: Problem?
     public let updatedAt: Date
+    /// More than one when the file had other names, which share its file ID.
+    let linkCount: Int
 
     /// The user's own path, never the one inside the Trash.
     public var originalPath: String { undoOf == nil ? sourcePath : resultPath ?? sourcePath }
@@ -66,6 +68,11 @@ public struct HistoryOperation: Identifiable, Hashable, Sendable {
         if count(.restored) > 0 { return .restored(count(.restored), of: count(.restored) + count(.gone)) }
         if count(.gone) > 0 { return .gone }
         return count(.unknown) > 0 ? .unknown : .nothingDone
+    }
+
+    /// Items the operation did not manage, so that a failure is never hidden behind the rest.
+    public var problemCount: Int {
+        entries.count { [.skipped, .failed, .unknown].contains($0.state) || $0.problem != nil }
     }
 
     /// What the operation really did, without skipped and failed items.

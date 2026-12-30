@@ -51,6 +51,20 @@ import Testing
     #expect(error?.code == SQLITE_SCHEMA)
 }
 
+@Test func `FR-510 a history from the first version is upgraded`() async throws {
+    let fixture = try Fixture()
+    var executor: Executor? = try fixture.executor()
+    _ = try await executor?.trash([try fixture.item("Downloads/a.txt")])
+    executor = nil
+    var database: OpaquePointer?
+    #expect(sqlite3_open(fixture.database, &database) == SQLITE_OK)
+    let downgrade = "ALTER TABLE entry DROP COLUMN link_count; PRAGMA user_version=1"
+    #expect(sqlite3_exec(database, downgrade, nil, nil, nil) == SQLITE_OK)
+    sqlite3_close(database)
+    let again = try fixture.executor()
+    #expect(try await again.restore(again.history()[0].entries).doneCount == 1)
+}
+
 @Test func `FR-510 the history survives a restart`() async throws {
     let fixture = try Fixture()
     var executor: Executor? = try fixture.executor()

@@ -60,10 +60,10 @@ final class Fixture: Sendable {
         let home = root + "/home"
         let configuration = Executor.Configuration(
             home: home,
-            trash: home + "/.Trash",
+            trashFolders: [home + "/.Trash"],
             database: root + "/history.sqlite",
             isDryRun: mutator is DryRunMutator,
-            places: ProtectedPlaces(home: home, exclusions: exclusions),
+            places: .current(home: home, exclusions: exclusions),
             isStillValid: isStillValid
         )
         return try Executor(configuration, mutator: mutator)
