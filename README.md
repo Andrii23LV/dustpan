@@ -1,0 +1,81 @@
+# Dustpan
+
+A native macOS app that finds what a developer no longer needs, explains why, and removes only what you confirm.
+
+![The Development section with sample data](docs/images/development.png)
+
+## What it finds
+
+| Section | What | When it is suggested |
+|---|---|---|
+| Development | Git worktrees | Clean, everything pushed, no changes for 14 days |
+| | `node_modules`, `.next`, `.turbo` | The project has a lockfile and hasn't changed for 30 days |
+| | Caches: Xcode DerivedData, npm, pnpm, Yarn, pip, Homebrew and others | Always, unless a program is using them |
+| Docker | Images and volumes | Not used by any container, even a stopped one |
+| | Containers, build cache | Stopped; older than 30 days |
+| Apps | Apps and their leftovers in `~/Library` | Not launched for 90 days |
+| Files | Old files, installers, duplicates | Not used for 90 days, or an identical copy exists |
+| | Sorting of Downloads | By your rules, then by file type |
+
+The periods can be changed in the settings.
+
+## What it promises
+
+- Nothing is removed until you confirm the exact list.
+- Files go to the Trash. You can put them back from History until you empty the Trash.
+- Docker has no Trash. An image can be pulled or built again. Volumes can't be restored, so each one needs its own confirmation.
+- Every action is written to a journal before it starts. If the journal doesn't work, nothing is removed.
+- Each item is checked again right before the action. If it has changed, it is skipped and you see why.
+- Passwords, SSH keys, mail, messages, and the Photos and Music libraries are never checked.
+- No network requests of its own, no telemetry, no accounts, no administrator rights.
+
+## Build
+
+You need macOS 26 or later and Xcode 27. There are no third-party dependencies.
+
+```sh
+git clone <this repository>
+cd dustpan
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -configuration Release -derivedDataPath build/dd build
+open build/dd/Build/Products/Release
+```
+
+Then move `Dustpan.app` to Applications.
+
+Without your own certificate the app is signed ad hoc. It works, but macOS forgets the access you granted after every build. A free Apple account is enough to avoid that: sign in to Xcode, then create `Config/Local.xcconfig` as described in `Config/Dustpan.xcconfig`.
+
+The app isn't notarized. If you copy a build to another Mac, Gatekeeper will block it. Build it there from the source instead.
+
+## Try it safely
+
+Debug builds never change your files: they only show what they would do.
+
+```sh
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd build
+build/dd/Build/Products/Debug/Dustpan.app/Contents/MacOS/Dustpan --demo
+```
+
+`--demo` works on sample files in a temporary folder with a Trash of its own.
+
+## Good to know
+
+- Full Disk Access is optional. Without it some caches and app leftovers aren't visible.
+- Caches are looked for in their usual places. If you moved one with an environment variable or a config file, Dustpan doesn't see it.
+- Only the local Docker engine is supported. With a remote context the Docker section is off.
+- Apps that need an administrator password can't be moved. Move them to the Trash in Finder.
+- Files that are only in iCloud are never downloaded and never suggested.
+- The interface is in English and Ukrainian and follows the language of macOS.
+
+## Development
+
+```sh
+swift test --package-path Packages/DustpanCore
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd test
+swift format lint --strict --recursive Dustpan DustpanTests Packages
+```
+
+Requirements, architecture and decisions are in [docs](docs), in Ukrainian. Each safety rule there has a test with the same ID.
+
+## License
+
+[MIT](LICENSE)

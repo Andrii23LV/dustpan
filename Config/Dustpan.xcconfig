@@ -6,4 +6,7 @@ CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = -
 DEVELOPMENT_TEAM =
 
+// Strips symbols, which "build" leaves in: the app is half the size (PERF-001).
+DEPLOYMENT_POSTPROCESSING[config=Release] = YES
+
 #include? "Local.xcconfig"
