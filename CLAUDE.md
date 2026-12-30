@@ -20,8 +20,8 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
 swift test --package-path Packages/DustpanCore          # core tests
 swift test --package-path Packages/DustpanCore --filter SAFE
-xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd build
-xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd test
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd.noindex build
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd.noindex test
 swift format lint --strict --recursive Dustpan DustpanTests Packages
 ```
 

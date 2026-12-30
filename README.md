@@ -36,8 +36,8 @@ You need macOS 26 or later and Xcode 27. There are no third-party dependencies.
 ```sh
 git clone <this repository>
 cd dustpan
-xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -configuration Release -derivedDataPath build/dd build
-open build/dd/Build/Products/Release
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -configuration Release -derivedDataPath build/dd.noindex build
+open build/dd.noindex/Build/Products/Release
 ```
 
 Then move `Dustpan.app` to Applications.
@@ -51,8 +51,8 @@ The app isn't notarized. If you copy a build to another Mac, Gatekeeper will blo
 Debug builds never change your files: they only show what they would do.
 
 ```sh
-xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd build
-build/dd/Build/Products/Debug/Dustpan.app/Contents/MacOS/Dustpan --demo
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd.noindex build
+build/dd.noindex/Build/Products/Debug/Dustpan.app/Contents/MacOS/Dustpan --demo
 ```
 
 `--demo` works on sample files in a temporary folder with a Trash of its own.
@@ -70,7 +70,7 @@ build/dd/Build/Products/Debug/Dustpan.app/Contents/MacOS/Dustpan --demo
 
 ```sh
 swift test --package-path Packages/DustpanCore
-xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd test
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd.noindex test
 swift format lint --strict --recursive Dustpan DustpanTests Packages
 ```
 

@@ -20,4 +20,4 @@ jobs:
       - name: Core tests
         run: swift test --package-path Packages/DustpanCore
       - name: App tests
-        run: xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd test
+        run: xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd.noindex test
