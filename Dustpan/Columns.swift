@@ -18,6 +18,15 @@ struct Columns<First: View, Second: View, Third: View, Size: View>: View {
     }
 }
 
+extension View {
+    /// A list on the background of the window. The scroll bar starts below the pinned header, not on it.
+    func plainList(headerHeight: CGFloat) -> some View {
+        listStyle(.inset)
+            .scrollContentBackground(.hidden)
+            .contentMargins(.top, headerHeight, for: .scrollIndicators)
+    }
+}
+
 /// Instead of an empty list.
 struct NothingFound: View {
     let model: CleaningModel

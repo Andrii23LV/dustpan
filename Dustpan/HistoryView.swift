@@ -114,8 +114,7 @@ struct HistoryView: View {
                 }
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .plainList(headerHeight: 28)
     }
 
     private var footer: some View {

@@ -97,8 +97,7 @@ struct SortingView: View {
                 }
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .plainList(headerHeight: 50)
     }
 
     private var bar: some View {

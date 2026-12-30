@@ -79,8 +79,7 @@ struct DockerView: View {
                 Label(text, systemImage: "lock").foregroundStyle(.quiet).listRowSeparator(.hidden)
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .plainList(headerHeight: 50)
     }
 
     /// What takes the rest of the space (FR-206).

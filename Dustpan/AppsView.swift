@@ -48,8 +48,7 @@ struct AppsView: View {
             // Only those that could not be moved after their app.
             section(.leftovers) { Text("Leftovers") }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .plainList(headerHeight: 50)
         .overlay {
             if !search.isEmpty, CleaningModel.Group.allCases.allSatisfy({ rows(of: $0).isEmpty }) {
                 ContentUnavailableView.search(text: search)

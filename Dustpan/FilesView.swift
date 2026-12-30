@@ -82,8 +82,7 @@ struct FilesView: View {
                 }
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .plainList(headerHeight: 50)
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.rows.map(\.id))
         .onKeyPress(.space) {
             guard let finding = model.focusedFinding else { return .ignored }

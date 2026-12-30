@@ -54,8 +54,7 @@ struct DevelopmentView: View {
                 }
             }
         }
-        .listStyle(.inset)
-        .scrollContentBackground(.hidden)
+        .plainList(headerHeight: 28)
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.findings.map(\.id))
         .onKeyPress(.space) {
             guard let finding = model.focusedFinding else { return .ignored }
