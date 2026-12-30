@@ -16,10 +16,10 @@ body{margin:0}
 @media (prefers-reduced-motion: reduce){.sw-spin,.sw-draw{animation:none!important}}
 </style>
 </helmet>
-<div style="color-scheme: {{t.scheme}}; --win: {{t.win}}; --group: {{t.group}}; --ink: {{t.ink}}; --ink2: {{t.ink2}}; --line: {{t.line}}; --fill: {{t.fill}}; --btn: {{t.btn}}; box-sizing: border-box; min-height: 100vh; padding: 8px; display: flex; flex-wrap: wrap; background: var(--win); color: var(--ink); font: 13px/1.4 -apple-system, BlinkMacSystemFont, Inter, sans-serif">
-<div style="flex: 1 0 216px"><dc-import name="Sidebar" active="Docker" theme="{{theme}}" accent="{{acc}}" sizes="{{sizes}}" hint-size="100%,764px"></dc-import></div>
-<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
-<header style="padding: 15px 24px"><h1 style="margin: 0; font-size: 16px; font-weight: 600">Docker</h1></header>
+<div style="color-scheme: {{t.scheme}}; --win: {{t.win}}; --group: {{t.group}}; --ink: {{t.ink}}; --ink2: {{t.ink2}}; --line: {{t.line}}; --fill: {{t.fill}}; --btn: {{t.btn}}; box-sizing: border-box; min-height: 100vh; padding: 8px; display: flex; flex-direction: column; background: var(--win); color: var(--ink); font: 13px/1.4 -apple-system, BlinkMacSystemFont, Inter, sans-serif">
+<div style="flex: none"><dc-import name="TopTabs" active="Docker" theme="{{theme}}" accent="{{acc}}" sizes="{{sizes}}" hint-size="100%,52px"></dc-import></div>
+<main style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column">
+<header style="padding: 15px 24px"><h1 style="margin: 0; font-size: 20px; font-weight: 600">Docker</h1></header>
 <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px 24px 90px; text-align: center">
 <dc-import name="FileIcon" kind="container" size="{{ 56 }}" theme="{{theme}}" hint-size="56px,56px"></dc-import>
 <div role="status" style="max-width: 380px"><h2 style="margin: 0; font-size: 18px; font-weight: 600">{{title}}</h2><p style="margin: 6px 0 0; color: var(--ink2)">{{text}}</p></div>
