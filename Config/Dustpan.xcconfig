@@ -1,0 +1,9 @@
+// Signing stays out of the repository. Without Config/Local.xcconfig the app is signed ad hoc.
+// To use your own certificate, create Config/Local.xcconfig with:
+//   DEVELOPMENT_TEAM = <your team ID>
+//   CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
