@@ -11,6 +11,7 @@ extension Reason {
         case .worktreeInactive(let days): "Clean and pushed, unchanged for \(days) days"
         case .cache(let cache): cache.consequence
         case .ignoredInWorktree: "Was not in git, so it is kept in the Trash"
+        case .unusedInDocker: "Was not in use"
         }
     }
 }
@@ -35,6 +36,8 @@ extension Problem {
         case .worktreeNotRestored: "Its worktree has to be put back first"
         case .git(let message): "Git refused: \(message)"
         case .leftovers: "Some files could not be deleted and are still in its folder"
+        case .inUse: "A container uses it now"
+        case .docker(let message): "Docker refused: \(message)"
         }
     }
 }
@@ -48,6 +51,10 @@ extension ItemKind {
         case .nodeModules: "node_modules"
         case .cache: "Caches"
         case .worktree: "Worktrees"
+        case .dockerImage: "Docker images"
+        case .dockerContainer: "Docker containers"
+        case .dockerVolume: "Docker volumes"
+        case .dockerCache: "Docker build cache"
         }
     }
 }
@@ -55,6 +62,7 @@ extension ItemKind {
 extension HistoryEntry {
     /// These folders have the same name in every project, so the project comes first.
     var displayName: String {
+        if let docker { return docker.item.title }
         if let worktree {
             let repository = (worktree.repository as NSString).lastPathComponent
             return "\(repository) / \(worktree.branch ?? String(worktree.commit.prefix(7)))"
@@ -66,12 +74,12 @@ extension HistoryEntry {
 
     var stateText: LocalizedStringResource? {
         switch state {
-        case .done: problem?.text
+        case .done: problem?.text ?? (docker == nil ? nil : "Deleted")
         case .shown: "Shown only"
         case .restored: "Put back"
         case .gone: "No longer in the Trash"
         case .intended, .unknown: "Result unknown"
-        case .skipped, .failed: problem?.text ?? "Not moved"
+        case .skipped, .failed: problem?.text ?? (docker == nil ? "Not moved" : "Not deleted")
         }
     }
 }
@@ -96,6 +104,10 @@ extension HistoryOperation {
             if changed.isEmpty { return count == 1 ? "Not put back: \(name)" : "Not put back: \(count) items" }
             return count == 1 ? "Put back: \(name)" : "Put back: \(count) items"
         }
+        if kind == .delete {
+            if changed.isEmpty { return count == 1 ? "Not deleted: \(name)" : "Not deleted: \(count) items" }
+            return count == 1 ? "Deleted from Docker: \(name)" : "Deleted from Docker: \(count) items"
+        }
         if changed.isEmpty { return count == 1 ? "Not moved: \(name)" : "Not moved: \(count) items" }
         let worktrees = subjects.count { $0.kind == .worktree }
         if worktrees > 0, worktrees < count { return "Cleaned up: \(count) items" }
@@ -106,15 +118,17 @@ extension HistoryOperation {
         case .nodeModules: return "To Trash: \(count) node_modules folders"
         case .cache: return "To Trash: \(count) caches"
         case .worktree: return "Worktrees removed: \(count)"
-        case .folder: return "To Trash: \(count) items"
+        case .folder, .dockerImage, .dockerContainer, .dockerVolume, .dockerCache:
+            return "To Trash: \(count) items"
         }
     }
 
     var subtitle: LocalizedStringResource? {
         let subjects = subjects
-        if kind == .trash, subjects.count == 1 {
+        if kind != .restore, subjects.count == 1 {
             return changed.isEmpty ? subjects[0].stateText : subjects[0].reason.text
         }
+        if kind == .delete { return "\(subjects.prefix(3).map(\.displayName).formatted(.list(type: .and)))" }
         // For a restore, the folder the items went back to.
         let folders = Set(
             subjects.map { (($0.originalPath as NSString).deletingLastPathComponent as NSString).lastPathComponent }
@@ -135,6 +149,7 @@ extension HistoryOperation {
 
     var statusText: LocalizedStringResource? {
         switch status {
+        case .irreversible where kind == .delete: return "Can't be put back"
         case .canRestore, .irreversible: return nil
         case .restored(let count, let total) where count < total: return "Put back \(count) of \(total)"
         case .restored:

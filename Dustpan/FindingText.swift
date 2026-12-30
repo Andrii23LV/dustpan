@@ -109,6 +109,7 @@ extension Problem {
         switch self {
         case .changed, .reasonExpired, .missing: "Scan again to see the current state"
         case .noPermission: "Allow access in System Settings, then press Try Again"
+        case .docker, .inUse: "Look at it in Docker, then scan again"
         case .git: "Look at the worktree in a terminal, then press Try Again"
         default: "Check it in Finder. Nothing has been deleted"
         }

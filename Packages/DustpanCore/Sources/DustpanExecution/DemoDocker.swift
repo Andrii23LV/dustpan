@@ -71,7 +71,7 @@
         // MARK: Things in it
 
         static func id(_ number: Int) -> String {
-            String(repeating: "0", count: 60) + String(format: "%04x", number)
+            String(format: "%04x", number * 4099) + String(repeating: "0", count: 60)
         }
 
         private static func text(_ date: Date?) -> String { date?.formatted(.iso8601) ?? "0001-01-01T00:00:00Z" }

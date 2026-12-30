@@ -12,6 +12,10 @@ extension ItemKind {
         case .nodeModules: "square.stack.3d.up"
         case .cache: "archivebox"
         case .worktree: "arrow.triangle.branch"
+        case .dockerImage: "square.3.layers.3d"
+        case .dockerContainer: "rectangle.split.3x1"
+        case .dockerVolume: "cylinder"
+        case .dockerCache: "archivebox"
         }
     }
 }
@@ -27,7 +31,8 @@ struct ItemIcon: View {
             case .file: Image(nsImage: finderIcon(or: .data)).resizable()
             case .app: Image(nsImage: finderIcon(or: .application)).resizable()
             case .folder: Image(nsImage: NSWorkspace.shared.icon(for: .folder)).resizable()
-            case .nodeModules, .cache, .worktree: SymbolIcon(name: kind.symbol)
+            case .nodeModules, .cache, .worktree, .dockerImage, .dockerContainer, .dockerVolume, .dockerCache:
+                SymbolIcon(name: kind.symbol)
             }
         }
         .frame(width: 24, height: 24)

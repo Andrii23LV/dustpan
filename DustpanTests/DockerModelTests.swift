@@ -1,0 +1,117 @@
+import DustpanExecution
+import DustpanModel
+import Foundation
+import Testing
+
+@testable import Dustpan
+
+/// The whole way from the screen's model to the "Docker" of the demo.
+@MainActor struct DockerModelTests {
+    private struct Demo {
+        let workspace: Workspace
+        let docker: DockerModel
+        let history: HistoryModel
+
+        init() throws {
+            let workspace = try DemoData.workspace()
+            self.workspace = workspace
+            try DemoDocker(at: workspace.folder.appending(path: "docker").path).fill()
+            docker = DockerModel(workspace)
+            history = HistoryModel(database: workspace.database) { try workspace.makeExecutor() }
+        }
+
+        func wait() async throws { while docker.isBusy { try await Task.sleep(for: .milliseconds(10)) } }
+
+        func scan() async throws {
+            docker.scan()
+            try await wait()
+        }
+
+        func delete(_ rows: [DockerModel.Row]) async throws {
+            docker.delete(DockerModel.Confirmation(rows: rows), with: history)
+            try await wait()
+        }
+
+        func set(_ file: String) {
+            let path = workspace.folder.appending(path: "docker/" + file).path
+            FileManager.default.createFile(atPath: path, contents: nil)
+        }
+
+        func remove() { try? FileManager.default.removeItem(at: workspace.folder) }
+    }
+
+    @Test func `FR-208 nothing is selected after a scan`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        #expect(demo.docker.state == nil)
+        try await demo.scan()
+        #expect(demo.docker.selected.isEmpty)
+        #expect(demo.docker.rows.count == 7 && demo.docker.volumes.count == 4)
+        demo.docker.confirmSelection()
+        #expect(demo.docker.confirmation == nil)
+    }
+
+    @Test func `FR-205 selected rows never include volumes`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        (demo.docker.rows + demo.docker.volumes).forEach(demo.docker.toggle)
+        demo.docker.confirmSelection()
+        let confirmation = try #require(demo.docker.confirmation)
+        #expect(!confirmation.items.contains { $0.kind == .volume })
+        #expect(!confirmation.isVolumes)
+    }
+
+    @Test func `FR-209 FR-214 the confirmed objects go and stay in the history`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let rows = demo.docker.rows.filter { $0.id == .untaggedImages || $0.title == "node:18" }
+        try await demo.delete(rows)
+        #expect(demo.docker.summary?.deleted.count == 9)
+        #expect(demo.docker.failures.isEmpty)
+        #expect(!demo.docker.rows.contains { rows.map(\.id).contains($0.id) })
+        #expect(demo.docker.volumes.count == 4)
+        let operation = try #require(demo.history.operations.first)
+        #expect(operation.status == .irreversible)
+        #expect(demo.history.lastUndoable == nil)
+        #expect(operation.entries.compactMap { $0.docker?.item.pullReference }.count == 1)
+    }
+
+    @Test func `SAFE-011 a refusal stays next to its row`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        demo.set("refuse-volume")
+        let row = try #require(demo.docker.volumes.first { $0.title == "uploads" })
+        try await demo.delete([row])
+        #expect(demo.docker.summary?.deleted.isEmpty == true)
+        #expect(demo.docker.volumes.contains { $0.id == row.id })
+        guard case .docker(let message) = demo.docker.failures["uploads"]?.problem else {
+            Issue.record("No reason")
+            return
+        }
+        #expect(message.contains("in use"))
+    }
+
+    @Test func `ERR-003 Docker that went off meanwhile is shown, and nothing is recorded`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        demo.set("off")
+        try await demo.delete(demo.docker.volumes)
+        #expect(demo.docker.state == .notRunning)
+        #expect(demo.docker.content == nil)
+        #expect(demo.history.operations.isEmpty && !demo.history.isUnavailable)
+        #expect(DockerModel(demo.workspace).content == nil)
+    }
+
+    @Test func `FR-009 the last result is there after a restart`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let again = DockerModel(demo.workspace)
+        #expect(again.rows == demo.docker.rows && again.removableSize > 0)
+        #expect(again.selected.isEmpty)
+    }
+}

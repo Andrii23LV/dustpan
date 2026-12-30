@@ -171,6 +171,23 @@
         }
       }
     },
+    "%@. This can't be undone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. This can't be undone."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Повернути буде неможливо."
+          }
+        }
+      }
+    },
     "%lld caches" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -270,6 +287,59 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld змінених файлів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld containers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld container"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld containers"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld контейнери"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld контейнерів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld контейнер"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld контейнерів"
                 }
               }
             }
@@ -436,6 +506,59 @@
         }
       }
     },
+    "%lld images" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld іміджі"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld іміджів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld імідж"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld іміджів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items in the Trash, %@." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -542,6 +665,23 @@
         }
       }
     },
+    "%lld not deleted. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld not deleted. %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не видалено: %1$lld. %2$@"
+          }
+        }
+      }
+    },
     "%lld of %lld selected, %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -593,6 +733,112 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld залишилося на місці."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld stopped containers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stopped container"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stopped containers"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld зупинені контейнери"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld зупинених контейнерів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld зупинений контейнер"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld зупинених контейнерів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld unnamed volumes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unnamed volume"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld unnamed volumes"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld безіменні томи"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld безіменних томів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld безіменний том"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld безіменних томів"
                 }
               }
             }
@@ -653,6 +899,112 @@
         }
       }
     },
+    "%lld untagged images" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld untagged image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld untagged images"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld іміджі без тегу"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld іміджів без тегу"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld імідж без тегу"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld іміджів без тегу"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld volumes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld volume"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld volumes"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld томи"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld томів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld том"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld томів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld worktrees" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -682,6 +1034,23 @@
         }
       }
     },
+    "A container uses it now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A container uses it now"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Його вже використовує контейнер"
+          }
+        }
+      }
+    },
     "A shorter period takes effect the next time you open Dustpan." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -695,6 +1064,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коротший строк почне діяти, коли наступного разу відкриєш Dustpan."
+          }
+        }
+      }
+    },
+    "A volume may hold a database. Its data will be gone for good." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A volume may hold a database. Its data will be gone for good."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У томі може бути база даних. Її дані зникнуть назавжди."
           }
         }
       }
@@ -920,6 +1306,23 @@
         }
       }
     },
+    "At least %@ will be freed: other images share some of the layers." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least %@ will be freed: other images share some of the layers."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звільниться щонайменше %@: частина шарів спільна з іншими іміджами."
+          }
+        }
+      }
+    },
     "Branch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -933,6 +1336,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Гілка"
+          }
+        }
+      }
+    },
+    "Build cache" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build cache"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кеш збірок"
           }
         }
       }
@@ -1001,6 +1421,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Можна прибрати"
+          }
+        }
+      }
+    },
+    "Can't be put back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't be put back"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повернути не можна"
+          }
+        }
+      }
+    },
+    "Can't be restored" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't be restored"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не відновлюються"
           }
         }
       }
@@ -1489,6 +1943,439 @@
         }
       }
     },
+    "Copy docker pull" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy docker pull"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копіювати docker pull"
+          }
+        }
+      }
+    },
+    "Created %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створений %@"
+          }
+        }
+      }
+    },
+    "Delete %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити %@"
+          }
+        }
+      }
+    },
+    "Delete %lld Items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Items"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld позиції"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld позицій"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld позицію"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld позицій"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete %lld items?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld item?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld items?"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld об’єкти?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld об’єктів?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld об’єкт?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld об’єктів?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete %lld volumes?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld volume?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld volumes?"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld томи?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld томів?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld том?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалити %lld томів?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete Forever" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Forever"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити назавжди"
+          }
+        }
+      }
+    },
+    "Delete Selected from Docker…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Selected from Docker…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити вибране з Docker…"
+          }
+        }
+      }
+    },
+    "Delete Volumes…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Volumes…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити томи…"
+          }
+        }
+      }
+    },
+    "Delete Volume…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Volume…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити том…"
+          }
+        }
+      }
+    },
+    "Delete “%@”?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete “%@”?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити «%@»?"
+          }
+        }
+      }
+    },
+    "Deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалено"
+          }
+        }
+      }
+    },
+    "Deleted %lld of %lld, %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted %1$lld of %2$lld, %3$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалено %1$lld із %2$lld, %3$@."
+          }
+        }
+      }
+    },
+    "Deleted from Docker: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted from Docker: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалено з Docker: %@"
+          }
+        }
+      }
+    },
+    "Deleted from Docker: %lld items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted from Docker: %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted from Docker: %lld items"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалено з Docker: %lld об’єкти"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалено з Docker: %lld об’єктів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалено з Docker: %lld об’єкт"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Видалено з Docker: %lld об’єктів"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Deleting: %lld of %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleting: %1$lld of %2$lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видаляю %1$lld із %2$lld"
+          }
+        }
+      }
+    },
+    "Deleting…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleting…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видаляю…"
+          }
+        }
+      }
+    },
     "Demo: only sample files are used" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1536,6 +2423,193 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Docker"
+          }
+        }
+      }
+    },
+    "Docker Desktop isn't running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker Desktop isn't running"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker Desktop не запущено"
+          }
+        }
+      }
+    },
+    "Docker actions can't be undone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker actions can't be undone."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дії в Docker не можна скасувати."
+          }
+        }
+      }
+    },
+    "Docker build cache" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker build cache"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кеш збірок Docker"
+          }
+        }
+      }
+    },
+    "Docker containers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker containers"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Контейнери Docker"
+          }
+        }
+      }
+    },
+    "Docker doesn't answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker doesn't answer"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker не відповідає"
+          }
+        }
+      }
+    },
+    "Docker images" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker images"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Іміджі Docker"
+          }
+        }
+      }
+    },
+    "Docker is connected to another computer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker is connected to another computer"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker підключено до іншого комп’ютера"
+          }
+        }
+      }
+    },
+    "Docker is running on this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker is running on this Mac"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker працює на цьому Mac"
+          }
+        }
+      }
+    },
+    "Docker isn't installed on this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker isn't installed on this Mac"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker не знайдено на цьому Mac"
+          }
+        }
+      }
+    },
+    "Docker refused: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker refused: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker відмовився: %@"
+          }
+        }
+      }
+    },
+    "Docker volumes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker volumes"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Томи Docker"
           }
         }
       }
@@ -2122,6 +3196,23 @@
         }
       }
     },
+    "How to restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to restore"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як відновити"
+          }
+        }
+      }
+    },
     "Ignored files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2139,6 +3230,23 @@
         }
       }
     },
+    "Images, Containers, and Cache" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images, Containers, and Cache"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Іміджі, контейнери й кеш"
+          }
+        }
+      }
+    },
     "In place, nothing deleted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2152,6 +3260,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "На місці, нічого не видалено"
+          }
+        }
+      }
+    },
+    "In use: %@, %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In use: %1$@, %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використовується: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Intermediate build layers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intermediate build layers"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проміжні шари збірок"
           }
         }
       }
@@ -2275,6 +3417,40 @@
         }
       }
     },
+    "Left from old builds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left from old builds"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лишилися від старих збірок"
+          }
+        }
+      }
+    },
+    "Look at it in Docker, then scan again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look at it in Docker, then scan again"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянь його в Docker, потім скануй знову"
+          }
+        }
+      }
+    },
     "Look at the files marked assume-unchanged or skip-worktree. Git would delete them silently" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2305,6 +3481,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Переглянь worktree в терміналі й натисни «Спробувати знову»"
+          }
+        }
+      }
+    },
+    "Looks like %@ data" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looks like %@ data"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Схоже на дані %@"
           }
         }
       }
@@ -2447,6 +3640,23 @@
         }
       }
     },
+    "Name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назва"
+          }
+        }
+      }
+    },
     "Name or path" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2477,6 +3687,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ніколи не перевіряється"
+          }
+        }
+      }
+    },
+    "No containers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No containers"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає контейнерів"
           }
         }
       }
@@ -2613,6 +3840,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не перевірено"
+          }
+        }
+      }
+    },
+    "Not deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not deleted"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не видалено"
+          }
+        }
+      }
+    },
+    "Not deleted. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not deleted. %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не видалено. %@"
+          }
+        }
+      }
+    },
+    "Not deleted: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not deleted: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не видалено: %@"
+          }
+        }
+      }
+    },
+    "Not deleted: %lld items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not deleted: %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Not deleted: %lld items"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Не видалено: %lld об’єкти"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Не видалено: %lld об’єктів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Не видалено: %lld об’єкт"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Не видалено: %lld об’єктів"
+                }
+              }
+            }
           }
         }
       }
@@ -2927,6 +4258,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ще не готово"
+          }
+        }
+      }
+    },
+    "Not running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not running"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не працюють"
+          }
+        }
+      }
+    },
+    "Not used for over 30 days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not used for over 30 days"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не використовувався понад 30 днів"
           }
         }
       }
@@ -3256,6 +4621,23 @@
         }
       }
     },
+    "Purpose unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purpose unknown"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Призначення невідоме"
+          }
+        }
+      }
+    },
     "Push the branch, then scan again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3526,6 +4908,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Закрий «%@», потім скануй знову"
+          }
+        }
+      }
+    },
+    "Rebuild only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebuild only"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише зібрати знову"
           }
         }
       }
@@ -3974,6 +5373,23 @@
         }
       }
     },
+    "Start Docker Desktop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Docker Desktop"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запустити Docker Desktop"
+          }
+        }
+      }
+    },
     "Start Scan" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3987,6 +5403,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Почати сканування"
+          }
+        }
+      }
+    },
+    "Start it to see images, containers, and volumes. Containers set to restart automatically may start too." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start it to see images, containers, and volumes. Containers set to restart automatically may start too."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб побачити іміджі, контейнери й томи, його потрібно запустити. Можуть стартувати й контейнери з автоматичним перезапуском."
+          }
+        }
+      }
+    },
+    "Starting…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запускаю…"
           }
         }
       }
@@ -4021,6 +5471,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Зупинити"
+          }
+        }
+      }
+    },
+    "Stopped %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинений %@"
           }
         }
       }
@@ -4146,6 +5613,59 @@
         }
       }
     },
+    "Test mode: %lld items would be deleted. Nothing in Docker has changed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Test mode: %lld item would be deleted. Nothing in Docker has changed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Test mode: %lld items would be deleted. Nothing in Docker has changed."
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Режим перевірки: було б видалено %lld об’єкти. У Docker нічого не змінено."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Режим перевірки: було б видалено %lld об’єктів. У Docker нічого не змінено."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Режим перевірки: було б видалено %lld об’єкт. У Docker нічого не змінено."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Режим перевірки: було б видалено %lld об’єктів. У Docker нічого не змінено."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Test mode: nothing on the disk changes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4197,6 +5717,23 @@
         }
       }
     },
+    "The current context is “%@”. Dustpan only works with Docker on this Mac. Switch the context and scan again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The current context is “%@”. Dustpan only works with Docker on this Mac. Switch the context and scan again."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поточний контекст: «%@». Dustpan працює лише з Docker на цьому Mac. Зміни контекст і скануй знову."
+          }
+        }
+      }
+    },
     "The folder is missing or can't be read" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4210,6 +5747,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Папки немає або її не вдалося прочитати"
+          }
+        }
+      }
+    },
+    "The last one stopped %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last one stopped %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останній зупинено %@"
+          }
+        }
+      }
+    },
+    "The newest created %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The newest created %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найновіший створено %@"
           }
         }
       }
@@ -4261,6 +5832,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Репозиторію вже немає на місці"
+          }
+        }
+      }
+    },
+    "These may contain local databases. Each volume needs its own confirmation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These may contain local databases. Each volume needs its own confirmation."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тут можуть бути локальні бази даних. Для кожного тому потрібне окреме підтвердження."
           }
         }
       }
@@ -4753,6 +6341,57 @@
         }
       }
     },
+    "Unnamed volume %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unnamed volume %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Безіменний том %@"
+          }
+        }
+      }
+    },
+    "Untagged image %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untagged image %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імідж без тегу %@"
+          }
+        }
+      }
+    },
+    "Volumes without Containers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumes without Containers"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Томи без контейнерів"
+          }
+        }
+      }
+    },
     "Was not in git, so it is kept in the Trash" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4766,6 +6405,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не зберігався в git, тому лежить у Кошику"
+          }
+        }
+      }
+    },
+    "Was not in use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was not in use"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не використовувалося"
           }
         }
       }
@@ -4838,6 +6494,23 @@
         }
       }
     },
+    "Why" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чому пропонуємо"
+          }
+        }
+      }
+    },
     "Why it stays" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4851,6 +6524,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Чому залишається"
+          }
+        }
+      }
+    },
+    "Will be made again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will be made again"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створиться знову"
           }
         }
       }
@@ -5265,6 +6955,23 @@
         }
       }
     },
+    "docker pull, if the registry has it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "docker pull, if the registry has it"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "docker pull, якщо імідж є в реєстрі"
+          }
+        }
+      }
+    },
     "git tracks these files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5312,6 +7019,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "невідомо, коли були зміни"
+          }
+        }
+      }
+    },
+    "macOS may get the space back a little later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS may get the space back a little later."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS може отримати місце не одразу."
           }
         }
       }

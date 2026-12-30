@@ -1,8 +1,8 @@
+import AppKit
 import DustpanExecution
 import DustpanModel
 import DustpanScan
 import DustpanSystem
-import Foundation
 
 enum AppMode {
     /// A debug build only shows what it would do, unless it was started with `--live` (SAFE-014).
@@ -30,11 +30,24 @@ nonisolated struct Workspace: Sendable {
     var isDryRun: Bool
     var preferences: PreferencesStore
     var isDemo = false
+    /// Another program instead of the installed Docker.
+    var docker: String?
     /// For the demo and tests: confirms items that no scanner knows, and can wait to make the progress visible.
     var confirms: @Sendable (Item) async -> Bool? = { _ in nil }
 
     var database: URL { folder.appending(path: isDryRun ? "history-dry-run.sqlite" : "history.sqlite") }
     var savedResult: URL { folder.appending(path: "last-scan.json") }
+    var savedDocker: URL { folder.appending(path: "last-docker.json") }
+    var dockerScanner: DockerScanner { DockerScanner(executable: docker) }
+
+    /// - Returns: `false` when there is nothing to start.
+    func startDocker() async -> Bool {
+        guard !isDemo, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.docker.docker")
+        else { return false }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        return (try? await NSWorkspace.shared.openApplication(at: app, configuration: configuration)) != nil
+    }
 
     static func onThisMac(isDryRun: Bool) -> Workspace {
         // Without a real home folder everything is protected, so nothing can be removed.
@@ -92,7 +105,7 @@ nonisolated struct Workspace: Sendable {
             }
         )
         #if DEBUG
-            if isDemo { return try DemoHome.executor(configuration) }
+            if isDemo, let docker { return try DemoHome.executor(configuration, docker: docker) }
         #endif
         return try Executor(configuration)
     }

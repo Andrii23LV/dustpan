@@ -1,9 +1,11 @@
 import DustpanExecution
+import DustpanModel
 import DustpanSystem
 import SwiftUI
 
 struct OverviewView: View {
     let model: CleaningModel
+    let docker: DockerModel
     let history: HistoryModel
     @Binding var selection: AppSection
     @State private var disk = DiskSpace.current
@@ -30,7 +32,7 @@ struct OverviewView: View {
                     headline
                     if model.scannedAt != nil {
                         VStack(alignment: .leading, spacing: 8) {
-                            Panel { category }
+                            Panel { categories }
                             if model.isScanning {
                                 Text("You can review results before the scan finishes.")
                                     .font(.callout).foregroundStyle(.secondary)
@@ -63,7 +65,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .onChange(of: model.isBusy) { disk = .current }
+        .onChange(of: model.isBusy || docker.isBusy) { disk = .current }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             disk = .current
             hasFullAccess = FullDiskAccess.isGranted
@@ -72,6 +74,8 @@ struct OverviewView: View {
 
     // MARK: Parts
 
+    private var removableSize: Int64 { model.removableSize + docker.removableSize }
+
     private var headline: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
@@ -79,13 +83,13 @@ struct OverviewView: View {
                     if model.scannedAt == nil {
                         Text("Nothing checked yet")
                     } else if model.isScanning {
-                        if model.removableSize > 0 {
-                            Text("\(model.removableSize.aboutText) found so far")
+                        if removableSize > 0 {
+                            Text("\(removableSize.aboutText) found so far")
                         } else {
                             Text("Scanning…")
                         }
                     } else {
-                        Text("\(model.removableSize.aboutText) can be cleaned up")
+                        Text("\(removableSize.aboutText) can be cleaned up")
                     }
                 }
                 .font(.title.weight(.semibold))
@@ -97,7 +101,7 @@ struct OverviewView: View {
                 }
             }
             if let disk {
-                DiskBar(disk: disk, removable: model.removableSize)
+                DiskBar(disk: disk, removable: removableSize)
                 if model.isScanning {
                     Text(model.checking?.shortened(home: model.workspace.home) ?? "")
                         .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -122,25 +126,71 @@ struct OverviewView: View {
         }
     }
 
-    private var category: some View {
-        Button {
-            selection = .development
-        } label: {
-            HStack(spacing: 12) {
-                SymbolIcon(name: AppSection.development.symbol)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(AppSection.development.title).fontWeight(.medium)
-                    Text(details).font(.callout).foregroundStyle(.secondary)
+    /// Largest first.
+    @ViewBuilder private var categories: some View {
+        let docker = Category(
+            section: .docker,
+            size: docker.removableSize,
+            details: dockerDetails,
+            isScanning: docker.isScanning
+        )
+        let development = Category(
+            section: .development,
+            size: model.removableSize,
+            details: details,
+            isScanning: model.isScanning
+        )
+        let all = docker.size > development.size ? [docker, development] : [development, docker]
+        ForEach(all, id: \.section) { category in
+            Button {
+                selection = category.section
+            } label: {
+                HStack(spacing: 12) {
+                    SymbolIcon(name: category.section.symbol)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(category.section.title).fontWeight(.medium)
+                        Text(category.details).font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if category.isScanning { ProgressView().controlSize(.small) }
+                    Text(category.size > 0 ? category.size.sizeText : "—").monospacedDigit()
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
                 }
-                Spacer()
-                if model.isScanning { ProgressView().controlSize(.small) }
-                Text(model.removableSize.sizeText).monospacedDigit()
-                Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+                .contentShape(.rect)
             }
-            .contentShape(.rect)
+            .buttonStyle(.plain)
+            .pointerStyle(.link)
+            if category.section != all.last?.section { Divider() }
         }
-        .buttonStyle(.plain)
-        .pointerStyle(.link)
+    }
+
+    private struct Category {
+        var section: AppSection
+        var size: Int64
+        var details: String
+        var isScanning: Bool
+    }
+
+    private var dockerDetails: String {
+        switch docker.state {
+        case _ where docker.isScanning: return String(localized: "Checking…")
+        case nil: return String(localized: "Nothing checked yet")
+        case .notInstalled: return String(localized: "Docker isn't installed on this Mac")
+        case .notRunning: return String(localized: "Docker Desktop isn't running")
+        case .remote: return String(localized: "Docker is connected to another computer")
+        case .unavailable: return String(localized: "Docker doesn't answer")
+        case .ready: break
+        }
+        let items = (docker.rows + docker.volumes).flatMap(\.items)
+        func count(_ kind: DockerItem.Kind, _ text: (Int) -> LocalizedStringResource) -> String? {
+            let count = items.count { $0.kind == kind }
+            return count == 0 ? nil : String(localized: text(count))
+        }
+        let parts = [
+            count(.image) { "\($0) images" }, count(.container) { "\($0) containers" },
+            count(.volume) { "\($0) volumes" }, count(.buildCache) { _ in "Build cache" },
+        ].compactMap(\.self)
+        return parts.isEmpty ? String(localized: "Nothing to clean up here") : parts.joined(separator: ", ")
     }
 
     private var details: String {

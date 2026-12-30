@@ -4,6 +4,7 @@ struct RootView: View {
     @Binding var selection: AppSection
     @Bindable var history: HistoryModel
     @Bindable var cleaning: CleaningModel
+    let docker: DockerModel
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @Environment(\.undoManager) private var undoManager
     #if DEBUG
@@ -40,7 +41,7 @@ struct RootView: View {
                 ToolbarItem(placement: .principal) {
                     SectionTabs(
                         selection: $selection,
-                        sizes: [.development: cleaning.removableSize],
+                        sizes: [.docker: docker.removableSize, .development: cleaning.removableSize],
                         showsSizes: width >= 1000
                     )
                 }
@@ -59,7 +60,13 @@ struct RootView: View {
             #if DEBUG
                 if AppMode.isDemo {
                     await history.fillWithDemo(home: cleaning.workspace.home)
-                    await DemoData.play(cleaning, history, openSettings: { openSettings() }, select: { selection = $0 })
+                    await DemoData.play(
+                        cleaning,
+                        history,
+                        docker,
+                        openSettings: { openSettings() },
+                        select: { selection = $0 }
+                    )
                 }
             #endif
         }
@@ -69,21 +76,37 @@ struct RootView: View {
         }
         .onChange(of: history.operations) { cleaning.refresh(from: history.operations) }
         .onChange(of: cleaning.isCleaning) { announce() }
+        .onChange(of: docker.isDeleting) { announceDocker() }
+        // One scan for everything, wherever it was started.
+        .onChange(of: cleaning.isScanning) { if cleaning.isScanning { docker.scan() } }
         .onChange(of: undoManager, initial: true) { history.undoManager = undoManager }
     }
 
     @ViewBuilder private func content(of section: AppSection) -> some View {
         switch section {
-        case .overview: OverviewView(model: cleaning, history: history, selection: $selection)
+        case .overview: OverviewView(model: cleaning, docker: docker, history: history, selection: $selection)
         case .development: DevelopmentView(model: cleaning, history: history)
         case .history: HistoryView(model: history)
-        case .docker, .apps, .files:
+        case .docker: DockerView(model: docker, history: history)
+        case .apps, .files:
             VStack(spacing: 0) {
                 SectionHeader(section: section) {}
                 ContentUnavailableView("Not ready yet", systemImage: section.symbol)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+    }
+
+    private func announceDocker() {
+        let text: LocalizedStringResource
+        if docker.isDeleting {
+            text = "Deleting…"
+        } else if let summary = docker.summary {
+            text = "Deleted \(summary.deleted.count) of \(summary.total), \(summary.size.aboutText)."
+        } else {
+            return
+        }
+        AccessibilityNotification.Announcement(String(localized: text)).post()
     }
 
     /// The start and the result, not every file.

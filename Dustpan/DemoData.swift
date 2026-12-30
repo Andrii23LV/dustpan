@@ -12,6 +12,7 @@
             let homeURL = folder.appending(path: "home")
             try FileManager.default.createDirectory(at: homeURL, withIntermediateDirectories: true)
             guard let home = ResolvedPath.follow(homeURL.path) else { throw POSIXError(.ENOENT) }
+            let docker = try DemoDocker(at: folder.appending(path: "docker").path)
             var preferences = Preferences()
             preferences.projectFolders = [home + "/Work"]
             return Workspace(
@@ -21,6 +22,7 @@
                 isDryRun: false,
                 preferences: PreferencesStore(preferences),
                 isDemo: true,
+                docker: docker.executable,
                 confirms: { item in
                     // The samples of the history are not something a scanner finds.
                     if item.path.hasPrefix(home + "/Samples/") { return true }
@@ -34,6 +36,7 @@
         static func start(pause: Duration) throws -> Workspace {
             let workspace = try workspace(pause: pause)
             try DemoHome.make(at: workspace.home)
+            try DemoDocker(at: workspace.folder.appending(path: "docker").path).fill()
             return workspace
         }
 
@@ -41,6 +44,7 @@
         @MainActor static func play(
             _ cleaning: CleaningModel,
             _ history: HistoryModel,
+            _ docker: DockerModel,
             openSettings: () -> Void,
             select: (AppSection) -> Void
         )
@@ -52,7 +56,7 @@
                 switch step {
                 case "scan":
                     cleaning.scan()
-                    while cleaning.isScanning { try? await Task.sleep(for: .milliseconds(20)) }
+                    while cleaning.isScanning || docker.isBusy { try? await Task.sleep(for: .milliseconds(20)) }
                 case "startScan": cleaning.scan()
                 case "welcome": cleaning.preferences.projectFolders = nil
                 case "worktrees": cleaning.findings.filter { $0.kind == .worktree }.forEach(cleaning.toggle)
@@ -67,6 +71,22 @@
                 case "cleanUp":
                     cleaning.clean(with: history)
                     while cleaning.isCleaning { try? await Task.sleep(for: .milliseconds(20)) }
+                case "pick":
+                    docker.rows.filter { [.buildCache, .untaggedImages].contains($0.id) }.forEach(docker.toggle)
+                case "pickAll": docker.rows.forEach(docker.toggle)
+                case "confirmDocker": docker.confirmSelection()
+                case "confirmVolume":
+                    docker.confirmation = docker.volumes.first.map { DockerModel.Confirmation(rows: [$0]) }
+                case "confirmVolumes":
+                    docker.confirmation = docker.volumes.first { $0.id == .unnamedVolumes }
+                        .map { DockerModel.Confirmation(rows: [$0]) }
+                case "delete":
+                    docker.delete(DockerModel.Confirmation(rows: docker.chosen), with: history)
+                    while docker.isBusy { try? await Task.sleep(for: .milliseconds(20)) }
+                case "dockerOff":
+                    let folder = URL(filePath: cleaning.workspace.docker ?? "").deletingLastPathComponent()
+                    FileManager.default.createFile(atPath: folder.appending(path: "off").path, contents: nil)
+                    docker.scan()
                 case "startCleanUp": cleaning.clean(with: history)
                 default: if let section = AppSection(rawValue: String(step)) { select(section) }
                 }

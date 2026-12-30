@@ -123,6 +123,27 @@ final class HistoryModel {
         return result
     }
 
+    /// - Returns: `nil` when nothing was started, also when Docker is off or another context is current now.
+    func deleteFromDocker(
+        _ items: [DockerItem],
+        context: String,
+        progress: @escaping @Sendable (OperationProgress) async -> Void
+    ) async -> OperationResult<DockerItem>? {
+        guard !isWorking else { return nil }
+        isWorking = true
+        defer { isWorking = false }
+        var result: OperationResult<DockerItem>?
+        await attempt { executor in
+            do {
+                result = try await executor.removeFromDocker(items, context: context, progress: progress)
+            } catch is DockerUnavailable {
+                return
+            }
+            if let error = result?.journalError { throw error }
+        }
+        return result
+    }
+
     func clear() async {
         await attempt { try await $0.forgetHistory(before: .distantFuture) }
     }
