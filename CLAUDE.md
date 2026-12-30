@@ -15,16 +15,14 @@ macOS 26+, Swift 6, SwiftUI. No third-party dependencies.
 
 ## Commands
 
-The project is created in M0; until then these do not work.
-
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
 swift test --package-path Packages/DustpanCore          # core tests
 swift test --package-path Packages/DustpanCore --filter SAFE
-xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -configuration Debug build
-xcodebuild -project Dustpan.xcodeproj -scheme Dustpan test
-swift format lint --strict --recursive Dustpan Packages
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd build
+xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -derivedDataPath build/dd test
+swift format lint --strict --recursive Dustpan DustpanTests Packages
 ```
 
 Debug builds run in dry-run mode. `--live` turns real actions on; use it only with fixtures.
