@@ -18,7 +18,7 @@ extension Fixture {
         try Self.age(item.path)
         item = try Self.describe(item.path)
         item.reason = .sorted(rule: nil)
-        return SortMove(item: item, folder: home + "/" + folder, name: item.name)
+        return SortMove(item: item, folder: folder.isEmpty ? home : home + "/" + folder, name: item.name)
     }
 
     static func sortMove(_ path: String, to folder: String) throws -> SortMove {
@@ -134,6 +134,49 @@ func `SAFE-003 a crash while sorting is settled at the next launch`(point: Crash
     #expect(operation.status == (point == .beforeMove ? .nothingDone : .canRestore(1)))
     if point == .afterMove { #expect(try await executor.restore(operation.entries).doneCount == 1) }
     #expect(fixture.text("Downloads/a.png") == "text")
+}
+
+@Test func `FR-329 a sorted document that was saved as a new file still goes back`() async throws {
+    let fixture = try Fixture()
+    let executor = try fixture.executor()
+    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Documents")])
+    // The way most apps save: a new file takes the place of the old one.
+    try Data("edited".utf8).write(to: URL(filePath: fixture.home + "/Documents/a.txt"), options: .atomic)
+    let operation = try await executor.history()[0]
+    #expect(operation.status == .canRestore(1))
+    #expect(try await executor.restore(operation.entries).doneCount == 1)
+    #expect(fixture.text("Downloads/a.txt") == "edited")
+    #expect(try await executor.history()[1].status == .restored(1, of: 1))
+}
+
+@Test func `FR-329 a sorted file that is gone is reported as gone`() async throws {
+    let fixture = try Fixture()
+    let executor = try fixture.executor()
+    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Documents")])
+    try FileManager.default.removeItem(atPath: fixture.home + "/Documents/a.txt")
+    #expect(try await executor.history()[0].entries[0].state == .gone)
+}
+
+@Test(arguments: CrashPoint.allCases)
+func `SAFE-003 a crash is settled right when the rule sorts into the home folder`(point: CrashPoint) async throws {
+    let fixture = try Fixture()
+    let move = try fixture.move("Downloads/a.png", to: "")
+    await #expect(processExitsWith: .signal(SIGKILL)) {
+        [root = fixture.root as String, path = move.item.path as String, point] in
+        let crash: @Sendable (String) -> Void = { _ in
+            kill(getpid(), SIGKILL)
+            while true { pause() }
+        }
+        let trash = root + "/home/.Trash"
+        let mutator = point == .beforeMove ? FolderTrash(trash, before: crash) : FolderTrash(trash, after: crash)
+        _ = try await Fixture.executor(root: root, mutator).sort([Fixture.sortMove(path, to: root + "/home")])
+    }
+    let executor = try fixture.executor()
+    let operation = try await executor.history()[0]
+    #expect(operation.status == (point == .beforeMove ? .nothingDone : .canRestore(1)))
+    if point == .afterMove { #expect(try await executor.restore(operation.entries).doneCount == 1) }
+    #expect(fixture.text("Downloads/a.png") == "text")
+    if point == .afterMove { #expect(try await executor.history()[1].status == .restored(1, of: 1)) }
 }
 
 @Test func `FR-404 FR-431 an app goes to the Trash and its leftovers follow`() async throws {

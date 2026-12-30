@@ -87,13 +87,6 @@ struct RootView: View {
             for model in models { model.refresh(from: history.operations) }
             sorting.refresh(from: history.operations)
         }
-        .onChange(of: models.map(\.preferences)) { old, new in
-            // They all show the same settings, wherever one was changed.
-            guard let changed = zip(old, new).first(where: { $0 != $1 })?.1 else { return }
-            for model in models where model.preferences != changed { model.preferences = changed }
-        }
-        .onChange(of: files.preferences.sortRules) { sorting.refresh() }
-        .onChange(of: files.preferences.exclusions) { sorting.refresh() }
         .onChange(of: cleaning.isCleaning) { announce(cleaning) }
         .onChange(of: files.isCleaning) { announce(files) }
         .onChange(of: apps.isCleaning) { announce(apps) }

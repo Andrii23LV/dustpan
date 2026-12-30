@@ -68,7 +68,9 @@ final class DockerModel {
         scannedAt = saved.scannedAt
     }
 
-    var isBusy: Bool { isScanning || isDeleting || isStarting }
+    var isBusy: Bool { isWorking || isStarting }
+    /// The other sections don't wait for Docker to start (ERR-003).
+    var isWorking: Bool { isScanning || isDeleting }
     var rows: [Row] { content?.rows ?? [] }
     var volumes: [Row] { content?.volumes ?? [] }
     var chosen: [Row] { rows.filter { selected.contains($0.id) } }
@@ -129,7 +131,8 @@ final class DockerModel {
         task = Task {
             defer { isStarting = false }
             guard await workspace.startDocker() else { return }
-            for _ in 0..<60 {
+            let end = ContinuousClock.now + .seconds(120)
+            while ContinuousClock.now < end {
                 await reload()
                 // On its way up Docker may answer with all kinds of errors.
                 switch state {

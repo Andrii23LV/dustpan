@@ -235,7 +235,7 @@ struct CleaningBar: View {
             } else if let summary = model.summary {
                 SummaryText(summary: summary, failures: model.failures.count)
                 Spacer(minLength: 0)
-                if !summary.moved.isEmpty, let last = history.lastUndoable {
+                if !summary.moved.isEmpty, let last = history.undoable(summary.operation) {
                     Button(
                         model.failures.isEmpty ? "Put All Back" : "Put Back \(summary.moved.count)",
                         systemImage: "arrow.uturn.backward"
@@ -249,13 +249,13 @@ struct CleaningBar: View {
                         .pointerStyle(.link)
                         .disabled(model.isBusy || history.isWorking)
                 } else if !model.failures.isEmpty {
-                    Button("Try Again", systemImage: "arrow.clockwise") { model.clean(with: history) }
+                    Button("Try Again", systemImage: "arrow.clockwise") { model.retry(with: history) }
                         .buttonStyle(.borderedProminent)
                         .pointerStyle(.link)
-                        .disabled(model.chosen.isEmpty || model.isBusy || history.isWorking || history.isUnavailable)
-                } else if !model.chosen.isEmpty {
-                    action
+                        .disabled(model.retried.isEmpty || model.isBusy || history.isWorking || history.isUnavailable)
                 }
+                // Something else is selected by now, maybe in another tab. It has its own confirmation.
+                if model.chosen.contains(where: { model.failures[$0.id] == nil }) { action }
             } else {
                 let chosen = model.chosen
                 if chosen.isEmpty {

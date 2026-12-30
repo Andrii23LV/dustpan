@@ -79,6 +79,7 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// The path of the first item at the time of the scan. Stays the same when some of the items are gone.
+    /// Different for a group of duplicates: the same file may be in the list of old ones too.
     public let id: String
     /// "repository / branch", "project / node_modules"; empty for caches, which the app names itself.
     public var name: String
@@ -103,7 +104,7 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
         duplicate: Duplicate? = nil,
         app: App? = nil
     ) {
-        id = items[0].path
+        id = (duplicate == nil ? "" : "duplicate:") + items[0].path
         self.name = name
         self.items = items
         self.blockers = blockers

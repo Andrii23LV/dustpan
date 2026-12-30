@@ -42,6 +42,16 @@ nonisolated final class PreferencesStore: Sendable {
         }
     }
 
+    /// Every section keeps a copy for its screen. A change in one of them reaches the others at once.
+    @MainActor private var observers: [(Preferences) -> Void] = []
+    @MainActor func observe(_ observer: @escaping (Preferences) -> Void) { observers.append(observer) }
+
+    @MainActor func publish(_ preferences: Preferences) {
+        guard current != preferences else { return }
+        current = preferences
+        for observer in observers { observer(preferences) }
+    }
+
     static func load(from defaults: UserDefaults) -> Preferences {
         var preferences = Preferences()
         preferences.projectFolders = defaults.stringArray(forKey: "projectFolders")

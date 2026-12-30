@@ -169,6 +169,137 @@ import Testing
         #expect(demo.apps.leftovers(of: hub).count == 2)
     }
 
+    private static func age(_ paths: [String], in demo: Demo) throws {
+        for path in paths {
+            let file = demo.workspace.home + "/Downloads/" + path
+            try FileManager.default.setAttributes([.modificationDate: Date.now - 200 * 86_400], ofItemAtPath: file)
+        }
+    }
+
+    private static let contracts = ["contract-scan.pdf", "contract-scan (1).pdf", "contract-scan (2).pdf"]
+
+    @Test func `FR-304 FR-308 an old file and a group with the same file don't mix`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try Self.age(Self.contracts, in: demo)
+        try await demo.scan(demo.files)
+        demo.files.group = .duplicates
+        let group = try #require(demo.files.rows.last)
+        let first = group.items[0]
+        demo.files.group = .oldFiles
+        demo.files.toggle(try #require(demo.files.rows.first { $0.items[0].path == first.path }))
+        demo.files.group = .duplicates
+        #expect(demo.files.chosen.isEmpty, "Nobody selected the group")
+        demo.files.keep(first, in: group)
+        #expect(demo.files.rows.last?.duplicate?.kept.path == first.path)
+        demo.files.toggle(try #require(demo.files.rows.last))
+        try await demo.clean(demo.files)
+        #expect(Self.contracts.filter { demo.exists("Downloads/" + $0) } == [first.name])
+    }
+
+    @Test func `FR-304 the last copy is not offered when the others went as old files`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try Self.age(Self.contracts, in: demo)
+        try await demo.scan(demo.files)
+        demo.files.group = .duplicates
+        let group = try #require(demo.files.rows.last)
+        let going = [try #require(group.duplicate?.kept.path), group.items[0].path]
+        demo.files.group = .oldFiles
+        demo.files.rows.filter { going.contains($0.id) }.forEach(demo.files.toggle)
+        try await demo.clean(demo.files)
+        demo.files.group = .duplicates
+        #expect(demo.files.rows.map(\.name) == ["workshop.mp4"])
+        #expect(demo.exists("Downloads/" + group.items[1].name))
+    }
+
+    @Test func `ERR-001 FR-005 trying again takes only what was confirmed`() async throws {
+        let demo = try Demo()
+        let locked = demo.workspace.home + "/Desktop/demo-recording.mov"
+        defer {
+            try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: locked)
+            demo.remove()
+        }
+        try await demo.scan(demo.files)
+        demo.files.group = .duplicates
+        demo.files.rows.forEach(demo.files.toggle)
+        demo.files.group = .oldFiles
+        demo.files.toggle(try #require(demo.files.rows.first { $0.id == locked }))
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: locked)
+        try await demo.clean(demo.files)
+        #expect(demo.files.failures.count == 1)
+        demo.files.group = .duplicates
+        #expect(demo.files.retried.map(\.id) == [locked])
+        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: locked)
+        demo.files.retry(with: demo.history)
+        while demo.files.isCleaning { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(!demo.exists("Desktop/demo-recording.mov") && demo.files.failures.isEmpty)
+        #expect(demo.files.rows.count == 2, "The selected duplicates were not confirmed")
+        #expect(demo.exists("Downloads/workshop.mp4") && demo.exists("Desktop/Workshop/workshop.mp4"))
+    }
+
+    @Test func `FR-503 a summary puts back only its own operation`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.files)
+        demo.files.toggle(demo.files.rows[0])
+        try await demo.clean(demo.files)
+        #expect(demo.history.undoable(demo.files.summary?.operation) != nil)
+        try await demo.scan(demo.apps)
+        demo.apps.toggle(demo.apps.rows[0])
+        try await demo.clean(demo.apps)
+        #expect(demo.history.undoable(demo.files.summary?.operation) == nil)
+        #expect(demo.history.undoable(demo.apps.summary?.operation) != nil)
+        #expect(demo.history.undoable(nil) == nil)
+    }
+
+    @Test func `FR-008 an exclusion made in one section protects in all of them`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        let folder = demo.workspace.home + "/Documents/Taxes"
+        demo.apps.preferences.exclusions = [folder]
+        #expect(demo.files.preferences.exclusions == [folder])
+        demo.files.preferences.sortRules = [SortRule(name: "x", conditions: [.nameContains("x")], folder: folder)]
+        #expect(demo.workspace.preferences.current.exclusions == [folder])
+        #expect(demo.apps.preferences.sortRules.count == 1)
+    }
+
+    @Test func `FR-401 leftovers of a blocked app are not counted`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        let cache = demo.workspace.home + "/Library/Caches/com.example.terminalpro"
+        try FileManager.default.createDirectory(atPath: cache, withIntermediateDirectories: true)
+        try Data(count: 5_000_000).write(to: URL(filePath: cache + "/data"))
+        try await demo.scan(demo.apps)
+        let blocked = try #require(demo.apps.rows.last)
+        #expect(!blocked.canBeRemoved && demo.apps.leftovers(of: blocked).count == 1)
+        #expect(!demo.apps.removable.contains { $0.owner == blocked.id })
+    }
+
+    @Test func `ERR-004 Downloads that can't be read are not called tidy`() async throws {
+        let demo = try Demo()
+        let downloads = demo.workspace.home + "/Downloads"
+        defer {
+            chmod(downloads, 0o755)
+            demo.remove()
+        }
+        chmod(downloads, 0)
+        try await demo.plan()
+        #expect(demo.sorting.isUnreadable && demo.sorting.moves.isEmpty)
+        chmod(downloads, 0o755)
+        try await demo.plan()
+        #expect(!demo.sorting.isUnreadable && demo.sorting.moves.count == 11)
+    }
+
+    @Test func `FR-324 the plan follows the rules and the exclusions`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.plan()
+        demo.files.preferences.exclusions = [demo.workspace.home + "/Downloads/logo-final.svg"]
+        while demo.sorting.isPlanning { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(demo.sorting.moves.count == 10)
+    }
+
     @Test func `FR-326 FR-327 FR-329 the shown plan is carried out and undone`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

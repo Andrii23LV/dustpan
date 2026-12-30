@@ -8,7 +8,7 @@ public struct FilesScanner: Sendable {
     let now: Date
     let dates: @Sendable (String) -> FileDates
     let appFolders: [String]
-    let installedPackages: @Sendable () -> Set<String>
+    let isInstalled: @Sendable (InstallerPackage) -> Bool
     /// Smaller old files in Desktop and Documents are not worth a look (FR-302).
     let minimumSize: Int64
 
@@ -31,14 +31,14 @@ public struct FilesScanner: Sendable {
         now: Date = .now,
         dates: @escaping @Sendable (String) -> FileDates,
         appFolders: [String]? = nil,
-        installedPackages: @escaping @Sendable () -> Set<String> = { (try? InstallerPackage.installed()) ?? [] },
+        isInstalled: @escaping @Sendable (InstallerPackage) -> Bool = \.isInstalled,
         minimumSize: Int64 = 100_000_000
     ) {
         self.settings = settings
         self.now = now
         self.dates = dates
         self.appFolders = appFolders ?? ["/Applications", settings.home + "/Applications"]
-        self.installedPackages = installedPackages
+        self.isInstalled = isInstalled
         self.minimumSize = minimumSize
     }
 
@@ -137,11 +137,11 @@ public struct FilesScanner: Sendable {
     /// An installer is of no use once its app is there, however new it is (FR-306).
     private struct Installers {
         let apps: InstalledApps
-        let packages: Set<String>
+        let isInstalled: (InstallerPackage) -> Bool
 
         init(_ scanner: FilesScanner) {
             apps = InstalledApps(in: scanner.appFolders, places: scanner.settings.places)
-            packages = scanner.installedPackages()
+            isInstalled = scanner.isInstalled
         }
 
         func reason(for path: String) -> Reason? {
@@ -149,10 +149,10 @@ public struct FilesScanner: Sendable {
             switch (name as NSString).pathExtension.lowercased() {
             case "dmg": return apps.matching(diskImage: name).map { .installer(app: $0.name, isCertain: false) }
             case "pkg":
-                guard let identifiers = try? InstallerPackage.identifiers(of: path), !identifiers.isEmpty,
-                    identifiers.allSatisfy(packages.contains)
+                guard let packages = try? InstallerPackage.contents(of: path), !packages.isEmpty,
+                    packages.allSatisfy(isInstalled)
                 else { return nil }
-                return .installer(app: identifiers[0], isCertain: true)
+                return .installer(app: packages[0].identifier, isCertain: true)
             default: return nil
             }
         }

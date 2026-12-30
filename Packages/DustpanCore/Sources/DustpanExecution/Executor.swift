@@ -722,13 +722,23 @@ public actor Executor {
         }
         let trash = trashFolders + [used].compactMap(\.self)
         func isEntry(_ path: String) -> Bool { (try? FileStatus(path: path))?.identity.fileID == entry.fileID }
+        /// A rule may sort into a folder that Downloads is in, so this comes first.
+        let home = entry.undoOf == nil ? entry.sourcePath : entry.resultPath
         func location(_ path: String) -> Location {
-            trash.contains { path.hasPrefix($0 + "/") } ? .inTrash(path) : .elsewhere(path)
+            path != home && trash.contains { path.hasPrefix($0 + "/") } ? .inTrash(path) : .elsewhere(path)
         }
         for path in [entry.resultPath, entry.sourcePath].compactMap(\.self) where isEntry(path) {
             return location(path)
         }
-        guard let path = locator.path(of: entry.fileID) else { return .nowhere }
+        guard let path = locator.path(of: entry.fileID) else {
+            // People go on working with sorted files, and many apps save a document as a new file.
+            if case .sorted = entry.reason, entry.state == .done, let path = entry.resultPath,
+                (try? FileStatus(path: path))?.isFolder == false
+            {
+                return .inTrash(path)
+            }
+            return .nowhere
+        }
         let found = location(path)
         // The ID of a hard-linked file may lead to another of its names, which was never in the Trash.
         if case .elsewhere = found, entry.linkCount > 1 { return .nowhere }

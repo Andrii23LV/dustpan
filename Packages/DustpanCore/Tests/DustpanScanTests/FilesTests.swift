@@ -28,7 +28,7 @@ extension Fixture {
                 dates[String($0.dropFirst(home.count + 1))] ?? FileDates(changed: FileDates(of: $0).changed)
             },
             appFolders: [home + "/Applications"],
-            installedPackages: { packages },
+            isInstalled: { packages.contains($0.identifier) },
             minimumSize: minimumSize
         )
     }
@@ -139,8 +139,9 @@ func `FR-300 a file is old when every known date is old`(dates: FileDates, reaso
         ]
     )
     _ = try Command("/usr/bin/productbuild").run(["--quiet", "--package", component, product])
-    #expect(try InstallerPackage.identifiers(of: component) == ["com.example.tool"])
-    #expect(try InstallerPackage.identifiers(of: product) == ["com.example.tool"])
+    let own = InstallerPackage(identifier: "com.example.tool", version: "1")
+    #expect(try InstallerPackage.contents(of: component) == [own])
+    #expect(try InstallerPackage.contents(of: product) == [own])
     let fresh = FileDates(added: .now)
     let dates = ["Downloads/tool.pkg": fresh, "Downloads/suite.pkg": fresh]
     #expect(await fixture.files(dates).all().isEmpty)
@@ -153,8 +154,38 @@ func `FR-300 a file is old when every known date is old`(dates: FileDates, reaso
 func `FR-306 a broken package is not an installer`(text: String) throws {
     let fixture = try Fixture()
     try fixture.write("Downloads/a.pkg", text)
-    let found = try? InstallerPackage.identifiers(of: fixture.home + "/Downloads/a.pkg")
+    let found = try? InstallerPackage.contents(of: fixture.home + "/Downloads/a.pkg")
     #expect(found ?? [] == [])
+}
+
+@Test func `FR-306 a record of the installer is not enough: the app must be there and not older`() throws {
+    let fixture = try Fixture()
+    try fixture.write("Applications/Tool.app/Contents/run")
+    try fixture.write("usr/local/bin/tool")
+    func isInstalled(_ version: String, _ files: [String], location: String = "") -> Bool {
+        InstallerPackage(identifier: "com.example.tool", version: version)
+            .isInstalled(["pkg-version": "2.9", "volume": fixture.home, "install-location": location], files: files)
+    }
+    #expect(isInstalled("2.9", ["Tool.app", "Tool.app/Contents"], location: "Applications"))
+    #expect(isInstalled("2.5", ["Applications", "Applications/Tool.app"]))
+    #expect(!isInstalled("2.10", ["Applications/Tool.app"]), "An update that is not installed yet")
+    #expect(!isInstalled("2.9", ["Applications", "Applications/Gone.app"]))
+    #expect(isInstalled("2.9", ["usr", "usr/local/bin/tool"]))
+    #expect(!isInstalled("2.9", ["usr", "usr/local", "usr/local/bin/gone"]), "Folders of the system prove nothing")
+}
+
+@Test func `FR-306 a package that unpacks into gigabytes is given up`() throws {
+    let fixture = try Fixture()
+    // 64 MB of zeros take 64 KB.
+    let table = Data([0x78, 0x9C]) + (try (Data(count: 64 << 20) as NSData).compressed(using: .zlib) as Data)
+    func number(_ value: Int, bytes: Int) -> Data {
+        Data((0..<bytes).reversed().map { UInt8(truncatingIfNeeded: value >> ($0 * 8)) })
+    }
+    var file = Data("xar!".utf8) + number(28, bytes: 2) + number(1, bytes: 2)
+    file += number(table.count, bytes: 8) + number(64 << 20, bytes: 8) + number(0, bytes: 4)
+    try fixture.write("a.pkg")
+    try (file + table).write(to: URL(filePath: fixture.home + "/a.pkg"))
+    #expect(try InstallerPackage.contents(of: fixture.home + "/a.pkg") == [])
 }
 
 @Test func `SAFE-004 an old file that was opened again is no longer valid`() async throws {
@@ -369,4 +400,20 @@ extension Fixture {
     let moves = try await FileSorter(fixture.settings(), rules: [], isUkrainian: false, now: now).plan()
     #expect(moves.map(\.item.name) == ["deck.key", "new.pdf"])
     #expect(!FileSorter.isReady(path + "new.pdf", RunningProcesses()))
+}
+
+@Test func `FR-321 FR-325 without a usable folder for its type a file stays`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.pdf")
+    try fixture.write("Downloads/b.png")
+    // A file has the name of the folder.
+    try fixture.write("Downloads/images")
+    #expect(try await fixture.plan() == ["a.pdf": "Downloads/documents/a.pdf"])
+    let settings = ScanSettings(
+        home: fixture.home,
+        projectFolders: [],
+        thresholds: Thresholds(),
+        places: .current(home: fixture.home, exclusions: [fixture.home + "/Downloads/documents"])
+    )
+    #expect(try await FileSorter(settings, rules: [], isUkrainian: false).plan().isEmpty)
 }

@@ -65,7 +65,8 @@ public struct FileSorter: Sendable {
             return Self.accepts(rule.folder, settings).map { ($0, rule.name) }
         }
         guard let category = FileCategory(fileName: name) else { return nil }
-        return folder(for: category, folders).map { (downloads + "/" + $0, nil) }
+        // An excluded folder, or a file with its name: the file stays where it is.
+        return folder(for: category, folders).flatMap { Self.accepts(downloads + "/" + $0, settings) }.map { ($0, nil) }
     }
 
     private func folder(for category: FileCategory, _ folders: [String]) -> String? {

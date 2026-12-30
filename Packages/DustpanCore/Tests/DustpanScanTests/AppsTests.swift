@@ -13,21 +13,26 @@ extension Fixture {
         try write("Applications/\(path)/Contents/MacOS/run", "binary")
     }
 
-    fileprivate func apps(_ launches: [String: Date] = [:], isDryRun: Bool = false, seesContainers: Bool = true)
-        -> AppsScanner
-    {
+    fileprivate func apps(
+        _ launches: [String: Date] = [:],
+        isDryRun: Bool = false,
+        seesContainers: Bool = true,
+        exclusions: [String] = [],
+        isLoaded: Bool = true
+    ) -> AppsScanner {
         AppsScanner(
             ScanSettings(
                 home: home,
                 projectFolders: [],
                 thresholds: Thresholds(),
-                places: .current(home: home)
+                places: .current(home: home, exclusions: exclusions)
             ),
             isDryRun: isDryRun,
             lastUse: { launches[($0 as NSString).lastPathComponent] },
             appFolders: [home + "/Applications"],
             caskrooms: [home + "/Caskroom"],
             launchFolders: [home + "/Library/LaunchAgents"],
+            isLoaded: { _, _ in isLoaded },
             seesContainers: seesContainers
         )
     }
@@ -93,6 +98,12 @@ private func day(_ days: Int) -> Date { Date.now - Double(days) * 86_400 }
         ]
     )
     for finding in findings { #expect(await scanner.isStillValid(finding.items[0]) == (finding.name == "Free")) }
+    let turnedOff = await fixture.apps(launches, isLoaded: false).all()
+    #expect(turnedOff.filter { !$0.canBeRemoved }.map(\.name) == ["Running"], "The file of the item stays")
+    #expect(!AppsScanner.isLoaded("com.example.never", isDaemon: false))
+    #expect(!AppsScanner.isLoaded("com.example.never", isDaemon: true))
+    #expect(AppsScanner.isLoaded("com.apple.Finder", isDaemon: false))
+    #expect(AppsScanner.isLoaded("", isDaemon: false), "Without a clear answer it is active")
 }
 
 @Test func `FR-405 an app from Homebrew knows its cask`() async throws {
@@ -152,4 +163,24 @@ private func day(_ days: Int) -> Date { Date.now - Double(days) * 86_400 }
     #expect(await !scanner.isStillValid(leftover))
     try fixture.app("Tool.app", id: "com.example.tool")
     #expect(await !scanner.all().contains { $0.owner != nil })
+}
+
+@Test func `FR-431 an excluded copy of the app keeps its settings`() async throws {
+    let fixture = try Fixture()
+    try fixture.app("Tool.app", id: "com.example.tool")
+    try fixture.app("Old/Tool.app", id: "com.example.tool")
+    try fixture.write("Library/Caches/com.example.tool/a")
+    let excluded = fixture.home + "/Applications/Tool.app"
+    let scanner = fixture.apps(["Tool.app": day(100)], exclusions: [excluded])
+    #expect(await scanner.all().map(\.id) == [fixture.home + "/Applications/Old/Tool.app"])
+    let leftover = Item(
+        kind: .folder,
+        path: fixture.home + "/Library/Caches/com.example.tool",
+        size: 0,
+        guaranteedSize: 0,
+        identity: try FileStatus(path: fixture.home + "/Library/Caches/com.example.tool").identity,
+        reason: .leftover(bundleID: "com.example.tool", app: fixture.home + "/Applications/Old/Tool.app")
+    )
+    try FileManager.default.removeItem(atPath: fixture.home + "/Applications/Old")
+    #expect(await !scanner.isStillValid(leftover))
 }

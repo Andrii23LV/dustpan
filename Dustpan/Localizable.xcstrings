@@ -1660,6 +1660,23 @@
         }
       }
     },
+    "Allow access in System Settings › Privacy & Security › Files & Folders, then scan again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow access in System Settings › Privacy & Security › Files & Folders, then scan again."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надай доступ у System Settings › Privacy & Security › Files & Folders, потім скануй знову."
+          }
+        }
+      }
+    },
     "Allow access in System Settings, then press Try Again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3372,6 +3389,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dustpan"
+          }
+        }
+      }
+    },
+    "Dustpan can't look into Downloads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan can't look into Downloads"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan не може зазирнути в Downloads"
           }
         }
       }

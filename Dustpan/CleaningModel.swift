@@ -40,6 +40,8 @@ final class CleaningModel {
         /// Findings that are gone. Those that were put back leave the list.
         var moved: [Finding]
         var total: Int
+        /// Only this one can be put back from here.
+        var operation: HistoryOperation.ID?
         /// Dry run.
         var shown = 0
         /// Worktrees whose folders git could not delete to the end.
@@ -85,7 +87,7 @@ final class CleaningModel {
     var preferences: Preferences {
         didSet {
             guard preferences != oldValue else { return }
-            workspace.preferences.current = preferences
+            workspace.preferences.publish(preferences)
             if preferences.exclusions != oldValue.exclusions {
                 let places = workspace.places
                 remove { finding in finding.items.contains { places.contains($0.path) } }
@@ -108,6 +110,7 @@ final class CleaningModel {
         self.workspace = workspace
         self.section = section
         preferences = workspace.preferences.current
+        workspace.preferences.observe { [weak self] in self?.preferences = $0 }
         // The tabs of Files are separate lists, not a filter.
         if section == .files { group = .oldFiles }
         guard let data = try? Data(contentsOf: savedResult),
@@ -148,7 +151,11 @@ final class CleaningModel {
         }
     }
 
-    var removable: [Finding] { findings.filter { $0.canBeRemoved && !isOrphan($0) } }
+    var removable: [Finding] {
+        // What a blocked app keeps in Library stays with it.
+        let blocked = Set(findings.filter { !$0.canBeRemoved }.map(\.id))
+        return findings.filter { $0.canBeRemoved && !isOrphan($0) && !blocked.contains($0.owner ?? "") }
+    }
     /// Without anything counted twice (FR-003): an old file may be a duplicate too.
     var removableSize: Int64 {
         var seen: Set<String> = []
@@ -161,6 +168,11 @@ final class CleaningModel {
     var chosen: [Finding] {
         let groups = section == .files ? [group ?? .oldFiles] : Group.allCases
         return groups.flatMap(sorted).filter { $0.canBeRemoved && selected.contains($0.id) }.withoutNested
+    }
+    /// Only what the user has confirmed and what did not work then (ERR-001).
+    var retried: [Finding] {
+        Group.allCases.flatMap(sorted)
+            .filter { $0.canBeRemoved && selected.contains($0.id) && failures[$0.id] != nil }.withoutNested
     }
     var focusedFinding: Finding? { findings.first { $0.id == focused } }
 
@@ -244,8 +256,10 @@ final class CleaningModel {
 
     // MARK: Cleaning
 
-    func clean(with history: HistoryModel) {
-        let chosen = chosen
+    func clean(with history: HistoryModel) { clean(chosen, with: history) }
+    func retry(with history: HistoryModel) { clean(retried, with: history) }
+
+    private func clean(_ chosen: [Finding], with history: HistoryModel) {
         guard !chosen.isEmpty, !isBusy else { return }
         isCleaning = true
         if removed.isEmpty { cleanedAt = .now }
@@ -264,7 +278,7 @@ final class CleaningModel {
                 await self.show(step, items: items, owners: owners, since: start)
             }
             delayed.cancel()
-            if let result { finish(chosen, result) }
+            if let result { finish(chosen, result, history.newest) }
             waiting = []
             progress = nil
             isCleaning = false
@@ -272,11 +286,11 @@ final class CleaningModel {
         }
     }
 
-    private func finish(_ chosen: [Finding], _ result: OperationResult<Item>) {
+    private func finish(_ chosen: [Finding], _ result: OperationResult<Item>, _ operation: HistoryOperation.ID?) {
         // By position: the executor resolves paths, so they may differ. What is not in the result was not started.
         var lines = result.lines[...]
         var done: Set<String> = []
-        var summary = Summary(moved: [], total: chosen.count)
+        var summary = Summary(moved: [], total: chosen.count, operation: operation)
         for finding in chosen {
             let own = Array(zip(finding.items, lines))
             lines = lines.dropFirst(own.count)
@@ -325,15 +339,15 @@ final class CleaningModel {
     /// Everything inside a removed folder is gone with it.
     private func hide(_ paths: Set<String>) {
         guard !paths.isEmpty else { return }
+        func isGone(_ item: Item) -> Bool { paths.contains { item.path == $0 || item.path.hasPrefix($0 + "/") } }
         for index in findings.indices.reversed() {
             var finding = findings[index]
             // The copy that had to stay went away as an old file. Another one takes its place.
-            if let kept = finding.duplicate?.kept,
-                paths.contains(where: { kept.path == $0 || kept.path.hasPrefix($0 + "/") })
+            if let kept = finding.duplicate?.kept, isGone(kept), let next = finding.items.first(where: { !isGone($0) })
             {
-                finding = finding.keeping(finding.items[0])
+                finding = finding.keeping(next)
             }
-            finding.items.removeAll { item in paths.contains { item.path == $0 || item.path.hasPrefix($0 + "/") } }
+            finding.items.removeAll(where: isGone)
             if finding.items.isEmpty {
                 selected.remove(findings[index].id)
                 findings.remove(at: index)

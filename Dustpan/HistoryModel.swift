@@ -61,6 +61,12 @@ final class HistoryModel {
         return last
     }
 
+    /// The operation that has just ended, `nil` when the history does not work.
+    var newest: HistoryOperation.ID? { isUnavailable ? nil : operations.first?.id }
+
+    /// For "Put All Back" next to a summary: a later action elsewhere must not be undone from there.
+    func undoable(_ id: HistoryOperation.ID?) -> HistoryOperation? { lastUndoable?.id == id ? lastUndoable : nil }
+
     var days: [Day] {
         let found = operations.filter { operation in
             operation.entries.contains { entry in

@@ -30,7 +30,7 @@ struct OverviewView: View {
                         model.scan()
                     }
                     .pointerStyle(.link)
-                    .disabled(models.contains(where: \.isBusy) || docker.isBusy)
+                    .disabled(models.contains(where: \.isBusy) || docker.isWorking)
                 }
             }
             ScrollView {
@@ -71,7 +71,7 @@ struct OverviewView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .onChange(of: models.contains(where: \.isBusy) || docker.isBusy) { disk = .current }
+        .onChange(of: models.contains(where: \.isBusy) || docker.isWorking) { disk = .current }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             disk = .current
             hasFullAccess = FullDiskAccess.isGranted

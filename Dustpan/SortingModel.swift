@@ -14,11 +14,15 @@ final class SortingModel {
         var shown: Int
         /// The first of the reasons.
         var problem: Problem?
+        /// Only this one can be put back from here.
+        var operation: HistoryOperation.ID?
     }
 
     private(set) var moves: [SortMove] = []
     /// `nil` until the first scan.
     private(set) var plannedAt: Date?
+    /// macOS did not let the app look into Downloads (ERR-004).
+    private(set) var isUnreadable = false
     private(set) var isPlanning = false
     private(set) var isSorting = false
     private(set) var summary: Summary?
@@ -31,7 +35,14 @@ final class SortingModel {
     private let workspace: Workspace
     private var planning: Task<Void, Never>?
 
-    init(_ workspace: Workspace) { self.workspace = workspace }
+    init(_ workspace: Workspace) {
+        self.workspace = workspace
+        var used = workspace.preferences.current
+        workspace.preferences.observe { [weak self] new in
+            defer { used = new }
+            if used.sortRules != new.sortRules || used.exclusions != new.exclusions { self?.refresh() }
+        }
+    }
 
     /// Only the user starts the first one (FR-009).
     func plan() {
@@ -52,9 +63,10 @@ final class SortingModel {
         planning?.cancel()
         isPlanning = true
         planning = Task {
-            let moves = (try? await workspace.sorter.plan()) ?? []
+            let moves = try? await workspace.sorter.plan()
             guard !Task.isCancelled else { return }
-            self.moves = moves
+            self.moves = moves ?? []
+            isUnreadable = moves == nil
             plannedAt = .now
             isPlanning = false
         }
@@ -80,7 +92,8 @@ final class SortingModel {
                     moved: result.doneCount,
                     total: moves.count,
                     shown: result.lines.count { $0.outcome == .shown },
-                    problem: result.lines.lazy.compactMap { self.failures[$0.subject.id]?.problem }.first
+                    problem: result.lines.lazy.compactMap { self.failures[$0.subject.id]?.problem }.first,
+                    operation: history.newest
                 )
             }
             isSorting = false

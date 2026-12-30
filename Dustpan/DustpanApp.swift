@@ -54,7 +54,7 @@ struct DustpanApp: App {
         }
     }
 
-    private var isBusy: Bool { cleaning.isBusy || files.isBusy || apps.isBusy || docker.isBusy }
+    private var isBusy: Bool { cleaning.isBusy || files.isBusy || apps.isBusy || docker.isWorking }
 
     private func scan() {
         switch selection {
@@ -101,13 +101,13 @@ struct DustpanApp: App {
             CommandMenu("Item") {
                 Button("Scan Again", systemImage: "arrow.clockwise") { scan() }
                     .keyboardShortcut("r")
-                    .disabled(isBusy || cleaning.needsSetup)
+                    .disabled(isBusy || cleaning.needsSetup || (selection == .docker && docker.isBusy))
                 Button("Stop", systemImage: "stop.fill") {
                     for model in [cleaning, files, apps] { model.stop() }
                     docker.stop()
                 }
                 .keyboardShortcut(".")
-                .disabled(!isBusy)
+                .disabled(!isBusy && !docker.isStarting)
                 Divider()
                 Button(
                     selection == .docker ? "Delete Selected from Docker…" : "Move Selected to Trash…",

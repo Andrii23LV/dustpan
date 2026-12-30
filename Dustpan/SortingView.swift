@@ -24,6 +24,14 @@ struct SortingView: View {
                             Button("Scan", systemImage: "arrow.clockwise", action: scan).pointerStyle(.link)
                         }
                     }
+                } else if sorting.isUnreadable {
+                    ContentUnavailableView {
+                        Label("Dustpan can't look into Downloads", systemImage: "lock")
+                    } description: {
+                        Text("Allow access in System Settings › Privacy & Security › Files & Folders, then scan again.")
+                    } actions: {
+                        Button("Scan Again", systemImage: "arrow.clockwise", action: scan).pointerStyle(.link)
+                    }
                 } else if sorting.moves.isEmpty {
                     ContentUnavailableView("Downloads is already tidy", systemImage: "checkmark.circle")
                 } else {
@@ -112,7 +120,7 @@ struct SortingView: View {
                 }
                 .monospacedDigit()
                 Spacer(minLength: 0)
-                if let last = history.lastUndoable, last.kind == .sort {
+                if let last = history.undoable(summary.operation) {
                     Button("Put All Back", systemImage: "arrow.uturn.backward") {
                         Task { await history.restore(last.entries) }
                     }
@@ -269,26 +277,24 @@ extension SortRule.Condition {
 
 /// A new rule, or a change of an old one.
 private struct SortRuleEditor: View {
-    @State var rule: SortRule
-    let sorting: SortingModel
-    let home: String
-    let save: (SortRule) -> Void
-    @State private var isChoosing = false
-    @State private var matches: Int?
-    @Environment(\.dismiss) private var dismiss
+    /// A row keeps its text as typed and its place among the others.
+    private struct Row: Identifiable {
+        let id = UUID()
+        var field = Field.name
+        var text = ""
+
+        var condition: SortRule.Condition {
+            switch field {
+            case .name: .nameContains(text)
+            case .type: .fileExtension(text)
+            case .age: .olderThan(days: Int(text.trimmingCharacters(in: .whitespaces)) ?? 0)
+            case .source: .downloadedFrom(text)
+            }
+        }
+    }
 
     private enum Field: CaseIterable {
         case name, type, age, source
-
-        init(_ condition: SortRule.Condition) {
-            self =
-                switch condition {
-                case .nameContains: .name
-                case .fileExtension: .type
-                case .olderThan: .age
-                case .downloadedFrom: .source
-                }
-        }
 
         var title: LocalizedStringResource {
             switch self {
@@ -299,39 +305,72 @@ private struct SortRuleEditor: View {
             }
         }
 
-        func condition(_ text: String) -> SortRule.Condition {
+        var prompt: LocalizedStringResource {
             switch self {
-            case .name: .nameContains(text)
-            case .type: .fileExtension(text)
-            case .age: .olderThan(days: 7)
-            case .source: .downloadedFrom(text)
+            case .name: "invoice"
+            case .type: "pdf, docx"
+            case .age: "Days"
+            case .source: "example.com"
             }
         }
     }
 
-    private var isFolderFine: Bool { !rule.folder.isEmpty && sorting.accepts(rule.folder) }
+    let sorting: SortingModel
+    let home: String
+    let save: (SortRule) -> Void
+    @State private var original: SortRule
+    @State private var rows: [Row]
+    @State private var isChoosing = false
+    @State private var matches: Int?
+    @Environment(\.dismiss) private var dismiss
+
+    init(rule: SortRule, sorting: SortingModel, home: String, save: @escaping (SortRule) -> Void) {
+        self.sorting = sorting
+        self.home = home
+        self.save = save
+        _original = State(initialValue: rule)
+        _rows = State(
+            initialValue: rule.conditions.map { condition in
+                switch condition {
+                case .nameContains(let text): Row(field: .name, text: text)
+                case .fileExtension(let text): Row(field: .type, text: text)
+                case .olderThan(let days): Row(field: .age, text: String(days))
+                case .downloadedFrom(let text): Row(field: .source, text: text)
+                }
+            }
+        )
+    }
+
+    private var rule: SortRule {
+        var rule = original
+        rule.conditions = rows.map(\.condition)
+        return rule
+    }
+
+    private var isFolderFine: Bool { !original.folder.isEmpty && sorting.accepts(original.folder) }
     private var isComplete: Bool {
-        !rule.name.trimmingCharacters(in: .whitespaces).isEmpty && !rule.conditions.isEmpty
-            && rule.conditions.allSatisfy(\.isComplete) && isFolderFine
+        !original.name.trimmingCharacters(in: .whitespaces).isEmpty && !rows.isEmpty
+            && rows.allSatisfy(\.condition.isComplete) && isFolderFine
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Sorting Rule").font(.headline)
-            TextField("Rule name", text: $rule.name).textFieldStyle(.roundedBorder)
+            TextField("Rule name", text: $original.name).textFieldStyle(.roundedBorder)
             VStack(alignment: .leading, spacing: 8) {
                 Text("All of these must be true").font(.callout).foregroundStyle(.quiet)
-                ForEach(rule.conditions.indices, id: \.self) { index in row(at: index) }
+                ForEach(rows) { row in line(of: binding(to: row)) }
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
+                    let folder = original.folder
                     Text("Move to")
-                    Text(rule.folder.isEmpty ? String(localized: "No folder yet") : rule.folder.placeText(home: home))
-                        .foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle).help(rule.folder)
+                    Text(folder.isEmpty ? String(localized: "No folder yet") : folder.placeText(home: home))
+                        .foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle).help(folder)
                     Spacer()
                     Button("Choose…", systemImage: "folder") { isChoosing = true }.pointerStyle(.link)
                 }
-                if !rule.folder.isEmpty, !isFolderFine {
+                if !original.folder.isEmpty, !isFolderFine {
                     Text("Files can't go there: the place is protected, on another disk, or it is Downloads itself.")
                         .font(.callout).foregroundStyle(.blocked)
                 }
@@ -356,7 +395,7 @@ private struct SortRuleEditor: View {
         .padding(22)
         .frame(width: 480)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
-            if let url = try? result.get() { rule.folder = url.path }
+            if let url = try? result.get() { original.folder = url.path }
         }
         .task(id: rule) {
             matches = nil
@@ -370,63 +409,44 @@ private struct SortRuleEditor: View {
         }
     }
 
-    private func row(at index: Int) -> some View {
+    /// By ID: a text field may write its value once more after its row is gone.
+    private func binding(to row: Row) -> Binding<Row> {
+        Binding {
+            rows.first { $0.id == row.id } ?? row
+        } set: { new in
+            if let index = rows.firstIndex(where: { $0.id == row.id }) { rows[index] = new }
+        }
+    }
+
+    private func line(of row: Binding<Row>) -> some View {
         HStack {
-            Picker(
-                "Condition",
-                selection: Binding {
-                    Field(rule.conditions[index])
-                } set: { field in
-                    rule.conditions[index] = field.condition(text(at: index).wrappedValue)
-                }
-            ) { ForEach(Field.allCases, id: \.self) { Text($0.title).tag($0) } }
+            Picker("Condition", selection: row.field) {
+                ForEach(Field.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
             .labelsHidden()
             .frame(width: 170)
-            if case .olderThan(let days) = rule.conditions[index] {
-                TextField(
-                    "Days",
-                    value: Binding {
-                        days
-                    } set: {
-                        rule.conditions[index] = .olderThan(days: max(0, $0))
-                    },
-                    format: .number
-                )
-                .textFieldStyle(.roundedBorder)
-            } else {
-                TextField(prompt(at: index), text: text(at: index)).textFieldStyle(.roundedBorder)
+            TextField(text: row.text, prompt: Text(row.wrappedValue.field.prompt)) {
+                Text(row.wrappedValue.field.title)
             }
+            .textFieldStyle(.roundedBorder)
+            .labelsHidden()
             Group {
-                Button("Remove Condition", systemImage: "minus.circle") { rule.conditions.remove(at: index) }
-                    .disabled(rule.conditions.count == 1)
+                Button("Remove Condition", systemImage: "minus.circle") {
+                    rows.removeAll { $0.id == row.wrappedValue.id }
+                }
+                .disabled(rows.count == 1)
                 Button("Add Condition", systemImage: "plus.circle") {
-                    rule.conditions.insert(.nameContains(""), at: index + 1)
+                    let index = rows.firstIndex { $0.id == row.wrappedValue.id } ?? rows.count - 1
+                    rows.insert(Row(), at: index + 1)
                 }
             }
             .buttonStyle(.borderless)
             .labelStyle(.iconOnly)
         }
         .pointerStyle(.link)
-    }
-
-    private func prompt(at index: Int) -> LocalizedStringKey {
-        switch Field(rule.conditions[index]) {
-        case .type: "pdf, docx"
-        case .source: "example.com"
-        case .name, .age: "invoice"
-        }
-    }
-
-    private func text(at index: Int) -> Binding<String> {
-        Binding {
-            // The row may be drawn once more after its condition is gone.
-            guard rule.conditions.indices.contains(index) else { return "" }
-            return switch rule.conditions[index] {
-            case .nameContains(let text), .fileExtension(let text), .downloadedFrom(let text): text
-            case .olderThan: ""
-            }
-        } set: { text in
-            rule.conditions[index] = Field(rule.conditions[index]).condition(text)
+        .onChange(of: row.wrappedValue.field) { old, new in
+            // "invoice" is no number of days, and 7 is no name.
+            if new == .age { row.wrappedValue.text = "7" } else if old == .age { row.wrappedValue.text = "" }
         }
     }
 }

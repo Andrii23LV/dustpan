@@ -181,6 +181,8 @@ private struct DockerUnavailableView: View {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
                         Text("Starting…").foregroundStyle(.quiet)
+                        // Docker goes on; only the waiting ends.
+                        Button("Stop", systemImage: "stop.fill") { model.stop() }.pointerStyle(.link)
                     }
                 } else {
                     Button("Start Docker Desktop", systemImage: "play.fill") { model.start() }

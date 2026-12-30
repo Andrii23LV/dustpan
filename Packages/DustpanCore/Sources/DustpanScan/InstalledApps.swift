@@ -7,6 +7,8 @@ struct InstalledApps {
     struct App {
         var path: String
         var bundleID: String?
+        /// Excluded by the user, for example. Never suggested, but its settings are in use.
+        var isProtected = false
         var name: String { ((path as NSString).lastPathComponent as NSString).deletingPathExtension }
     }
 
@@ -32,8 +34,8 @@ struct InstalledApps {
                     continue
                 }
                 let bundleID = Bundle(path: path)?.bundleIdentifier
-                guard bundleID?.lowercased().hasPrefix("com.apple.") != true, !places.contains(path) else { continue }
-                apps.append(App(path: path, bundleID: bundleID))
+                guard bundleID?.lowercased().hasPrefix("com.apple.") != true else { continue }
+                apps.append(App(path: path, bundleID: bundleID, isProtected: places.contains(path)))
             }
         }
         apps.sort { $0.path < $1.path }

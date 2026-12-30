@@ -11,6 +11,7 @@ public struct AppsScanner: Sendable {
     let caskrooms: [String]
     let launchFolders: [String]
     /// Without Full Disk Access macOS would ask the user about every container.
+    let isLoaded: @Sendable (_ label: String, _ isDaemon: Bool) -> Bool
     let seesContainers: Bool
     /// In a dry run the app stays, and its leftovers are still shown.
     let isDryRun: Bool
@@ -27,6 +28,7 @@ public struct AppsScanner: Sendable {
             appFolders: [settings.home + "/Applications"],
             caskrooms: [settings.home + "/Caskroom"],
             launchFolders: [settings.home + "/Library/LaunchAgents"],
+            isLoaded: { _, _ in true },
             seesContainers: true
         )
     }
@@ -39,6 +41,7 @@ public struct AppsScanner: Sendable {
         appFolders: [String]? = nil,
         caskrooms: [String] = ["/opt/homebrew/Caskroom", "/usr/local/Caskroom"],
         launchFolders: [String]? = nil,
+        isLoaded: @escaping @Sendable (_ label: String, _ isDaemon: Bool) -> Bool = AppsScanner.isLoaded,
         seesContainers: Bool = FullDiskAccess.isGranted
     ) {
         self.settings = settings
@@ -50,6 +53,7 @@ public struct AppsScanner: Sendable {
         self.launchFolders =
             launchFolders
             ?? ["/Library/LaunchAgents", "/Library/LaunchDaemons", settings.home + "/Library/LaunchAgents"]
+        self.isLoaded = isLoaded
         self.seesContainers = seesContainers
     }
 
@@ -69,7 +73,7 @@ public struct AppsScanner: Sendable {
         let processes = RunningProcesses()
         let background = backgroundItems()
         let casks = casks()
-        for app in installed.apps {
+        for app in installed.apps where !app.isProtected {
             guard !Task.isCancelled else { return }
             send(.checking(app.path))
             guard let reason = reason(for: app) else { continue }
@@ -120,12 +124,23 @@ public struct AppsScanner: Sendable {
         _ background: [BackgroundItem]
     ) -> [Blocker] {
         if processes.user(of: app.path) != nil { return [.inUse(by: app.name)] }
-        return background.contains { $0.belongs(to: app) } ? [.backgroundItem] : []
+        // Turned off in System Settings, the item leaves its file behind.
+        let isActive = background.contains { $0.belongs(to: app) && isLoaded($0.label, $0.isDaemon) }
+        return isActive ? [.backgroundItem] : []
+    }
+
+    /// Whether launchd knows the item now. Without a clear "no" it does.
+    package static func isLoaded(_ label: String, isDaemon: Bool) -> Bool {
+        guard !label.isEmpty else { return true }
+        let service = (isDaemon ? "system/" : "gui/\(getuid())/") + label
+        // 113: there is no such service.
+        return (try? Command("/bin/launchctl").run(["print", service], accepting: [0, 113]).status) != 113
     }
 
     /// Something launchd starts by itself.
     private struct BackgroundItem {
         var label: String
+        var isDaemon: Bool
         var programs: [String]
         var bundleIDs: [String]
 
@@ -146,6 +161,7 @@ public struct AppsScanner: Sendable {
                 let ids = list["AssociatedBundleIdentifiers"]
                 return BackgroundItem(
                     label: list["Label"] as? String ?? "",
+                    isDaemon: folder.hasSuffix("Daemons"),
                     programs: arguments + [list["Program"] as? String].compactMap(\.self),
                     bundleIDs: ids as? [String] ?? [ids as? String].compactMap(\.self)
                 )
@@ -214,7 +230,8 @@ public struct AppsScanner: Sendable {
         let processes = RunningProcesses()
         switch item.reason {
         case .notLaunched, .launchUnknown:
-            guard let app = installed.apps.first(where: { $0.path == item.path }), reason(for: app) != nil
+            guard let app = installed.apps.first(where: { $0.path == item.path && !$0.isProtected }),
+                reason(for: app) != nil
             else { return false }
             return blockers(of: app, processes, backgroundItems()).isEmpty
         case .leftover(let bundleID, let app):
