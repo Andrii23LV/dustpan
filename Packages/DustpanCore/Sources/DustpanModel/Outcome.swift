@@ -28,6 +28,8 @@ public enum Problem: Error, Codable, Hashable, Sendable {
     /// A container started to use it after the scan.
     case inUse
     case docker(String)
+    /// Docker took some tags off the image and then stopped.
+    case tagsRemoved([String], message: String)
 }
 
 public enum Outcome: Hashable, Sendable {

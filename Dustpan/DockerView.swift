@@ -12,9 +12,16 @@ struct DockerView: View {
                 if model.isScanning {
                     ProgressView().controlSize(.small)
                 } else if model.content != nil {
-                    Text("Docker is running on this Mac").font(.callout).foregroundStyle(.secondary)
+                    Group {
+                        if model.state != nil {
+                            Text("Docker is running on this Mac")
+                        } else if let date = model.scannedAt {
+                            Text("Scanned \(date.relativeText)")
+                        }
+                    }
+                    .font(.callout).foregroundStyle(.secondary)
                 }
-                if model.state != nil {
+                if model.state != nil || model.content != nil {
                     Button("Scan Again", systemImage: "arrow.clockwise") { model.scan() }
                         .pointerStyle(.link)
                         .disabled(model.isBusy)
@@ -27,10 +34,11 @@ struct DockerView: View {
                 } else {
                     list
                 }
-                DockerBar(model: model, history: history)
             } else {
                 DockerUnavailableView(model: model).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            // What was deleted stays on the screen even when Docker is gone (FR-006).
+            if model.content != nil || model.summary != nil { DockerBar(model: model, history: history) }
         }
         .sheet(item: $model.confirmation) { DockerConfirmationSheet(confirmation: $0, model: model, history: history) }
     }
@@ -87,7 +95,7 @@ struct DockerView: View {
             count(.volume) { "\($0) volumes" },
         ].compactMap(\.self)
         guard !parts.isEmpty else { return nil }
-        let size = items.reduce(0) { $0 + $1.size }
+        let size = items.totalSize
         return String(localized: "In use: \(parts.formatted(.list(type: .and))), \(size.aboutText)")
     }
 }
@@ -144,7 +152,7 @@ private struct DockerRow: View {
         } recovery: {
             if isVolume {
                 Button(role: .destructive) {
-                    model.confirmation = DockerModel.Confirmation(rows: [row])
+                    model.confirm([row])
                 } label: {
                     Text(row.id == .unnamedVolumes ? "Delete Volumes…" : "Delete Volume…").foregroundStyle(.red)
                 }
@@ -160,7 +168,7 @@ private struct DockerRow: View {
         }
         .padding(.vertical, 4)
         .contentShape(.rect)
-        .help(row.items.count == 1 ? row.items[0].details : "")
+        .help(row.items.count == 1 ? row.items[0].details(separator: " · ") : "")
     }
 
     /// The row of several things says how many of them stayed.
@@ -178,7 +186,7 @@ private struct DockerUnavailableView: View {
     let model: DockerModel
 
     var body: some View {
-        switch model.state {
+        switch model.isStarting ? .notRunning : model.state {
         case nil:
             message("Nothing checked yet", nil) { scanButton("Scan") }
         case .notRunning:
@@ -256,7 +264,7 @@ private struct DockerBar: View {
                 } else if model.chosen.isEmpty {
                     Text("Nothing selected").foregroundStyle(.secondary)
                 } else {
-                    let size = model.chosen.reduce(0) { $0 + $1.size }
+                    let size = model.chosen.flatMap(\.items).totalSize
                     HStack(spacing: 6) {
                         Text("\(model.chosen.count) of \(model.rows.count) selected, \(size.aboutText)")
                             .monospacedDigit()
@@ -297,7 +305,9 @@ private struct DockerSummary: View {
 
     var body: some View {
         Label {
-            if summary.shown > 0 {
+            if summary.isUnavailable {
+                Text("Nothing was deleted: Docker stopped or switched to another context.")
+            } else if summary.shown > 0 {
                 Text("Test mode: \(summary.shown) items would be deleted. Nothing in Docker has changed.")
             } else {
                 HStack(spacing: 6) {
@@ -307,7 +317,7 @@ private struct DockerSummary: View {
                 }
             }
         } icon: {
-            if failures > 0 {
+            if failures > 0 || summary.isUnavailable {
                 Image(systemName: "exclamationmark.triangle").foregroundStyle(Color(.blockedReason))
             } else {
                 Image(systemName: summary.shown > 0 ? "testtube.2" : "checkmark.circle.fill")
@@ -319,7 +329,10 @@ private struct DockerSummary: View {
     }
 
     private var note: LocalizedStringResource {
-        if failures > 0 { return "\(failures) stayed in place." }
+        if failures > 0 {
+            let text = String(localized: summary.reason?.problem?.text ?? "Result unknown")
+            return failures == 1 ? "Not deleted. \(text)" : "\(failures) not deleted. \(text)"
+        }
         if summary.deleted.count < summary.total { return "You stopped the rest." }
         // Docker keeps everything in one big file that shrinks later (FR-216).
         return "macOS may get the space back a little later."
@@ -334,7 +347,7 @@ struct DockerConfirmationSheet: View {
 
     var body: some View {
         let items = confirmation.items
-        let size = items.reduce(0) { $0 + $1.size }
+        let size = items.totalSize
         let guaranteed = items.reduce(0) { $0 + $1.guaranteedSize }
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
@@ -362,7 +375,9 @@ struct DockerConfirmationSheet: View {
                             SymbolIcon(name: item.kind.symbol)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(item.title).lineLimit(1).truncationMode(.middle)
-                                Text(item.details).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                                // One under another: every tag that goes has to be seen (FR-210).
+                                Text(item.details(separator: "\n")).font(.callout).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 if item.kind == .image {
                                     Text(row.recovery).font(.callout).foregroundStyle(.secondary)
                                 }
@@ -375,7 +390,14 @@ struct DockerConfirmationSheet: View {
                 }
             }
             .listStyle(.bordered)
-            .frame(height: min(340, items.reduce(20) { $0 + ($1.kind == .image ? 62 : 46) }))
+            .frame(
+                height: min(
+                    340,
+                    items.reduce(20) {
+                        $0 + ($1.kind == .image ? 62 : 46) + CGFloat($1.tags.count > 1 ? $1.tags.count * 16 : 0)
+                    }
+                )
+            )
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { model.confirmation = nil }.pointerStyle(.link)

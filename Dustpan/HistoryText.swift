@@ -12,6 +12,17 @@ extension Reason {
         case .cache(let cache): cache.consequence
         case .ignoredInWorktree: "Was not in git, so it is kept in the Trash"
         case .unusedInDocker: "Was not in use"
+        case .added(let days): "Added \(days) days ago, last opened unknown"
+        case .unchanged(let days): "Unchanged for \(days) days, other dates unknown"
+        case .installer(_, isCertain: true): "Installer, already installed"
+        case .installer(let app, isCertain: false): "Probably the installer of \(app), which is installed"
+        case .duplicate(let path): "Same contents as “\((path as NSString).lastPathComponent)”"
+        case .notLaunched(let days): "Last launched \(days) days ago"
+        case .launchUnknown: "Last launch unknown"
+        case .leftover(_, let app):
+            "Left by “\(((app as NSString).lastPathComponent as NSString).deletingPathExtension)”"
+        case .sorted(let rule?): "Rule “\(rule)”"
+        case .sorted(nil): "File type"
         }
     }
 }
@@ -38,6 +49,8 @@ extension Problem {
         case .leftovers: "Some files could not be deleted and are still in its folder"
         case .inUse: "A container uses it now"
         case .docker(let message): "Docker refused: \(message)"
+        case .tagsRemoved(let tags, let message):
+            "Only some tags are gone: \(tags.formatted(.list(type: .and))). Docker refused: \(message)"
         }
     }
 }
@@ -109,6 +122,7 @@ extension HistoryOperation {
             return count == 1 ? "Deleted from Docker: \(name)" : "Deleted from Docker: \(count) items"
         }
         if changed.isEmpty { return count == 1 ? "Not moved: \(name)" : "Not moved: \(count) items" }
+        if kind == .sort { return count == 1 ? "Sorted: \(name)" : "Sorted: \(count) files" }
         let worktrees = subjects.count { $0.kind == .worktree }
         if worktrees > 0, worktrees < count { return "Cleaned up: \(count) items" }
         if count == 1 { return worktrees == 1 ? "Worktree removed: \(name)" : "To Trash: \(name)" }
@@ -125,13 +139,16 @@ extension HistoryOperation {
 
     var subtitle: LocalizedStringResource? {
         let subjects = subjects
-        if kind != .restore, subjects.count == 1 {
+        if kind != .restore, subjects.count == 1, kind != .sort || changed.isEmpty {
             return changed.isEmpty ? subjects[0].stateText : subjects[0].reason.text
         }
         if kind == .delete { return "\(subjects.prefix(3).map(\.displayName).formatted(.list(type: .and)))" }
-        // For a restore, the folder the items went back to.
+        // For a restore, the folder the items went back to. For sorting, where they are now.
         let folders = Set(
-            subjects.map { (($0.originalPath as NSString).deletingLastPathComponent as NSString).lastPathComponent }
+            subjects.map {
+                let path = kind == .sort ? $0.resultPath ?? $0.originalPath : $0.originalPath
+                return ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent
+            }
         )
         guard !folders.isEmpty else { return nil }
         guard folders.count <= 3 else {
@@ -156,7 +173,7 @@ extension HistoryOperation {
             let date = entries.filter { $0.state == .restored }.map(\.updatedAt).max() ?? startedAt
             return
                 "Put back on \(date.formatted(.dateTime.day().month(.wide))) at \(date.formatted(date: .omitted, time: .shortened))"
-        case .gone: return "No longer in the Trash"
+        case .gone: return kind == .sort ? "No longer in its folder" : "No longer in the Trash"
         case .nothingDone: return entries.allSatisfy { $0.state == .shown } ? "Shown only" : "Nothing changed"
         case .unknown: return "Result unknown"
         }

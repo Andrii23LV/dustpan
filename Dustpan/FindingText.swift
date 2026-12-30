@@ -84,6 +84,7 @@ extension Blocker {
         case .inUse(let name): "in use by “\(name)”"
         case .cloudOnly: "some files are only in iCloud"
         case .unreadable: "some files can't be read"
+        case .backgroundItem: "starts by itself in the background"
         }
     }
 
@@ -97,6 +98,7 @@ extension Blocker {
         case .locked: "Unlock it with git worktree unlock if you no longer need it"
         case .noLockfile: "Without a lockfile, the same versions can't be installed again"
         case .inUse(let name): "Quit “\(name)”, then scan again"
+        case .backgroundItem: "Turn it off in System Settings › General › Login Items, then scan again"
         case .folderMissing: "Git still remembers it. The command git worktree prune cleans up such records"
         default: nil
         }
@@ -109,7 +111,7 @@ extension Problem {
         switch self {
         case .changed, .reasonExpired, .missing: "Scan again to see the current state"
         case .noPermission: "Allow access in System Settings, then press Try Again"
-        case .docker, .inUse: "Look at it in Docker, then scan again"
+        case .docker, .tagsRemoved, .inUse: "Look at it in Docker, then scan again"
         case .git: "Look at the worktree in a terminal, then press Try Again"
         default: "Check it in Finder. Nothing has been deleted"
         }

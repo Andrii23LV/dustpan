@@ -16,6 +16,11 @@ extension Executor {
         return try await perform(items, kind: .delete, undoOf: nil, name: \.name, progress: progress) {
             item,
             operation in
+            var item = item
+            // The scan may be old, and the history keeps this number for good.
+            if item.kind == .buildCache, let size = try? docker.oldCacheSize(context) {
+                (item.size, item.guaranteedSize) = (size, size)
+            }
             let entry = try journal.addIntent(
                 item.record,
                 linkCount: 1,
@@ -37,23 +42,63 @@ extension Executor {
     private func remove(_ item: DockerItem, context: String, docker: Docker) -> Outcome {
         do {
             if let problem = try Self.check(item, context: context, docker: docker) { return .skipped(problem) }
-            // Every tag on its own: an ID with several tags would need "--force" (FR-210).
-            var references = [item.id]
-            if item.kind == .image, let digest = item.digests.first {
-                references = item.tags.isEmpty ? [digest] : item.tags
-            }
-            var isDone = true
-            for reference in references {
-                let isRemoved = try mutator.removeDocker(item.kind, reference, context: context, docker: docker)
-                isDone = isDone && isRemoved
-            }
-            return isDone ? .done : .shown
-        } catch let failure as Command.Failure {
-            // Killed halfway, the command may still have reached Docker.
-            guard !failure.isTimeout else { return .unknown }
-            return .failed(.docker(failure.message.trimmingCharacters(in: .whitespacesAndNewlines)))
         } catch {
-            return .failed(Problem(error))
+            // Only a question so far: whatever went wrong, nothing was touched.
+            return .skipped(Self.problem(error))
+        }
+        var removed: [String] = []
+        do {
+            // Every name on its own: an ID with several tags would need "--force" (FR-210).
+            for reference in item.references {
+                guard try mutator.removeDocker(item.kind, reference, context: context, docker: docker) else {
+                    return .shown
+                }
+                removed.append(reference)
+            }
+            return .done
+        } catch {
+            // The connection may have broken after Docker got the request, so only Docker knows what happened.
+            let problem = Self.problem(error)
+            switch Self.presence(of: item, context: context, docker: docker) {
+            case .gone: return .done
+            case nil: return .unknown
+            // Killed halfway, the command may still have reached Docker.
+            case .there where (error as? Command.Failure)?.isTimeout == true: return .unknown
+            case .there where removed.isEmpty: return .failed(problem)
+            case .there, .changed:
+                guard case .docker(let message) = problem else { return .unknown }
+                return .failed(.tagsRemoved(removed, message: message))
+            }
+        }
+    }
+
+    private static func problem(_ error: any Error) -> Problem {
+        guard let failure = error as? Command.Failure else { return Problem(error) }
+        return .docker(failure.message.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    private enum Presence { case there, changed, gone }
+
+    /// - Returns: `nil` when Docker does not say.
+    private static func presence(of item: DockerItem, context: String, docker: Docker?) -> Presence? {
+        guard let docker else { return nil }
+        do {
+            switch item.kind {
+            case .buildCache:
+                let size = try docker.oldCacheSize(context)
+                return size == 0 ? .gone : size == item.size ? .there : nil
+            case .image:
+                guard let now = try docker.images(context, ids: [item.id]).first else { return .gone }
+                return now.tags == item.tags && now.digests == item.digests ? .there : .changed
+            case .container:
+                return try docker.containers(context).contains { $0.id == item.id } ? .there : .gone
+            case .volume:
+                // Another volume may have the same name already (FR-211).
+                let now = try docker.volumes(context, names: [item.id]).first
+                return now != nil && now?.createdAt == item.createdAt ? .there : .gone
+            }
+        } catch {
+            return nil
         }
     }
 
@@ -79,7 +124,7 @@ extension Executor {
             return try docker.containers(context).contains { $0.volumes.contains(item.id) } ? .inUse : nil
         case .buildCache:
             // Docker itself takes only records that are old enough.
-            return nil
+            return item.size > 0 ? nil : .missing
         }
     }
 
@@ -87,18 +132,10 @@ extension Executor {
     static func recoverDocker(_ journal: Journal, _ docker: Docker?) throws {
         for entry in try journal.operations().flatMap(\.entries) where entry.state == .intended {
             guard let record = entry.docker else { continue }
-            let isThere: Bool? =
-                switch record.item.kind {
-                case .buildCache: nil
-                case .image: try? docker?.images(record.context, ids: [record.item.id]).isEmpty == false
-                case .container:
-                    try? docker?.containers(record.context).contains { $0.id == record.item.id }
-                case .volume: try? docker?.volumes(record.context, names: [record.item.id]).isEmpty == false
-                }
-            switch isThere {
-            case true?: try journal.update(entry.id, state: .skipped, problem: .interrupted, at: .now)
-            case false?: try journal.update(entry.id, state: .done, at: .now)
-            case nil: try journal.update(entry.id, state: .unknown, at: .now)
+            switch presence(of: record.item, context: record.context, docker: docker) {
+            case .there: try journal.update(entry.id, state: .skipped, problem: .interrupted, at: .now)
+            case .gone: try journal.update(entry.id, state: .done, at: .now)
+            case .changed, nil: try journal.update(entry.id, state: .unknown, at: .now)
             }
         }
     }

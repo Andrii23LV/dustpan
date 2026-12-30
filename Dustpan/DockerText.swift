@@ -25,15 +25,15 @@ extension DockerItem {
     }
 
     /// Every tag that will go (FR-210), and the dates.
-    var details: String {
+    func details(separator: String) -> String {
         var parts: [String] = []
-        if tags.count > 1 { parts.append(tags.joined(separator: ", ")) }
+        if tags.count > 1 { parts += tags }
         switch kind {
         case .buildCache: parts.append("docker builder prune --filter until=720h")
         case .container: if let stoppedAt { parts.append(String(localized: "Stopped \(stoppedAt.agoText)")) }
         case .image, .volume: if let createdAt { parts.append(String(localized: "Created \(createdAt.agoText)")) }
         }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: separator)
     }
 }
 
@@ -86,7 +86,7 @@ extension DockerContent.Row {
         case .buildCache: "Will be made again"
         case .untaggedImages, .stoppedContainers, .unnamedVolumes: "Can't be restored"
         case .item where items[0].kind == .volume: "Can't be restored"
-        case .item where items[0].pullReference == nil: "Rebuild only"
+        case .item where items[0].pullReferences.isEmpty: "Rebuild only"
         case .item: "docker pull, if the registry has it"
         }
     }

@@ -21,7 +21,7 @@ private struct DockerFixture {
         try #require(await DockerScanner(executable: demo.executable).scan().content)
     }
 
-    func executor(isDryRun: Bool = false) throws -> Executor {
+    func executor(isDryRun: Bool = false, hasDocker: Bool = true) throws -> Executor {
         let home = fixture.home
         return try Executor(
             .init(
@@ -33,8 +33,19 @@ private struct DockerFixture {
                 isStillValid: { _ in false }
             ),
             mutator: isDryRun ? DryRunMutator() : LiveMutator(),
-            docker: Docker(executable: demo.executable)
+            docker: hasDocker ? Docker(executable: demo.executable) : nil
         )
+    }
+
+    func set(_ file: String, _ text: String = "") throws {
+        try text.write(toFile: demo.folder + "/" + file, atomically: true, encoding: .utf8)
+    }
+
+    /// The app stopped before it wrote down any result.
+    func crash(_ content: DockerContent) async throws {
+        let executor = try executor(isDryRun: true)
+        _ = try await executor.removeFromDocker(content.items, context: content.context)
+        try await executor.forgetResults()
     }
 
     /// Only the commands that change something.
@@ -102,7 +113,7 @@ func `FR-206 a container that is not stopped cannot be chosen`(status: String) a
     try docker.demo.addImage(3, tags: [], size: "1MB", created: DockerFixture.ago(9), digest: false)
     let items = try await docker.content().rows.flatMap(\.items)
     #expect(items.map(\.isBuiltHere) == [true, false, false])
-    #expect(items.map(\.pullReference) == [nil, "node@" + other, nil])
+    #expect(items.map(\.pullReferences) == [[], ["node@" + other], []])
 }
 
 // MARK: Removal
@@ -225,16 +236,96 @@ func `FR-206 a container that is not stopped cannot be chosen`(status: String) a
     try docker.demo.addVolume("there", size: "1GB", created: DockerFixture.ago(9))
     try docker.demo.addVolume("gone", size: "1GB", created: DockerFixture.ago(9))
     let content = try await docker.content()
-    do {
-        let executor = try docker.executor(isDryRun: true)
-        _ = try await executor.removeFromDocker(content.items, context: content.context)
-        try await executor.forgetResults()
-    }
+    try await docker.crash(content)
     try FileManager.default.removeItem(atPath: docker.demo.folder + "/volume/gone.json")
     let entries = try await docker.executor().history()[0].entries
     #expect(entries.first { $0.name == "gone" }?.state == .done)
     #expect(entries.first { $0.name == "there" }?.state == .skipped)
     #expect(entries.first { $0.name == "there" }?.problem == .interrupted)
+}
+
+@Test func `SAFE-003 without Docker nobody knows how a removal ended`() async throws {
+    let docker = try DockerFixture()
+    try docker.demo.addVolume("data", size: "1GB", created: DockerFixture.ago(9))
+    try docker.demo.addImage(1, tags: ["app:dev"], size: "1GB", created: DockerFixture.ago(9))
+    try await docker.crash(docker.content())
+    let entries = try await docker.executor(hasDocker: false).history()[0].entries
+    #expect(entries.map(\.state) == [.unknown, .unknown])
+}
+
+@Test func `SAFE-003 FR-211 another volume with the same name does not hide the loss`() async throws {
+    let docker = try DockerFixture()
+    try docker.demo.addVolume("data", size: "1GB", created: DockerFixture.ago(9))
+    try docker.demo.addImage(1, tags: ["app:dev", "app:latest"], size: "1GB", created: DockerFixture.ago(9))
+    try await docker.crash(docker.content())
+    try docker.demo.addVolume("data", size: "0B", created: DockerFixture.ago(0))
+    try docker.demo.addImage(1, tags: ["app:latest"], size: "1GB", created: DockerFixture.ago(9))
+    let entries = try await docker.executor().history()[0].entries
+    #expect(entries.first { $0.name == "data" }?.state == .done)
+    #expect(entries.first { $0.name != "data" }?.state == .unknown)
+}
+
+@Test func `FR-210 tags that are gone are named when the next one is refused`() async throws {
+    let docker = try DockerFixture()
+    // Without digests, as in the older image store.
+    try docker.demo.addImage(1, tags: ["web:1", "web:2"], size: "1GB", created: DockerFixture.ago(9), digest: false)
+    try docker.set("refuse-name", "web:2")
+    let content = try await docker.content()
+    let result = try await docker.executor().removeFromDocker(content.items, context: content.context)
+    let message = "Error response from daemon: conflict: web:2"
+    #expect(result.lines.map(\.outcome) == [.failed(.tagsRemoved(["web:1"], message: message))])
+}
+
+@Test func `FR-210 an image is asked to go by every name it has`() {
+    func references(_ tags: [String], _ digests: [String]) -> [String] {
+        DockerItem(kind: .image, id: "sha256:1", tags: tags, digests: digests).references
+    }
+    #expect(references([], []) == ["sha256:1"])
+    #expect(references(["app:a", "app:b"], []) == ["app:a", "app:b"])
+    #expect(references(["app:a"], ["app@sha256:1", "mirror/app@sha256:1"]) == ["app:a", "mirror/app@sha256:1"])
+    #expect(references([], ["a@sha256:1", "b@sha256:1"]) == ["a@sha256:1", "b@sha256:1"])
+    #expect(references(["localhost:5000/app:a"], ["localhost:5000/app@sha256:1"]) == ["localhost:5000/app:a"])
+}
+
+@Test func `SAFE-011 a lost connection is not taken for a refusal`() async throws {
+    let docker = try DockerFixture()
+    try docker.demo.addVolume("data", size: "1GB", created: DockerFixture.ago(9))
+    try docker.set("lose-volume")
+    let content = try await docker.content()
+    let result = try await docker.executor().removeFromDocker(content.items, context: content.context)
+    #expect(result.lines.map(\.outcome) == [.done], "Docker says it is gone")
+}
+
+@Test func `SAFE-004 an unanswered question leaves everything in place`() async throws {
+    let docker = try DockerFixture()
+    try docker.demo.addVolume("data", size: "1GB", created: DockerFixture.ago(9))
+    let content = try await docker.content()
+    try docker.set("broken-volume")
+    let result = try await docker.executor().removeFromDocker(content.items, context: content.context)
+    #expect(result.lines.map(\.outcome) == [.skipped(.docker("Internal server error"))])
+    #expect(try docker.removals().isEmpty)
+}
+
+@Test func `FR-216 the size of the build cache is the one at the time of the action`() async throws {
+    let docker = try DockerFixture()
+    try docker.demo.addCache("a", size: "2GB", used: DockerFixture.ago(40))
+    try docker.demo.addCache("b", size: "4GB", used: DockerFixture.ago(40))
+    let content = try await docker.content()
+    try FileManager.default.removeItem(atPath: docker.demo.folder + "/cache/b.df")
+    let executor = try docker.executor()
+    let first = try await executor.removeFromDocker(content.items, context: content.context)
+    #expect(first.lines.map(\.outcome) == [.done])
+    #expect(first.lines[0].subject.size == 2_000_000_000)
+    #expect(try await HistoryTotals(executor.history()).freed == 2_000_000_000)
+    let second = try await executor.removeFromDocker(content.items, context: content.context)
+    #expect(second.lines.map(\.outcome) == [.skipped(.missing)])
+}
+
+@Test func `FR-003 layers shared by several images count once`() {
+    let images = (1...8).map { DockerItem(kind: .image, id: "\($0)", size: 1_200, guaranteedSize: 100) }
+    #expect(images.totalSize == 1_900)
+    #expect([images[0]].totalSize == 1_200)
+    #expect([DockerItem].init().totalSize == 0)
 }
 
 extension Executor {

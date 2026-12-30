@@ -39,13 +39,17 @@ func `DockerLive FR-209 FR-210 FR-211 images, containers and volumes made by the
 
     let content = try docker.content(context: context)
     let known = Set(before.items.map(\.id))
-    var own = content.items.filter { !known.contains($0.id) && $0.kind != .buildCache }
+    let mount = "{{range .Mounts}}{{.Name}}{{end}}"
+    let anonymous = try run("container", "inspect", "--format", mount, container)
+    // By the IDs from above, never by "what is new": the user may be working with Docker right now.
+    let made = [untagged, tagged, used, container, name, anonymous]
+    var own = content.items.filter { made.contains($0.id) && !known.contains($0.id) && $0.kind != .buildCache }
     #expect(own.first { $0.id == tagged }?.tags == [name + ":a", name + ":b"])
     #expect(own.first { $0.id == untagged }?.name == "")
     #expect(own.first { $0.id == used }?.isInUse == true)
     #expect(own.first { $0.kind == .volume && $0.isAnonymous }?.isInUse == true)
     #expect(own.first { $0.id == container }?.isInUse == false)
-    #expect(own.count == 6)
+    try #require(own.count == 6)
 
     let home = fixture.home
     let executor = try Executor(
@@ -68,5 +72,5 @@ func `DockerLive FR-209 FR-210 FR-211 images, containers and volumes made by the
     let second = try await executor.removeFromDocker(Array(own.prefix(2)), context: context)
     #expect(second.lines.map(\.outcome) == [.done, .done])
     let after = try docker.content(context: context)
-    #expect(Set(after.items.map(\.id)) == known)
+    #expect(Set(after.items.map(\.id)).isDisjoint(with: made))
 }

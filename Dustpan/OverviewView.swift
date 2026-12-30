@@ -174,12 +174,12 @@ struct OverviewView: View {
     private var dockerDetails: String {
         switch docker.state {
         case _ where docker.isScanning: return String(localized: "Checking…")
-        case nil: return String(localized: "Nothing checked yet")
+        case nil where docker.content == nil: return String(localized: "Nothing checked yet")
         case .notInstalled: return String(localized: "Docker isn't installed on this Mac")
         case .notRunning: return String(localized: "Docker Desktop isn't running")
         case .remote: return String(localized: "Docker is connected to another computer")
         case .unavailable: return String(localized: "Docker doesn't answer")
-        case .ready: break
+        case nil, .ready: break
         }
         let items = (docker.rows + docker.volumes).flatMap(\.items)
         func count(_ kind: DockerItem.Kind, _ text: (Int) -> LocalizedStringResource) -> String? {

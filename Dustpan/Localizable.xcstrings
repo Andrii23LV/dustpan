@@ -1119,6 +1119,59 @@
         }
       }
     },
+    "Added %lld days ago, last opened unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld day ago, last opened unknown"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld days ago, last opened unknown"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Доданий %lld дні тому, дата відкриття невідома"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Доданий %lld днів тому, дата відкриття невідома"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Доданий %lld день тому, дата відкриття невідома"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Доданий %lld днів тому, дата відкриття невідома"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Add…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2801,6 +2854,23 @@
         }
       }
     },
+    "File type" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File type"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тип файлу"
+          }
+        }
+      }
+    },
     "Files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3281,6 +3351,23 @@
         }
       }
     },
+    "Installer, already installed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer, already installed"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інсталятор, програму вже встановлено"
+          }
+        }
+      }
+    },
     "Intermediate build layers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3400,6 +3487,76 @@
         }
       }
     },
+    "Last launch unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last launch unknown"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дата запуску невідома"
+          }
+        }
+      }
+    },
+    "Last launched %lld days ago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last launched %lld day ago"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last launched %lld days ago"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Востаннє запущено %lld дні тому"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Востаннє запущено %lld днів тому"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Востаннє запущено %lld день тому"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Востаннє запущено %lld днів тому"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Leave It There" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3413,6 +3570,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лишити де є"
+          }
+        }
+      }
+    },
+    "Left by “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left by “%@”"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишок програми «%@»"
           }
         }
       }
@@ -3704,6 +3878,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Немає контейнерів"
+          }
+        }
+      }
+    },
+    "No longer in its folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer in its folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уже не у своїй папці"
           }
         }
       }
@@ -4364,6 +4555,23 @@
         }
       }
     },
+    "Nothing was deleted: Docker stopped or switched to another context." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was deleted: Docker stopped or switched to another context."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого не видалено: Docker зупинився або перейшов на інший контекст."
+          }
+        }
+      }
+    },
     "Old downloads, installed apps are not affected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4377,6 +4585,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Старі завантаження, програми не зачепить"
+          }
+        }
+      }
+    },
+    "Only some tags are gone: %@. Docker refused: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only some tags are gone: %1$@. Docker refused: %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалено лише частину тегів: %1$@. Docker відмовився: %2$@"
           }
         }
       }
@@ -4530,6 +4755,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Паролі, ключі SSH, пошта, повідомлення, медіатеки Photos і Music"
+          }
+        }
+      }
+    },
+    "Probably the installer of %@, which is installed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probably the installer of %@, which is installed"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імовірно інсталятор %@, програму вже встановлено"
           }
         }
       }
@@ -5050,6 +5292,40 @@
         }
       }
     },
+    "Rule “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rule “%@”"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правило «%@»"
+          }
+        }
+      }
+    },
+    "Same contents as “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same contents as “%@”"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Такий самий вміст, як у «%@»"
+          }
+        }
+      }
+    },
     "Scan" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5352,6 +5628,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Частину файлів worktree не вдалося видалити, вони лишилися в його папці."
+          }
+        }
+      }
+    },
+    "Sorted: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorted: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розкладено: %@"
+          }
+        }
+      }
+    },
+    "Sorted: %lld files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sorted: %lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sorted: %lld files"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Розкладено: %lld файли"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Розкладено: %lld файлів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Розкладено: %lld файл"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Розкладено: %lld файлів"
+                }
+              }
+            }
           }
         }
       }
@@ -6290,6 +6636,23 @@
         }
       }
     },
+    "Turn it off in System Settings › General › Login Items, then scan again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn it off in System Settings › General › Login Items, then scan again"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимкни її в Системних параметрах › Загальні › Елементи входу й проскануй знову"
+          }
+        }
+      }
+    },
     "Type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6303,6 +6666,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тип"
+          }
+        }
+      }
+    },
+    "Unchanged for %lld days, other dates unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unchanged for %lld day, other dates unknown"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unchanged for %lld days, other dates unknown"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Без змін %lld дні, інші дати невідомі"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Без змін %lld днів, інші дати невідомі"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Без змін %lld день, інші дати невідомі"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Без змін %lld днів, інші дати невідомі"
+                }
+              }
+            }
           }
         }
       }
@@ -7257,6 +7673,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "частину файлів не вдалося прочитати"
+          }
+        }
+      }
+    },
+    "starts by itself in the background" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "starts by itself in the background"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сама запускається у фоні"
           }
         }
       }

@@ -76,12 +76,14 @@
                 case "pickAll": docker.rows.forEach(docker.toggle)
                 case "confirmDocker": docker.confirmSelection()
                 case "confirmVolume":
-                    docker.confirmation = docker.volumes.first.map { DockerModel.Confirmation(rows: [$0]) }
+                    docker.confirm(Array(docker.volumes.prefix(1)))
                 case "confirmVolumes":
-                    docker.confirmation = docker.volumes.first { $0.id == .unnamedVolumes }
-                        .map { DockerModel.Confirmation(rows: [$0]) }
+                    docker.confirm(docker.volumes.filter { $0.id == .unnamedVolumes })
                 case "delete":
-                    docker.delete(DockerModel.Confirmation(rows: docker.chosen), with: history)
+                    docker.confirmSelection()
+                    guard let confirmation = docker.confirmation else { continue }
+                    docker.confirmation = nil
+                    docker.delete(confirmation, with: history)
                     while docker.isBusy { try? await Task.sleep(for: .milliseconds(20)) }
                 case "dockerOff":
                     let folder = URL(filePath: cleaning.workspace.docker ?? "").deletingLastPathComponent()

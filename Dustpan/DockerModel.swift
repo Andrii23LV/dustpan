@@ -12,6 +12,8 @@ final class DockerModel {
     /// What the sheet lists and what the action takes. Volumes are never mixed with the rest (FR-205).
     struct Confirmation: Identifiable {
         let id = UUID()
+        /// The Docker the rows came from. Another one may be current by the time the user decides (FR-201).
+        var context: String
         var rows: [Row]
         var items: [DockerItem] { rows.flatMap(\.items) }
         var isVolumes: Bool { items.allSatisfy { $0.kind == .volume } }
@@ -22,7 +24,11 @@ final class DockerModel {
         var total: Int
         /// Dry run.
         var shown = 0
-        var size: Int64 { deleted.reduce(0) { $0 + $1.size } }
+        /// Docker went off or another context became current, so nothing was even tried.
+        var isUnavailable = false
+        /// The first of the reasons. Objects without a row have no other place for it.
+        var reason: Failure?
+        var size: Int64 { deleted.totalSize }
     }
 
     /// Why an object stayed: a problem, or `nil` when the result is not known.
@@ -31,6 +37,7 @@ final class DockerModel {
     /// `nil` until the first check.
     private(set) var state: DockerState?
     private(set) var content: DockerContent?
+    private(set) var scannedAt: Date?
     private(set) var isScanning = false
     /// Docker Desktop was asked to start and does not answer yet.
     private(set) var isStarting = false
@@ -42,6 +49,11 @@ final class DockerModel {
     var selected: Set<Row.ID> = []
     var confirmation: Confirmation?
 
+    private struct Saved: Codable {
+        var content: DockerContent?
+        var scannedAt: Date
+    }
+
     private let workspace: Workspace
     private var task: Task<Void, Never>?
 
@@ -49,17 +61,18 @@ final class DockerModel {
         self.workspace = workspace
         // Shown at once after a restart. Every object is checked again before it goes.
         guard let data = try? Data(contentsOf: workspace.savedDocker),
-            let saved = try? JSONDecoder().decode(DockerContent.self, from: data)
+            let saved = try? JSONDecoder().decode(Saved.self, from: data), let content = saved.content
         else { return }
-        state = .ready(context: saved.context)
-        content = saved
+        // The state stays unknown: Docker may be off by now.
+        self.content = content
+        scannedAt = saved.scannedAt
     }
 
     var isBusy: Bool { isScanning || isDeleting || isStarting }
     var rows: [Row] { content?.rows ?? [] }
     var volumes: [Row] { content?.volumes ?? [] }
     var chosen: [Row] { rows.filter { selected.contains($0.id) } }
-    var removableSize: Int64 { (rows + volumes).reduce(0) { $0 + $1.size } }
+    var removableSize: Int64 { (rows + volumes).flatMap(\.items).totalSize }
 
     func toggle(_ row: Row) {
         guard !isDeleting else { return }
@@ -67,8 +80,13 @@ final class DockerModel {
     }
 
     func confirmSelection() {
-        guard !chosen.isEmpty, !isBusy else { return }
-        confirmation = Confirmation(rows: chosen)
+        guard !chosen.isEmpty else { return }
+        confirm(chosen)
+    }
+
+    func confirm(_ rows: [Row]) {
+        guard !isBusy, let content else { return }
+        confirmation = Confirmation(context: content.context, rows: rows)
     }
 
     // MARK: Scan
@@ -90,11 +108,15 @@ final class DockerModel {
         guard !Task.isCancelled else { return }
         state = result.state
         content = result.content
+        scannedAt = .now
         selected.formIntersection(rows.map(\.id))
         do {
             try workspace.makeFolder()
             // Without content the old one must not come back after a restart.
-            try JSONEncoder().encode(content).write(to: workspace.savedDocker, options: .atomic)
+            try JSONEncoder().encode(Saved(content: content, scannedAt: .now)).write(
+                to: workspace.savedDocker,
+                options: .atomic
+            )
         } catch {
             // Only the next launch starts empty.
         }
@@ -109,7 +131,12 @@ final class DockerModel {
             guard await workspace.startDocker() else { return }
             for _ in 0..<60 {
                 await reload()
-                guard state == .notRunning, !Task.isCancelled else { return }
+                // On its way up Docker may answer with all kinds of errors.
+                switch state {
+                case .notRunning, .unavailable: break
+                default: return
+                }
+                guard !Task.isCancelled else { return }
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -121,16 +148,20 @@ final class DockerModel {
     // MARK: Deletion
 
     func delete(_ confirmed: Confirmation, with history: HistoryModel) {
-        guard !isBusy, let context = content?.context else { return }
+        guard !isBusy else { return }
         isDeleting = true
         summary = nil
         failures = [:]
         let items = confirmed.items
         task = Task {
-            let result = await history.deleteFromDocker(items, context: context) { step in
-                await self.show(step)
+            do {
+                let result = try await history.deleteFromDocker(items, context: confirmed.context) { step in
+                    await self.show(step)
+                }
+                if let result { finish(items, result) }
+            } catch {
+                summary = Summary(deleted: [], total: items.count, isUnavailable: true)
             }
-            if let result { finish(items, result) }
             progress = nil
             // "Stop" cancelled this task, and the list still has to be read again.
             await Task { await reload() }.value
@@ -152,6 +183,7 @@ final class DockerModel {
             }
         }
         selected = []
+        summary.reason = result.lines.lazy.compactMap { self.failures[$0.subject.id] }.first
         self.summary = summary
     }
 }

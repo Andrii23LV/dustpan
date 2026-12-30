@@ -1,5 +1,6 @@
 import DustpanExecution
 import DustpanModel
+import DustpanScan
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -204,7 +205,9 @@ private struct OperationRow: View {
                     ItemIcon(kind: entry.kind, name: entry.name)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(entry.displayName).lineLimit(1).truncationMode(.middle)
-                        let place = entry.docker?.item.details ?? entry.originalPath
+                        let place =
+                            entry.docker?.item.details(separator: " · ")
+                            ?? (operation.kind == .sort ? entry.resultPath : nil) ?? entry.originalPath
                         Text(place)
                             .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                             .help(place)
@@ -216,17 +219,21 @@ private struct OperationRow: View {
                         if let text = entry.stateText {
                             Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
                         }
-                        if operation.kind == .trash, entry.state == .done, operation.entries.count > 1 {
+                        if operation.kind == .trash || operation.kind == .sort, entry.state == .done,
+                            operation.entries.count > 1
+                        {
                             restoreButton([entry], name: entry.displayName)
                         }
-                        if entry.state == .done, let reference = entry.docker?.item.pullReference {
+                        if entry.state == .done, let references = entry.docker?.item.pullReferences, !references.isEmpty
+                        {
+                            let commands = references.map { "docker pull " + $0 }.joined(separator: "\n")
                             Button("Copy docker pull", systemImage: "document.on.document") {
                                 NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString("docker pull " + reference, forType: .string)
+                                NSPasteboard.general.setString(commands, forType: .string)
                             }
                             .buttonBorderShape(.roundedRectangle(radius: 7))
                             .pointerStyle(.link)
-                            .help("docker pull " + reference)
+                            .help(commands)
                         }
                     }
                     .frame(width: 190, alignment: .trailing)

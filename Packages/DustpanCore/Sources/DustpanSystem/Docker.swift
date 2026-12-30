@@ -55,21 +55,39 @@ package struct Docker: Sendable {
     /// Records of the build cache that nobody has used for this long may go (FR-212).
     package static let cacheAge = 30
 
-    package func content(context: String, now: Date = .now) throws -> DockerContent {
-        struct Usage: Decodable {
-            struct Image: Decodable { var id, size, uniqueSize: String }
-            struct Container: Decodable { var id, size: String }
-            struct Volume: Decodable { var name, size: String }
-            struct Cache: Decodable { var cacheType, inUse, lastUsedAt, shared, size: String }
-            var images: [Image]?
-            var containers: [Container]?
-            var volumes: [Volume]?
-            var buildCache: [Cache]?
+    private struct Usage: Decodable {
+        struct Image: Decodable { var id, size, uniqueSize: String }
+        struct Container: Decodable { var id, size: String }
+        struct Volume: Decodable { var name, size: String }
+        struct Cache: Decodable { var cacheType, inUse, lastUsedAt, shared, size: String }
+        var images: [Image]?
+        var containers: [Container]?
+        var volumes: [Volume]?
+        var buildCache: [Cache]?
+
+        /// Exactly what "builder prune" without "--all" takes: shared layers and internal records stay.
+        func oldCacheSize(now: Date) -> Int64 {
+            let old = (buildCache ?? []).filter { record in
+                guard record.inUse == "false", record.shared == "false",
+                    !["internal", "frontend"].contains(record.cacheType),
+                    let days = Age.days(since: Docker.date(record.lastUsedAt), now: now)
+                else { return false }
+                return days >= Docker.cacheAge
+            }
+            return old.reduce(0) { $0 + Docker.bytes($1.size) }
         }
-        let usage = try Self.decoder.decode(
-            Usage.self,
-            from: ask(context, ["system", "df", "-v", "--format", "{{json .}}"], timeout: 180)
-        )
+    }
+
+    private func usage(_ context: String) throws -> Usage {
+        let data = try ask(context, ["system", "df", "-v", "--format", "{{json .}}"], timeout: 180)
+        return try Self.decoder.decode(Usage.self, from: data)
+    }
+
+    /// How much of the build cache may go now.
+    package func oldCacheSize(_ context: String) throws -> Int64 { try usage(context).oldCacheSize(now: .now) }
+
+    package func content(context: String, now: Date = .now) throws -> DockerContent {
+        let usage = try usage(context)
         let containers = try containers(context)
         let imagesInUse = Set(containers.map(\.imageID))
         let volumesInUse = Set(containers.flatMap(\.volumes))
@@ -124,15 +142,7 @@ package struct Docker: Sendable {
                 )
             )
         }
-        // Exactly what "builder prune" without "--all" takes: shared layers and internal records stay.
-        let old = (usage.buildCache ?? []).filter { record in
-            guard record.inUse == "false", record.shared == "false",
-                !["internal", "frontend"].contains(record.cacheType),
-                let days = Age.days(since: Self.date(record.lastUsedAt), now: now)
-            else { return false }
-            return days >= Self.cacheAge
-        }
-        let cacheSize = old.reduce(0) { $0 + Self.bytes($1.size) }
+        let cacheSize = usage.oldCacheSize(now: now)
         if cacheSize > 0 { items.append(DockerItem(kind: .buildCache, id: "build-cache", size: cacheSize)) }
         return DockerContent(context: context, items: items)
     }

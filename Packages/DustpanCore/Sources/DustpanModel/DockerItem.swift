@@ -59,8 +59,32 @@ public struct DockerItem: Identifiable, Hashable, Codable, Sendable {
         self.isInUse = isInUse
     }
 
-    /// What `docker pull` needs to get exactly this image again. `nil` when it cannot help (FR-214, FR-215).
-    public var pullReference: String? { kind == .image && !isBuiltHere ? digests.first : nil }
+    /// What `docker pull` needs to get exactly this image again. Empty when it cannot help (FR-214, FR-215).
+    /// All of them: a name given on this Mac looks the same as the one from a registry.
+    public var pullReferences: [String] { kind == .image && !isBuiltHere ? digests : [] }
+
+    /// Every name Docker knows the image by. Without them all gone the image stays (FR-210).
+    public var references: [String] {
+        guard kind == .image else { return [id] }
+        // A digest goes together with the last tag of the same repository.
+        let repositories = Set(tags.map(Self.repository))
+        let all = tags + digests.filter { !repositories.contains(Self.repository($0)) }
+        return all.isEmpty ? [id] : all
+    }
+
+    /// "localhost:5000/app" of "localhost:5000/app:dev" and "localhost:5000/app@sha256:…"
+    private static func repository(_ reference: String) -> String {
+        let name = reference.prefix { $0 != "@" }
+        guard let colon = name.lastIndex(of: ":"), !name[colon...].contains("/") else { return String(name) }
+        return String(name[..<colon])
+    }
+}
+
+extension [DockerItem] {
+    /// Layers that several images share count once (FR-003).
+    public var totalSize: Int64 {
+        reduce(0) { $0 + $1.guaranteedSize } + (map { $0.size - $0.guaranteedSize }.max() ?? 0)
+    }
 }
 
 /// Everything in the local Docker at one moment.
@@ -83,7 +107,7 @@ public struct DockerContent: Hashable, Codable, Sendable {
 
         public var id: ID
         public var items: [DockerItem]
-        public var size: Int64 { items.reduce(0) { $0 + $1.size } }
+        public var size: Int64 { items.totalSize }
         public var guaranteedSize: Int64 { items.reduce(0) { $0 + $1.guaranteedSize } }
     }
 

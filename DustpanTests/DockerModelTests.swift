@@ -27,8 +27,8 @@ import Testing
             try await wait()
         }
 
-        func delete(_ rows: [DockerModel.Row]) async throws {
-            docker.delete(DockerModel.Confirmation(rows: rows), with: history)
+        func delete(_ rows: [DockerModel.Row], context: String = "demo") async throws {
+            docker.delete(DockerModel.Confirmation(context: context, rows: rows), with: history)
             try await wait()
         }
 
@@ -75,7 +75,7 @@ import Testing
         let operation = try #require(demo.history.operations.first)
         #expect(operation.status == .irreversible)
         #expect(demo.history.lastUndoable == nil)
-        #expect(operation.entries.compactMap { $0.docker?.item.pullReference }.count == 1)
+        #expect(operation.entries.flatMap { $0.docker?.item.pullReferences ?? [] }.count == 1)
     }
 
     @Test func `SAFE-011 a refusal stays next to its row`() async throws {
@@ -92,6 +92,7 @@ import Testing
             return
         }
         #expect(message.contains("in use"))
+        #expect(demo.docker.summary?.reason?.problem == .docker(message))
     }
 
     @Test func `ERR-003 Docker that went off meanwhile is shown, and nothing is recorded`() async throws {
@@ -102,8 +103,21 @@ import Testing
         try await demo.delete(demo.docker.volumes)
         #expect(demo.docker.state == .notRunning)
         #expect(demo.docker.content == nil)
+        #expect(demo.docker.summary?.isUnavailable == true)
         #expect(demo.history.operations.isEmpty && !demo.history.isUnavailable)
         #expect(DockerModel(demo.workspace).content == nil)
+    }
+
+    @Test func `FR-201 what was confirmed for one Docker is not deleted from another`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        demo.docker.confirm(demo.docker.volumes)
+        #expect(demo.docker.confirmation?.context == "demo")
+        try await demo.delete(demo.docker.volumes, context: "other")
+        #expect(demo.docker.summary?.isUnavailable == true)
+        #expect(demo.docker.volumes.count == 4)
+        #expect(demo.history.operations.isEmpty)
     }
 
     @Test func `FR-009 the last result is there after a restart`() async throws {
@@ -113,5 +127,7 @@ import Testing
         let again = DockerModel(demo.workspace)
         #expect(again.rows == demo.docker.rows && again.removableSize > 0)
         #expect(again.selected.isEmpty)
+        #expect(again.state == nil, "Docker may be off by now")
+        #expect(again.scannedAt != nil)
     }
 }

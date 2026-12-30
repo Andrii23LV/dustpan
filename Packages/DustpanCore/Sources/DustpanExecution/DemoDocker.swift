@@ -42,6 +42,7 @@
                 printf '],"Volumes":['; list volume; printf '],"BuildCache":['; list cache; echo ']}' ;;
             "container ls") for file in container/*.json; do [ -e "$file" ] && basename "$file" .json; done; exit 0 ;;
             "image inspect" | "container inspect" | "volume inspect")
+                [ -e "broken-$1" ] && { echo "Internal server error" >&2; exit 125; }
                 kind=$1; shift 4; status=0
                 for name; do
                     file=$(find_ "$kind" "$name")
@@ -50,6 +51,7 @@
                 exit $status ;;
             "image rm" | "container rm" | "volume rm")
                 for name; do :; done
+                [ "$(cat refuse-name 2>/dev/null)" = "$name" ] && { echo "Error response from daemon: conflict: $name" >&2; exit 1; }
                 [ -e "refuse-$1" ] && { echo "Error response from daemon: conflict: $1 is in use" >&2; exit 1; }
                 file=$(find_ "$1" "$name")
                 [ -n "$file" ] || { echo "Error response from daemon: No such $1: $name" >&2; exit 1; }
@@ -59,7 +61,8 @@
                 *,*) rest=$(printf %s "$tags" | tr , '\n' | grep -vxF "\"$name\"" | paste -sd, -)
                     awk -v old="$tags" -v new="$rest" '{ i = index($0, old); print substr($0, 1, i - 1) new substr($0, i + length(old)) }' "$file" > new && mv new "$file" ;;
                 *) rm "$file" "${file%.json}.df" ;;
-                esac ;;
+                esac
+                [ -e "lose-$1" ] && { echo "error during connect: EOF" >&2; exit 1; }; exit 0 ;;
             "builder prune") rm -f cache/*.df; echo "Total: 0B" ;;
             "buildx history")
                 [ "$3" = ls ] && { [ -e built ] && echo demo/demo/record1; exit 0; }
