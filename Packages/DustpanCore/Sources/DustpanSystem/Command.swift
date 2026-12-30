@@ -42,10 +42,11 @@ package struct Command: Sendable {
         process.terminationHandler = { _ in ended.signal() }
         try process.run()
 
-        let deadline = Date.now.addingTimeInterval(timeout)
+        // This clock stops while the Mac sleeps. Otherwise a closed lid would look like a program that hangs.
+        let deadline = SuspendingClock.now + .seconds(timeout)
         var isTimeout = false
         while ended.wait(timeout: .now() + 0.05) == .timedOut {
-            isTimeout = Date.now > deadline
+            isTimeout = SuspendingClock.now > deadline
             guard isTimeout || (isCancellable && Task.isCancelled) else { continue }
             process.terminate()
             if ended.wait(timeout: .now() + 2) == .timedOut { kill(process.processIdentifier, SIGKILL) }

@@ -19,6 +19,14 @@ import Testing
     #expect(time < .seconds(3))
 }
 
+/// A test cannot put the Mac to sleep, so this one looks at which clock the code uses.
+@Test func `SAFE-012 sleep of the Mac does not count as time of a command`() throws {
+    let package = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardizedFileURL
+    let code = try String(contentsOf: package.appending(path: "Sources/DustpanSystem/Command.swift"), encoding: .utf8)
+    #expect(code.contains("SuspendingClock.now > deadline"))
+    #expect(!code.contains("Date"))
+}
+
 @Test func `SAFE-012 only absolute paths, own environment, large output`() throws {
     #expect(throws: POSIXError.self) { try Command("echo").run([]) }
     let environment = try Command("/usr/bin/env", environment: ["A": "1"]).run([])
