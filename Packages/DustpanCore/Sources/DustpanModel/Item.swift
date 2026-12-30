@@ -1,17 +1,21 @@
 import Foundation
 
 public enum ItemKind: String, Codable, CaseIterable, Sendable {
-    case file, folder, app, nodeModules, cache
+    case file, folder, app, nodeModules, cache, worktree
 }
 
 /// Why the app suggested the item. Data only: the app turns it into text.
 public enum Reason: Codable, Hashable, Sendable {
     case projectInactive(days: Int)
     case notOpened(days: Int)
+    case worktreeInactive(days: Int)
+    case cache(Cache)
+    /// Git does not track the file and it cannot be made again, so it goes to the Trash with its worktree (FR-106).
+    case ignoredInWorktree
 }
 
 /// Something the user can remove, exactly as it was when the scanner saw it.
-public struct Item: Identifiable, Hashable, Sendable {
+public struct Item: Identifiable, Hashable, Codable, Sendable {
     public var id: String { path }
     public var kind: ItemKind
     public var path: String

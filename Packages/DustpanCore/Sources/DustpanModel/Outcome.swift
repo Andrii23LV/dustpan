@@ -15,6 +15,14 @@ public enum Problem: Error, Codable, Hashable, Sendable {
     /// The app stopped before the action.
     case interrupted
     case system(code: Int, domain: String)
+    /// Another git repository or worktree is inside (SAFE-016).
+    case containsRepository
+    /// The commit is no longer in the repository, so the worktree cannot be made again.
+    case commitMissing
+    case repositoryMissing
+    /// The worktree has to be back first.
+    case worktreeNotRestored
+    case git(String)
 }
 
 public enum Outcome: Hashable, Sendable {

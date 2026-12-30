@@ -15,6 +15,14 @@ public enum EntryState: String, Codable, CaseIterable, Sendable {
     case gone
 }
 
+public struct WorktreeRecord: Hashable, Codable, Sendable {
+    /// The `.git` folder every worktree of the repository shares.
+    public var repository: String
+    /// `nil` for a detached HEAD.
+    public var branch: String?
+    public var commit: String
+}
+
 public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public let id: Int64
     public let operationID: Int64
@@ -34,6 +42,8 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public let updatedAt: Date
     /// More than one when the file had other names, which share its file ID.
     let linkCount: Int
+    /// What is needed to make a removed worktree again.
+    public let worktree: WorktreeRecord?
 
     /// The user's own path, never the one inside the Trash.
     public var originalPath: String { undoOf == nil ? sourcePath : resultPath ?? sourcePath }
@@ -88,8 +98,10 @@ public struct HistoryTotals: Hashable, Sendable {
 
     public init(_ operations: [HistoryOperation]) {
         for entry in operations.filter({ $0.kind == .trash }).flatMap(\.entries) {
-            if entry.state == .gone { freed += entry.guaranteedSize }
-            if entry.state == .done { inTrash += entry.size }
+            // Git deletes a worktree at once; only its ignored files go to the Trash.
+            let isDeleted = entry.kind == .worktree && entry.state == .done
+            if entry.state == .gone || isDeleted { freed += entry.guaranteedSize }
+            if entry.state == .done, !isDeleted { inTrash += entry.size }
         }
     }
 }

@@ -15,6 +15,7 @@ let package = Package(
         .testTarget(name: "DustpanModelTests", dependencies: ["DustpanModel"]),
         .testTarget(name: "DustpanExecutionTests", dependencies: ["DustpanExecution"]),
         .testTarget(name: "DustpanSystemTests", dependencies: ["DustpanSystem"]),
+        .testTarget(name: "DustpanScanTests", dependencies: ["DustpanScan"]),
         .testTarget(name: "ArchitectureTests"),
     ]
 )

@@ -63,7 +63,7 @@ final class Fixture: Sendable {
             trashFolders: [home + "/.Trash"],
             database: root + "/history.sqlite",
             isDryRun: mutator is DryRunMutator,
-            places: .current(home: home, exclusions: exclusions),
+            places: { .current(home: home, exclusions: exclusions) },
             isStillValid: isStillValid
         )
         return try Executor(configuration, mutator: mutator)

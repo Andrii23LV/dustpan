@@ -148,7 +148,9 @@ import Testing
     // Whatever the scanner calls it.
     for kind in ItemKind.allCases {
         let result = try await executor.trash([Fixture.describe(fixture.home + "/Pictures/Old Mac", kind: kind)])
-        #expect(result.lines.map(\.outcome) == [.skipped(.protectedPlace)])
+        // It is not a worktree either.
+        let problem = kind == .worktree ? Problem.reasonExpired : .protectedPlace
+        #expect(result.lines.map(\.outcome) == [.skipped(problem)])
     }
     let plain = try await executor.trash([Fixture.describe(fixture.home + "/Pictures/Plain", kind: .folder)])
     #expect(plain.doneCount == 1)
@@ -288,7 +290,7 @@ import Testing
         trashFolders: [NSHomeDirectory() + "/.Trash"],
         database: fixture.database,
         isDryRun: false,
-        places: ProtectedPlaces(home: fixture.home),
+        places: { ProtectedPlaces(home: fixture.home) },
         isStillValid: { _ in true }
     )
     let executor = try Executor(configuration)

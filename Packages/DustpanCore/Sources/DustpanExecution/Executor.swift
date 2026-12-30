@@ -1,4 +1,5 @@
 import DustpanModel
+import DustpanScan
 import DustpanSystem
 import Foundation
 
@@ -21,6 +22,8 @@ public struct OperationResult<Subject: Sendable>: Sendable {
         public var outcome: Outcome
         /// The original folder was gone and was created again (FR-507).
         public var recreatedFolder = false
+        /// The branch has moved or is open elsewhere, so the worktree is back without it (FR-109).
+        public var isDetached = false
     }
 
     public internal(set) var lines: [Line] = []
@@ -45,7 +48,8 @@ public actor Executor {
         public var trashFolders: [String]
         public var database: String
         public var isDryRun: Bool
-        public var places: ProtectedPlaces
+        /// Asked before every item: the user may add an exclusion while the app runs.
+        public var places: @Sendable () -> ProtectedPlaces
         /// Checks the reason again right before the action, with the same rule the scanner used (SAFE-004).
         public var isStillValid: @Sendable (Item) async -> Bool
 
@@ -54,7 +58,7 @@ public actor Executor {
             trashFolders: [String],
             database: String,
             isDryRun: Bool,
-            places: ProtectedPlaces,
+            places: @escaping @Sendable () -> ProtectedPlaces,
             isStillValid: @escaping @Sendable (Item) async -> Bool
         ) {
             self.home = home
@@ -70,6 +74,7 @@ public actor Executor {
 
     private let configuration: Configuration
     private let mutator: any Mutator
+    private let git: Git?
     let journal: Journal
     private let locator: FileLocator
     private let volumeID: Int32
@@ -80,13 +85,14 @@ public actor Executor {
         try self.init(configuration, mutator: configuration.isDryRun ? DryRunMutator() : LiveMutator())
     }
 
-    init(_ configuration: Configuration, mutator: any Mutator) throws {
+    init(_ configuration: Configuration, mutator: any Mutator, git: Git? = .installed) throws {
         self.configuration = configuration
         self.mutator = mutator
+        self.git = git?.uncancellable
         locator = try FileLocator(volumeOf: configuration.home)
         volumeID = try FileStatus(path: configuration.home).identity.volumeID
         journal = try Journal(path: configuration.database)
-        try Self.recover(journal, locator: locator, trashFolders: configuration.trashFolders)
+        try Self.recover(journal, locator: locator, trashFolders: configuration.trashFolders, git: self.git)
     }
 
     // MARK: Trash
@@ -100,6 +106,7 @@ public actor Executor {
             // Resolved again: a parent folder may have become a symlink since the scan. The journal gets the real path.
             let path = ResolvedPath.resolve(item.path)
             item.path = path ?? item.path
+            if item.kind == .worktree { return try await removeWorktree(item, operation: operation) }
             let status = try? FileStatus(path: item.path)
             // Every folder has several links of its own; only files can have other names.
             let linkCount = status.map { $0.isFolder ? 1 : $0.linkCount } ?? 1
@@ -150,20 +157,27 @@ public actor Executor {
     /// `item.path` is already resolved.
     private func moveToTrash(_ item: Item) async -> Move {
         let path = item.path
-        guard !configuration.places.contains(path) else { return Move(.skipped(.protectedPlace)) }
+        guard !configuration.places().contains(path) else { return Move(.skipped(.protectedPlace)) }
         guard !SecretFile.matches((path as NSString).lastPathComponent) else { return Move(.skipped(.secretFile)) }
         do {
             // What the disk says, not the scanner. Cloud-only folders are left alone: listing would download them.
             let status = try FileStatus(path: path)
             guard !status.isCloudOnly else { return Move(.skipped(.cloudOnly)) }
             if status.isFolder {
-                let hasLibrary = try FolderEntry.contains(in: path) { ProtectedPlaces.isMediaLibrary($0.name) }
+                // Caches of package managers hold clones of their own.
+                let mayHoldRepositories = item.kind == .cache
+                var hasRepository = false
+                let hasLibrary = try FolderEntry.contains(in: path) {
+                    if $0.name == ".git" { hasRepository = true }
+                    return ProtectedPlaces.isMediaLibrary($0.name)
+                }
                 guard !hasLibrary else { return Move(.skipped(.protectedPlace)) }
+                guard mayHoldRepositories || !hasRepository else { return Move(.skipped(.containsRepository)) }
             }
         } catch {
             return Move(.skipped(Problem(error)))
         }
-        guard await configuration.isStillValid(item) else { return Move(.skipped(.reasonExpired)) }
+        guard await isStillValid(item) else { return Move(.skipped(.reasonExpired)) }
 
         // Last, so that as little time as possible passes between this check and the move.
         let status: FileStatus
@@ -189,6 +203,187 @@ public actor Executor {
         return Move(.done, path: moved)
     }
 
+    /// In a task of its own: "Stop" must not turn the current item into a skipped one.
+    private func isStillValid(_ item: Item) async -> Bool {
+        let check = configuration.isStillValid
+        return await Task.detached { await check(item) }.value
+    }
+
+    // MARK: Worktrees
+
+    /// Ignored files that do not come back go to the Trash, then git removes the worktree (FR-107).
+    private func removeWorktree(_ item: Item, operation: Int64) async throws -> (
+        OperationResult<Item>.Line, Record
+    ) {
+        let path = item.path
+        let all = (try? git?.worktrees(of: path)) ?? []
+        let record = all.dropFirst().first { $0.path == path }
+        let intent = try journal.addIntent(
+            item,
+            linkCount: 1,
+            worktree: record.map {
+                WorktreeRecord(repository: all[0].path, branch: $0.branch, commit: $0.commit)
+            },
+            operation: operation,
+            volumeUUID: locator.volumeUUID,
+            at: .now
+        )
+        func result(_ outcome: Outcome) -> (OperationResult<Item>.Line, Record) {
+            (
+                OperationResult.Line(subject: item, outcome: outcome),
+                { [journal] in
+                    try journal.update(intent, state: outcome.state, problem: outcome.problem, at: .now)
+                }
+            )
+        }
+        guard !configuration.places().contains(path) else { return result(.skipped(.protectedPlace)) }
+        guard let git, record != nil else { return result(.skipped(.reasonExpired)) }
+        guard await isStillValid(item) else { return result(.skipped(.reasonExpired)) }
+        let ignored: [String]
+        do {
+            let status = try FileStatus(path: path)
+            guard status.identity.volumeID == volumeID else { return result(.skipped(.protectedPlace)) }
+            guard status.identity == item.identity else { return result(.skipped(.changed)) }
+            ignored = WorktreeRules.filesToKeep(try git.status(of: path).ignored)
+        } catch {
+            return result(.skipped(Problem(error)))
+        }
+
+        var moved: [(entry: Int64, from: String, to: String)] = []
+        /// Everything stays as it was, or stays restorable when even that fails.
+        func putFilesBack(_ problem: Problem) throws {
+            for file in moved.reversed() where (try? mutator.move(file.to, to: file.from)) != nil {
+                try journal.update(file.entry, state: .skipped, problem: problem, at: .now)
+            }
+        }
+        do {
+            for name in ignored {
+                let problem = try await trashIgnored(path + "/" + name, operation: operation) { moved.append($0) }
+                guard let problem else { continue }
+                try putFilesBack(problem)
+                return result(.failed(problem))
+            }
+        } catch {
+            try? putFilesBack(.interrupted)
+            throw error
+        }
+        do {
+            return result(try mutator.removeWorktree(path, of: all[0].path, git: git) ? .done : .shown)
+        } catch {
+            // Git refuses before it deletes anything. If the folder is gone, nobody can tell what happened.
+            guard (try? FileStatus(path: path)) != nil else { return result(.unknown) }
+            let problem = Problem(error)
+            try putFilesBack(problem)
+            return result(.failed(problem))
+        }
+    }
+
+    /// Secrets are fine here: they go to the Trash and nowhere else (SAFE-018).
+    /// - Returns: why it stayed.
+    private func trashIgnored(
+        _ path: String,
+        operation: Int64,
+        moved: ((entry: Int64, from: String, to: String)) -> Void
+    ) async throws -> Problem? {
+        let item: Item
+        let linkCount: Int
+        do {
+            let status = try FileStatus(path: path)
+            let usage = try await Task.detached { try await DiskUsage.measure(path) }.value
+            linkCount = status.isFolder ? 1 : status.linkCount
+            item = Item(
+                kind: status.isFolder ? .folder : .file,
+                path: path,
+                size: usage.size,
+                guaranteedSize: usage.guaranteedSize,
+                identity: status.identity,
+                reason: .ignoredInWorktree
+            )
+        } catch {
+            return Problem(error)
+        }
+        let entry = try journal.addIntent(
+            item,
+            linkCount: linkCount,
+            operation: operation,
+            volumeUUID: locator.volumeUUID,
+            at: .now
+        )
+        do {
+            guard let result = try mutator.trash(path) else {
+                try journal.update(entry, state: .shown, at: .now)
+                return nil
+            }
+            moved((entry, path, result))
+            let fileID = (try? FileStatus(path: result))?.identity.fileID
+            try journal.update(
+                entry,
+                state: fileID == nil ? .unknown : .done,
+                resultPath: result,
+                fileID: fileID,
+                at: .now
+            )
+            return nil
+        } catch let error as JournalError {
+            throw error
+        } catch {
+            try journal.update(entry, state: .failed, problem: Problem(error), at: .now)
+            return Problem(error)
+        }
+    }
+
+    private func canBeMadeAgain(_ record: WorktreeRecord) -> Problem? {
+        guard let git, (try? FileStatus(path: record.repository))?.isFolder == true else { return .repositoryMissing }
+        return (try? git.hasCommit(record.commit, in: record.repository)) == true ? nil : .commitMissing
+    }
+
+    /// The branch when it still points at the same commit and is free, otherwise the commit itself (FR-109).
+    private func restoreWorktree(_ entry: HistoryEntry, operation: Int64) throws -> (
+        OperationResult<HistoryEntry>.Line, Record
+    ) {
+        let path = entry.sourcePath
+        let intent = try journal.addRestoreIntent(
+            entry,
+            from: entry.worktree?.repository ?? "",
+            to: path,
+            operation: operation,
+            at: .now
+        )
+        var line = OperationResult.Line(subject: entry, outcome: Outcome.done)
+        do {
+            guard let record = entry.worktree, let git else { throw Problem.repositoryMissing }
+            if let problem = canBeMadeAgain(record) { throw problem }
+            guard (try? FileStatus(path: path)) == nil else { throw Problem.placeTaken }
+            guard !hasSymlink(above: path) else { throw Problem.changed }
+            var isFree = false
+            if let branch = record.branch, try git.commit(ofBranch: branch, in: record.repository) == record.commit {
+                isFree = try !git.worktrees(of: record.repository).contains { $0.branch == branch }
+            }
+            line.isDetached = record.branch != nil && !isFree
+            try mutator.addWorktree(
+                path,
+                of: record.repository,
+                target: isFree ? record.branch ?? record.commit : record.commit,
+                isDetached: !isFree,
+                git: git
+            )
+            if configuration.isDryRun { line.outcome = .shown }
+        } catch {
+            let problem = Problem(error)
+            line.outcome = problem == .placeTaken ? .skipped(problem) : .failed(problem)
+        }
+        return (
+            line,
+            { [journal, line] in
+                if line.outcome == .done {
+                    try journal.finishRestore(intent, original: entry.id, path: path, at: .now)
+                } else {
+                    try journal.update(intent, state: line.outcome.state, problem: line.outcome.problem, at: .now)
+                }
+            }
+        )
+    }
+
     // MARK: Restore
 
     /// Puts objects back from the Trash. Never overwrites anything (SAFE-017).
@@ -205,11 +400,29 @@ public actor Executor {
         )
         let entries = entries.compactMap { current[$0.id] }.filter { $0.state == .done }
         guard let undoOf = entries.first?.operationID else { return OperationResult() }
+        // Last moved, first back; worktrees before the files that belong inside them.
+        let ordered =
+            entries.reversed().filter { $0.kind == .worktree }
+            + entries.reversed().filter { $0.kind != .worktree }
+        var restoredWorktrees: Set<Int64> = []
 
-        return try await perform(entries.reversed(), kind: .restore, undoOf: undoOf, name: \.name, progress: progress) {
+        return try await perform(ordered, kind: .restore, undoOf: undoOf, name: \.name, progress: progress) {
             entry,
             operation in
-            guard let source = trashPath(of: entry) else {
+            if entry.kind == .worktree {
+                let result = try restoreWorktree(entry, operation: operation)
+                if result.0.outcome == .done { restoredWorktrees.insert(entry.id) }
+                return result
+            }
+            // Alone, the file would take the place of its worktree.
+            let worktree = current.values.first {
+                $0.kind == .worktree && $0.state == .done && $0.operationID == entry.operationID
+                    && entry.sourcePath.hasPrefix($0.sourcePath + "/") && !restoredWorktrees.contains($0.id)
+            }
+            let mustWait = worktree?.worktree.map { canBeMadeAgain($0) == nil } ?? false
+            let source = mustWait ? nil : trashPath(of: entry)
+            guard let source else {
+                let problem = mustWait ? Problem.worktreeNotRestored : .notInTrash
                 let intent = try journal.addRestoreIntent(
                     entry,
                     from: entry.resultPath ?? "",
@@ -218,9 +431,9 @@ public actor Executor {
                     at: .now
                 )
                 return (
-                    OperationResult.Line(subject: entry, outcome: .skipped(.notInTrash)),
+                    OperationResult.Line(subject: entry, outcome: .skipped(problem)),
                     { [journal] in
-                        try journal.update(intent, state: .skipped, problem: .notInTrash, at: .now)
+                        try journal.update(intent, state: .skipped, problem: problem, at: .now)
                     }
                 )
             }
@@ -257,12 +470,7 @@ public actor Executor {
     private func putBack(_ source: String, to destination: String) -> (Outcome, recreatedFolder: Bool) {
         guard !configuration.isDryRun else { return (.shown, false) }
         let parent = (destination as NSString).deletingLastPathComponent
-        // A symlink in the way would send the object somewhere else. The recorded path had none.
-        var ancestor = parent
-        while ancestor != "/" {
-            if (try? FileStatus(path: ancestor))?.isSymlink == true { return (.failed(.changed), false) }
-            ancestor = (ancestor as NSString).deletingLastPathComponent
-        }
+        guard !hasSymlink(above: destination) else { return (.failed(.changed), false) }
         let recreated = (try? FileStatus(path: parent)) == nil
         do {
             if recreated { try mutator.createFolder(parent) }
@@ -272,6 +480,16 @@ public actor Executor {
             let problem = Problem(error)
             return (problem == .placeTaken ? .skipped(problem) : .failed(problem), recreated)
         }
+    }
+
+    /// A symlink in the way would send the object somewhere else. The recorded path had none.
+    private func hasSymlink(above path: String) -> Bool {
+        var ancestor = (path as NSString).deletingLastPathComponent
+        while ancestor.count > 1 {
+            if (try? FileStatus(path: ancestor))?.isSymlink == true { return true }
+            ancestor = (ancestor as NSString).deletingLastPathComponent
+        }
+        return false
     }
 
     /// Where the object is in the Trash now, even if it was renamed there.
@@ -286,7 +504,8 @@ public actor Executor {
         var operations = try journal.operations()
         var isChanged = false
         // During an operation the newest entry may be between two states.
-        for entry in operations.filter({ $0.kind == .trash }).flatMap(\.entries) where entry.state == .done && !isBusy {
+        for entry in operations.filter({ $0.kind == .trash }).flatMap(\.entries)
+        where entry.state == .done && entry.kind != .worktree && !isBusy {
             switch Self.find(entry, locator: locator, trashFolders: configuration.trashFolders) {
             case .inTrash(let path):
                 guard path != entry.resultPath else { continue }
@@ -376,9 +595,13 @@ public actor Executor {
         return found
     }
 
-    private static func recover(_ journal: Journal, locator: FileLocator, trashFolders: [String]) throws {
+    private static func recover(_ journal: Journal, locator: FileLocator, trashFolders: [String], git: Git?) throws {
         for operation in try journal.operations() {
             for entry in operation.entries where entry.state == .intended {
+                if entry.kind == .worktree {
+                    try recoverWorktree(entry, journal, git)
+                    continue
+                }
                 switch (operation.kind, find(entry, locator: locator, trashFolders: trashFolders)) {
                 case (.trash, .inTrash(let path)):
                     try journal.update(entry.id, state: .done, resultPath: path, at: .now)
@@ -391,6 +614,21 @@ public actor Executor {
                     try journal.update(entry.id, state: .unknown, at: .now)
                 }
             }
+        }
+    }
+
+    private static func recoverWorktree(_ entry: HistoryEntry, _ journal: Journal, _ git: Git?) throws {
+        let path = entry.originalPath
+        // A half-deleted or half-made worktree shows up as changed files.
+        let exists = (try? FileStatus(path: path)) != nil
+        let isWhole = exists && (try? git?.status(of: path).changed) == 0
+        switch (entry.undoOf, exists) {
+        case (nil, false): try journal.update(entry.id, state: .done, at: .now)
+        case (let original?, true) where isWhole:
+            try journal.finishRestore(entry.id, original: original, path: path, at: .now)
+        case (nil, true) where isWhole, (_?, false):
+            try journal.update(entry.id, state: .skipped, problem: .interrupted, at: .now)
+        default: try journal.update(entry.id, state: .unknown, at: .now)
         }
     }
 }

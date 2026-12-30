@@ -1,4 +1,5 @@
 import DustpanModel
+import DustpanSystem
 import Foundation
 
 /// The only operations that change the user's files. Internal, so no other module can call them (SAFE-001).
@@ -8,6 +9,29 @@ protocol Mutator: Sendable {
     /// Fails with `EEXIST` when something is already at `destination` (SAFE-017).
     func move(_ source: String, to destination: String) throws
     func createFolder(_ path: String) throws
+    /// Without `--force`: git refuses when something changed in the meantime (FR-107). The branch stays (FR-108).
+    /// - Returns: `false` when nothing was done (dry run).
+    func removeWorktree(_ path: String, of repository: String, git: Git) throws -> Bool
+    /// - Parameter target: a branch, or a commit for a detached HEAD.
+    func addWorktree(_ path: String, of repository: String, target: String, isDetached: Bool, git: Git) throws
+}
+
+extension Mutator {
+    func removeWorktree(_ path: String, of repository: String, git: Git) throws -> Bool {
+        _ = try git.command.run(
+            Git.arguments(in: repository, ["worktree", "remove", "--", path]),
+            timeout: 600
+        )
+        return true
+    }
+
+    func addWorktree(_ path: String, of repository: String, target: String, isDetached: Bool, git: Git) throws {
+        let mode = isDetached ? ["--detach"] : []
+        _ = try git.command.run(
+            Git.arguments(in: repository, ["worktree", "add"] + mode + ["--", path, target]),
+            timeout: 600
+        )
+    }
 }
 
 struct LiveMutator: Mutator {
@@ -36,12 +60,18 @@ struct DryRunMutator: Mutator {
     func trash(_ path: String) throws -> String? { nil }
     func move(_ source: String, to destination: String) throws {}
     func createFolder(_ path: String) throws {}
+    func removeWorktree(_ path: String, of repository: String, git: Git) throws -> Bool { false }
+    func addWorktree(_ path: String, of repository: String, target: String, isDetached: Bool, git: Git) throws {}
 }
 
 extension Problem {
     init(_ error: any Error) {
         if let problem = error as? Problem {
             self = problem
+            return
+        }
+        if let failure = error as? Command.Failure {
+            self = .git(failure.message.trimmingCharacters(in: .whitespacesAndNewlines))
             return
         }
         let error = error as NSError

@@ -11,7 +11,7 @@ public struct JournalError: Error, Hashable, Sendable {
 /// Records what is about to happen before it happens. Not thread-safe: the executor owns it.
 final class Journal {
     private let database: OpaquePointer
-    private static let version: Int32 = 2
+    private static let version: Int32 = 3
 
     init(path: String) throws {
         var handle: OpaquePointer?
@@ -61,6 +61,7 @@ final class Journal {
                 )
             }
             if version < 2 { try execute("ALTER TABLE entry ADD COLUMN link_count INTEGER NOT NULL DEFAULT 1") }
+            if version < 3 { try execute("ALTER TABLE entry ADD COLUMN worktree TEXT") }
             try execute("PRAGMA user_version=\(Self.version)")
         }
     }
@@ -80,16 +81,18 @@ final class Journal {
     func addIntent(
         _ item: Item,
         linkCount: Int,
+        worktree: WorktreeRecord? = nil,
         operation: Int64,
         volumeUUID: String,
         at date: Date
     ) throws -> Int64 {
         try run(
             """
-            INSERT INTO entry(operation_id, link_count, item_kind, source_path, volume_uuid, file_id, size,
-                guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO entry(operation_id, worktree, link_count, item_kind, source_path, volume_uuid, file_id, size,
+                guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
             """,
             operation,
+            try worktree.map(JSONText.encode),
             Int64(linkCount),
             item.kind.rawValue,
             item.path,
@@ -113,11 +116,13 @@ final class Journal {
     ) throws -> Int64 {
         try run(
             """
-            INSERT INTO entry(operation_id, undo_of, link_count, item_kind, source_path, result_path, volume_uuid,
-                file_id, size, guaranteed_size, reason, state, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO entry(operation_id, undo_of, worktree, link_count, item_kind, source_path, result_path,
+                volume_uuid, file_id, size, guaranteed_size, reason, state, updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """,
             operation,
             entry.id,
+            try entry.worktree.map(JSONText.encode),
             Int64(entry.linkCount),
             entry.kind.rawValue,
             source,
@@ -178,7 +183,7 @@ final class Journal {
         let entries = try rows(
             """
             SELECT id, operation_id, undo_of, item_kind, source_path, result_path, volume_uuid, file_id, size,
-                guaranteed_size, reason, state, problem, updated_at, link_count FROM entry ORDER BY id
+                guaranteed_size, reason, state, problem, updated_at, link_count, worktree FROM entry ORDER BY id
             """
         ) { row in
             guard let kind = ItemKind(rawValue: row.text(3)), let state = EntryState(rawValue: row.text(11)) else {
@@ -199,7 +204,8 @@ final class Journal {
                 state: state,
                 problem: row.optionalText(12) == nil ? nil : try row.json(12, Problem.self),
                 updatedAt: Date(timeIntervalSince1970: row.double(13)),
-                linkCount: Int(row.int(14))
+                linkCount: Int(row.int(14)),
+                worktree: row.optionalText(15) == nil ? nil : try row.json(15, WorktreeRecord.self)
             )
         }
         let byOperation = Dictionary(grouping: entries, by: \.operationID)

@@ -76,7 +76,7 @@ public struct FolderEntry: Sendable {
 
     /// Calls `body` for everything directly inside the folder.
     /// - Returns: `false` when the folder is on another volume and was skipped (SAFE-007).
-    static func forEach(
+    package static func forEach(
         in folder: String,
         volume: dev_t,
         body: (FolderEntry) throws -> Void
