@@ -7,8 +7,8 @@ private let destructive = [
     "renamex_np", "renameat", "removefile", "truncate(", "Process()", "posix_spawn", "execv",
 ]
 
-@Test("SAFE-001 only DustpanExecution changes the disk")
-func destructiveCallsStayInExecution() throws {
+@Test
+func `SAFE-001 only DustpanExecution changes the disk`() throws {
     // <root>/Packages/DustpanCore/Tests/ArchitectureTests/<this file>
     let root = (0..<5).reduce(URL(filePath: #filePath)) { url, _ in url.deletingLastPathComponent() }
     var checked = 0
