@@ -8,11 +8,14 @@ public struct OperationProgress: Hashable, Sendable {
     public var total: Int
     /// The item being processed now, `nil` at the end.
     public var current: String?
+    /// How the item before the current one ended.
+    public var last: Outcome?
 
-    public init(completed: Int, total: Int, current: String?) {
+    public init(completed: Int, total: Int, current: String?, last: Outcome? = nil) {
         self.completed = completed
         self.total = total
         self.current = current
+        self.last = last
     }
 }
 
@@ -550,7 +553,14 @@ public actor Executor {
         var result = OperationResult<Subject>()
         for (index, subject) in subjects.enumerated() {
             guard !Task.isCancelled else { break }
-            await progress(OperationProgress(completed: index, total: subjects.count, current: name(subject)))
+            await progress(
+                OperationProgress(
+                    completed: index,
+                    total: subjects.count,
+                    current: name(subject),
+                    last: result.lines.last?.outcome
+                )
+            )
             do {
                 let (line, record) = try await step(subject, operation)
                 result.lines.append(line)
@@ -562,7 +572,14 @@ public actor Executor {
         }
         result.notStarted = Array(subjects[result.lines.count...])
         if let error = result.journalError, result.lines.isEmpty { throw error }
-        await progress(OperationProgress(completed: result.lines.count, total: subjects.count, current: nil))
+        await progress(
+            OperationProgress(
+                completed: result.lines.count,
+                total: subjects.count,
+                current: nil,
+                last: result.lines.last?.outcome
+            )
+        )
         return result
     }
 

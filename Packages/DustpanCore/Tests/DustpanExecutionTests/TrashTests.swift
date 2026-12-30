@@ -276,8 +276,8 @@ import Testing
     #expect(
         seen.all == [
             OperationProgress(completed: 0, total: 2, current: "a.txt"),
-            OperationProgress(completed: 1, total: 2, current: "b.txt"),
-            OperationProgress(completed: 2, total: 2, current: nil),
+            OperationProgress(completed: 1, total: 2, current: "b.txt", last: .done),
+            OperationProgress(completed: 2, total: 2, current: nil, last: .done),
         ]
     )
 }

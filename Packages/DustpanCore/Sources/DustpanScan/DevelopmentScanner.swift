@@ -63,7 +63,11 @@ public struct DevelopmentScanner: Sendable {
         var seen: Set<String> = []
         var projects: [Project: [String]] = [:]
         for folder in settings.projectFolders {
-            guard !Task.isCancelled, let folder = ResolvedPath.follow(folder) else { continue }
+            guard !Task.isCancelled else { break }
+            guard let folder = ResolvedPath.follow(folder) else {
+                send(.unreadable(folder))
+                continue
+            }
             send(.checking(folder))
             guard let found = try? ProjectFinder(in: folder, places: settings.places) else {
                 if !Task.isCancelled { send(.unreadable(folder)) }

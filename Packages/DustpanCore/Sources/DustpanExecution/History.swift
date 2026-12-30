@@ -16,7 +16,7 @@ public enum EntryState: String, Codable, CaseIterable, Sendable {
 }
 
 public struct WorktreeRecord: Hashable, Codable, Sendable {
-    /// The `.git` folder every worktree of the repository shares.
+    /// The main worktree, or the folder of a bare repository.
     public var repository: String
     /// `nil` for a detached HEAD.
     public var branch: String?
