@@ -238,6 +238,42 @@ import Testing
         #expect(demo.exists("Downloads/workshop.mp4") && demo.exists("Desktop/Workshop/workshop.mp4"))
     }
 
+    @Test func `FR-005 another copy that stays needs a new confirmation`() async throws {
+        let demo = try Demo()
+        try await demo.scan(demo.files)
+        demo.files.group = .duplicates
+        let group = try #require(demo.files.rows.first)
+        let locked = group.items[0].path
+        defer {
+            try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: locked)
+            demo.remove()
+        }
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: locked)
+        demo.files.toggle(group)
+        try await demo.clean(demo.files)
+        #expect(demo.files.retried.map(\.id) == [group.id])
+        demo.files.keep(group.items[0], in: group)
+        #expect(demo.files.retried.isEmpty)
+    }
+
+    @Test func `FR-431 trying an app again takes its leftovers that were not started`() async throws {
+        let demo = try Demo()
+        try await demo.scan(demo.apps)
+        let hub = try #require(demo.apps.rows.first { $0.name == "Unity Hub" })
+        let app = demo.workspace.home + "/Applications/Unity Hub.app"
+        defer {
+            try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: app)
+            demo.remove()
+        }
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: app)
+        let leftovers = demo.apps.leftovers(of: hub)
+        leftovers.prefix(1).forEach(demo.apps.toggle)
+        try await demo.clean(demo.apps)
+        // Selected later, so it has no failure of its own, like one the user stopped before.
+        demo.apps.toggle(leftovers[1])
+        #expect(demo.apps.retried.map(\.id) == [hub.id] + leftovers.map(\.id))
+    }
+
     @Test func `FR-503 a summary puts back only its own operation`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

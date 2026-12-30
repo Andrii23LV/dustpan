@@ -21,6 +21,12 @@ extension Fixture {
         return SortMove(item: item, folder: folder.isEmpty ? home : home + "/" + folder, name: item.name)
     }
 
+    /// A new file takes the place of the old one and its creation date.
+    static func save(_ text: String, at path: String) throws {
+        try Data(text.utf8).write(to: URL(filePath: path + ".new"))
+        _ = try FileManager.default.replaceItemAt(URL(filePath: path), withItemAt: URL(filePath: path + ".new"))
+    }
+
     static func sortMove(_ path: String, to folder: String) throws -> SortMove {
         var item = try describe(path)
         item.reason = .sorted(rule: nil)
@@ -141,12 +147,51 @@ func `SAFE-003 a crash while sorting is settled at the next launch`(point: Crash
     let executor = try fixture.executor()
     _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Documents")])
     // The way most apps save: a new file takes the place of the old one.
-    try Data("edited".utf8).write(to: URL(filePath: fixture.home + "/Documents/a.txt"), options: .atomic)
+    try Fixture.save("edited", at: fixture.home + "/Documents/a.txt")
     let operation = try await executor.history()[0]
     #expect(operation.status == .canRestore(1))
     #expect(try await executor.restore(operation.entries).doneCount == 1)
     #expect(fixture.text("Downloads/a.txt") == "edited")
     #expect(try await executor.history()[1].status == .restored(1, of: 1))
+}
+
+@Test func `FR-329 another file with the name of a sorted one is not touched`() async throws {
+    let fixture = try Fixture()
+    let executor = try fixture.executor()
+    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Documents")])
+    try FileManager.default.removeItem(atPath: fixture.home + "/Documents/a.txt")
+    try await Task.sleep(for: .milliseconds(20))
+    _ = try fixture.item("Documents/a.txt", text: "another")
+    let operation = try await executor.history()[0]
+    #expect(operation.entries[0].state == .gone)
+    #expect(try await executor.restore(operation.entries).lines.isEmpty)
+    #expect(fixture.text("Documents/a.txt") == "another")
+}
+
+@Test func `SAFE-003 a crash while a saved document goes back is settled`() async throws {
+    let fixture = try Fixture()
+    let move = try fixture.move("Downloads/a.txt", to: "Documents")
+    await #expect(processExitsWith: .signal(SIGKILL)) {
+        [root = fixture.root as String, path = move.item.path as String] in
+        let trash = root + "/home/.Trash"
+        do {
+            let executor = try Fixture.executor(root: root, FolderTrash(trash))
+            _ = try await executor.sort([Fixture.sortMove(path, to: root + "/home/Documents")])
+        }
+        try Fixture.save("edited", at: root + "/home/Documents/a.txt")
+        let crashing = FolderTrash(
+            trash,
+            after: { _ in
+                kill(getpid(), SIGKILL)
+                while true { pause() }
+            }
+        )
+        let executor = try Fixture.executor(root: root, crashing)
+        _ = try await executor.restore(try await executor.history()[0].entries)
+    }
+    let executor = try fixture.executor()
+    #expect(try await executor.history()[1].status == .restored(1, of: 1))
+    #expect(fixture.text("Downloads/a.txt") == "edited")
 }
 
 @Test func `FR-329 a sorted file that is gone is reported as gone`() async throws {

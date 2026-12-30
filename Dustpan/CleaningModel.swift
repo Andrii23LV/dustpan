@@ -171,8 +171,13 @@ final class CleaningModel {
     }
     /// Only what the user has confirmed and what did not work then (ERR-001).
     var retried: [Finding] {
+        // Leftovers that were not started go with their app: without it nobody would find them again.
         Group.allCases.flatMap(sorted)
-            .filter { $0.canBeRemoved && selected.contains($0.id) && failures[$0.id] != nil }.withoutNested
+            .filter { finding in
+                finding.canBeRemoved && selected.contains(finding.id)
+                    && (failures[finding.id] != nil || finding.owner.map { failures[$0] != nil } == true)
+            }
+            .withoutNested
     }
     var focusedFinding: Finding? { findings.first { $0.id == focused } }
 
@@ -211,6 +216,8 @@ final class CleaningModel {
     func keep(_ item: Item, in finding: Finding) {
         guard !isBusy, let index = findings.firstIndex(where: { $0.id == finding.id }) else { return }
         findings[index] = findings[index].keeping(item)
+        // Other files would go now, so the earlier confirmation is not for them.
+        failures[finding.id] = nil
         save()
     }
 

@@ -24,7 +24,7 @@ public enum Blocker: Hashable, Codable, Sendable {
     case cloudOnly
     case unreadable
     // App
-    /// Starts by itself, now or at login.
+    /// launchd has something of this app loaded.
     case backgroundItem
 }
 

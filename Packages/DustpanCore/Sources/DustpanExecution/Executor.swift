@@ -569,6 +569,7 @@ public actor Executor {
                 entry,
                 from: source,
                 to: destination,
+                fileID: (try? FileStatus(path: source))?.identity.fileID,
                 operation: operation,
                 at: .now
             )
@@ -731,9 +732,12 @@ public actor Executor {
             return location(path)
         }
         guard let path = locator.path(of: entry.fileID) else {
-            // People go on working with sorted files, and many apps save a document as a new file.
+            // People go on working with sorted files, and apps save a document as a new file with the old creation date.
+            // A file made after the sorting is another one.
             if case .sorted = entry.reason, entry.state == .done, let path = entry.resultPath,
-                (try? FileStatus(path: path))?.isFolder == false
+                (try? FileStatus(path: path))?.isFolder == false,
+                let created = try? FileManager.default.attributesOfItem(atPath: path)[.creationDate] as? Date,
+                created <= entry.updatedAt
             {
                 return .inTrash(path)
             }

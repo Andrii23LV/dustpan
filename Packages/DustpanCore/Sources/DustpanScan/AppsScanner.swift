@@ -132,9 +132,13 @@ public struct AppsScanner: Sendable {
     /// Whether launchd knows the item now. Without a clear "no" it does.
     package static func isLoaded(_ label: String, isDaemon: Bool) -> Bool {
         guard !label.isEmpty else { return true }
-        let service = (isDaemon ? "system/" : "gui/\(getuid())/") + label
+        // An agent lives in the session or, with the type Background, next to it.
+        let domains = isDaemon ? ["system"] : ["gui/\(getuid())", "user/\(getuid())"]
         // 113: there is no such service.
-        return (try? Command("/bin/launchctl").run(["print", service], accepting: [0, 113]).status) != 113
+        return domains.contains { domain in
+            let arguments = ["print", domain + "/" + label]
+            return (try? Command("/bin/launchctl").run(arguments, accepting: [0, 113]).status) != 113
+        }
     }
 
     /// Something launchd starts by itself.

@@ -112,10 +112,12 @@ final class Journal {
         return sqlite3_last_insert_rowid(database)
     }
 
+    /// - Parameter fileID: of the object at `source` now; a sorted document may have been saved as a new file.
     func addRestoreIntent(
         _ entry: HistoryEntry,
         from source: String,
         to destination: String,
+        fileID: UInt64? = nil,
         operation: Int64,
         at date: Date
     ) throws -> Int64 {
@@ -133,7 +135,7 @@ final class Journal {
             source,
             destination,
             entry.volumeUUID,
-            Int64(bitPattern: entry.fileID),
+            Int64(bitPattern: fileID ?? entry.fileID),
             entry.size,
             entry.guaranteedSize,
             try JSONText.encode(entry.reason),
