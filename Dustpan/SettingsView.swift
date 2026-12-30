@@ -3,23 +3,45 @@ import SwiftUI
 
 struct SettingsView: View {
     let history: HistoryModel
+    let cleaning: CleaningModel
 
     var body: some View {
         TabView {
-            Tab("General", systemImage: "gearshape") { GeneralSettings(history: history) }
+            Tab("General", systemImage: "gearshape") { GeneralSettings(history: history, cleaning: cleaning) }
+            Tab("Exclusions", systemImage: "hand.raised") { ExclusionSettings(cleaning: cleaning) }
             Tab("Access", systemImage: "lock.shield") { AccessSettings() }
         }
-        .frame(width: 480)
+        .frame(width: 520)
     }
 }
 
 private struct GeneralSettings: View {
     let history: HistoryModel
+    @Bindable var cleaning: CleaningModel
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @State private var isConfirming = false
 
     var body: some View {
         Form {
+            Section {
+                FolderList(
+                    title: "Project folders",
+                    symbol: "folder",
+                    paths: Binding(
+                        get: { cleaning.preferences.projectFolders ?? [] },
+                        set: { cleaning.preferences.projectFolders = $0 }
+                    ),
+                    home: cleaning.workspace.home
+                )
+            }
+            Section {
+                days("Projects", "square.stack.3d.up", $cleaning.preferences.thresholds.projects)
+                days("Worktrees", "arrow.triangle.branch", $cleaning.preferences.thresholds.worktrees)
+            } header: {
+                Text("Suggest after no changes for")
+            } footer: {
+                Text("Takes effect with the next scan.")
+            }
             Section {
                 Picker(selection: $keepingDays) {
                     ForEach(HistoryRetention.choices, id: \.self) { days in
@@ -42,15 +64,48 @@ private struct GeneralSettings: View {
             Text("Dustpan will no longer be able to put these items back. Files stay in the Trash.")
         }
     }
+
+    private func days(_ title: LocalizedStringKey, _ symbol: String, _ value: Binding<Int>) -> some View {
+        LabeledContent {
+            HStack {
+                Text("\(value.wrappedValue) days").monospacedDigit()
+                Stepper(title, value: value, in: 1...365).labelsHidden()
+            }
+        } label: {
+            Label(title, systemImage: symbol)
+        }
+    }
+}
+
+private struct ExclusionSettings: View {
+    @Bindable var cleaning: CleaningModel
+
+    var body: some View {
+        Form {
+            Section {
+                FolderList(
+                    title: "Your exclusions",
+                    symbol: "hand.raised",
+                    paths: $cleaning.preferences.exclusions,
+                    home: cleaning.workspace.home
+                )
+                .disabled(cleaning.isCleaning)
+            } footer: {
+                Text("Dustpan never suggests or moves these folders and anything inside them.")
+            }
+            Section {
+                Label("Passwords, SSH keys, mail, messages, Photos and Music libraries", systemImage: "lock")
+                Label("System files, hidden folders and ~/Library, except known caches", systemImage: "gearshape.2")
+            } header: {
+                Text("Always protected")
+            }
+        }
+        .formStyle(.grouped)
+    }
 }
 
 private struct AccessSettings: View {
     @State private var isGranted = FullDiskAccess.isGranted
-    @Environment(\.openURL) private var openURL
-
-    private static let privacyPane = URL(
-        string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles"
-    )!
 
     var body: some View {
         Form {
@@ -63,8 +118,7 @@ private struct AccessSettings: View {
                 } label: {
                     Label("Full Disk Access", systemImage: "externaldrive")
                 }
-                Button("Open System Settings", systemImage: "gear") { openURL(Self.privacyPane) }
-                    .pointerStyle(.link)
+                GrantAccessButton()
             } footer: {
                 Text("Optional. Needed to see all caches and app leftovers.")
             }

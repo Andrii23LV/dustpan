@@ -23,8 +23,12 @@ final class HistoryModel {
     private(set) var isUnavailable = false
     var isWorking = false
     private(set) var recreatedFolders = false
+    /// A worktree came back without its branch (FR-109).
+    private(set) var detachedWorktrees = false
     var conflict: Conflict?
     var search = ""
+    /// Grows with every Edit › Find.
+    var findRequests = 0
     var kind: ItemKind?
 
     let database: URL
@@ -84,11 +88,28 @@ final class HistoryModel {
             let result = try await executor.restore(entries, keepingBoth: keepingBoth)
             let taken = result.lines.filter { $0.outcome == .skipped(.placeTaken) }.map(\.subject)
             self.recreatedFolders = result.lines.contains(where: \.recreatedFolder)
+            self.detachedWorktrees = result.lines.contains(where: \.isDetached)
             self.conflict =
                 taken.isEmpty
                 ? nil : Conflict(entries: taken, restored: result.doneCount, total: result.lines.count)
             if let error = result.journalError { throw error }
         }
+    }
+
+    /// - Returns: `nil` when nothing was started.
+    func trash(
+        _ items: [Item],
+        progress: @escaping @Sendable (OperationProgress) async -> Void
+    ) async -> OperationResult<Item>? {
+        guard !isWorking else { return nil }
+        isWorking = true
+        defer { isWorking = false }
+        var result: OperationResult<Item>?
+        await attempt { executor in
+            result = try await executor.trash(items, progress: progress)
+            if let error = result?.journalError { throw error }
+        }
+        return result
     }
 
     func clear() async {
@@ -111,7 +132,7 @@ final class HistoryModel {
     }
 
     #if DEBUG
-        func fillWithDemo() async { await attempt { try await DemoData.fill($0) } }
+        func fillWithDemo(home: String) async { await attempt { try await DemoData.fill($0, home: home) } }
     #endif
 
     private func attempt(_ action: (Executor) async throws -> Void) async {

@@ -7,9 +7,11 @@ struct HistoryView: View {
     @Bindable var model: HistoryModel
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @State private var export: HistoryFile?
+    @FocusState private var isSearching: Bool
 
     var body: some View {
         VStack(spacing: 0) {
+            SectionHeader(section: .history) { controls }
             if model.operations.isEmpty {
                 ContentUnavailableView("Your actions will appear here", systemImage: AppSection.history.symbol)
             } else if model.days.isEmpty {
@@ -20,41 +22,54 @@ struct HistoryView: View {
             footer
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .searchable(text: $model.search, prompt: "Name or path")
-        .toolbar {
-            Picker("Type", selection: $model.kind) {
-                Label("All Types", systemImage: "line.3.horizontal.decrease").tag(ItemKind?.none)
-                Divider()
-                ForEach(ItemKind.allCases, id: \.self) { kind in
-                    Label {
-                        Text(kind.title)
-                    } icon: {
-                        Image(systemName: kind.symbol)
-                    }.tag(ItemKind?.some(kind))
-                }
-            }
-            .pickerStyle(.menu)
-            .labelStyle(.titleAndIcon)
-            .padding(.horizontal, 8)
-            Menu {
-                Button("JSON", systemImage: "curlybraces") {
-                    export = HistoryFile(type: .json, data: try? model.operations.json())
-                }
-                Button("CSV", systemImage: "tablecells") {
-                    export = HistoryFile(type: .commaSeparatedText, data: try? model.operations.csv())
-                }
-            } label: {
-                Label("Export…", systemImage: "square.and.arrow.up").labelStyle(.titleAndIcon)
-            }
-            .padding(.horizontal, 8)
-            .disabled(model.operations.isEmpty)
-        }
         .fileExporter(
             isPresented: Binding(get: { export != nil }, set: { if !$0 { export = nil } }),
             document: export,
             contentType: export?.type ?? .json,
             defaultFilename: "Dustpan"
         ) { _ in }
+    }
+
+    @ViewBuilder private var controls: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+            TextField("Name or path", text: $model.search)
+                .textFieldStyle(.plain)
+                .focused($isSearching)
+                .onExitCommand { model.search = "" }
+        }
+        .padding(.horizontal, 8)
+        .frame(width: 200, height: 26)
+        .background(.quinary, in: .rect(cornerRadius: 7))
+        .onChange(of: model.findRequests) { isSearching = true }
+        Picker("Type", selection: $model.kind) {
+            Label("All Types", systemImage: "line.3.horizontal.decrease").tag(ItemKind?.none)
+            Divider()
+            ForEach(ItemKind.allCases, id: \.self) { kind in
+                Label {
+                    Text(kind.title)
+                } icon: {
+                    Image(systemName: kind.symbol)
+                }.tag(ItemKind?.some(kind))
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
+        .pointerStyle(.link)
+        Menu {
+            Button("JSON", systemImage: "curlybraces") {
+                export = HistoryFile(type: .json, data: try? model.operations.json())
+            }
+            Button("CSV", systemImage: "tablecells") {
+                export = HistoryFile(type: .commaSeparatedText, data: try? model.operations.csv())
+            }
+        } label: {
+            Label("Export…", systemImage: "square.and.arrow.up").labelStyle(.titleAndIcon)
+        }
+        .fixedSize()
+        .pointerStyle(.link)
+        .disabled(model.operations.isEmpty)
     }
 
     private var list: some View {
@@ -75,6 +90,13 @@ struct HistoryView: View {
                     Label(
                         "The original folder was missing, so Dustpan created it again.",
                         systemImage: "folder.badge.plus"
+                    )
+                    .foregroundStyle(.secondary)
+                }
+                if model.detachedWorktrees {
+                    Label(
+                        "The branch has moved or is open elsewhere, so the worktree is back at its commit without a branch.",
+                        systemImage: "arrow.triangle.branch"
                     )
                     .foregroundStyle(.secondary)
                 }

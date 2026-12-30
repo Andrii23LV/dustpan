@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sidebar order is fixed, so sections do not jump around after a scan (FR-600).
+/// The order of the tabs is fixed, so sections do not jump around after a scan (FR-600).
 enum AppSection: String, CaseIterable, Identifiable {
     case overview, docker, development, apps, files, history
 

@@ -1,0 +1,266 @@
+import DustpanExecution
+import DustpanSystem
+import SwiftUI
+
+struct OverviewView: View {
+    let model: CleaningModel
+    let history: HistoryModel
+    @Binding var selection: AppSection
+    @State private var disk = DiskSpace.current
+    @State private var hasFullAccess = FullDiskAccess.isGranted
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SectionHeader(section: .overview) {
+                if model.isScanning {
+                    Button("Stop", systemImage: "stop.fill") { model.stop() }.pointerStyle(.link)
+                } else {
+                    if let date = model.scannedAt {
+                        Text("Scanned \(date.relativeText)").font(.callout).foregroundStyle(.secondary)
+                    }
+                    Button(model.scannedAt == nil ? "Scan" : "Scan Again", systemImage: "arrow.clockwise") {
+                        model.scan()
+                    }
+                    .pointerStyle(.link)
+                    .disabled(model.isBusy)
+                }
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    headline
+                    if model.scannedAt != nil {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Panel { category }
+                            if model.isScanning {
+                                Text("You can review results before the scan finishes.")
+                                    .font(.callout).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    if !notChecked.isEmpty || !hasFullAccess {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Not checked").font(.headline)
+                            Panel { unchecked }
+                        }
+                    }
+                    if !history.operations.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Recent actions").font(.headline)
+                                Spacer()
+                                Button("All history") { selection = .history }
+                                    .buttonStyle(.plain)
+                                    .foregroundStyle(Color(.symbolTint))
+                                    .pointerStyle(.link)
+                            }
+                            Panel { recent }
+                        }
+                    }
+                }
+                .frame(maxWidth: 700)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 20)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .onChange(of: model.isBusy) { disk = .current }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            disk = .current
+            hasFullAccess = FullDiskAccess.isGranted
+        }
+    }
+
+    // MARK: Parts
+
+    private var headline: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Group {
+                    if model.scannedAt == nil {
+                        Text("Nothing checked yet")
+                    } else if model.isScanning {
+                        if model.removableSize > 0 {
+                            Text("\(model.removableSize.aboutText) found so far")
+                        } else {
+                            Text("Scanning…")
+                        }
+                    } else {
+                        Text("\(model.removableSize.aboutText) can be cleaned up")
+                    }
+                }
+                .font(.title.weight(.semibold))
+                .monospacedDigit()
+                Spacer()
+                if let disk {
+                    Text("\(disk.available.sizeText) of \(disk.total.sizeText) available")
+                        .foregroundStyle(.secondary).monospacedDigit()
+                }
+            }
+            if let disk {
+                DiskBar(disk: disk, removable: model.removableSize)
+                if model.isScanning {
+                    Text(model.checking?.shortened(home: model.workspace.home) ?? "")
+                        .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                } else if model.scannedAt != nil {
+                    HStack(spacing: 16) {
+                        legend(Color.accentColor, "Can be cleaned up")
+                        legend(Color.secondary, "Other files")
+                    }
+                }
+            }
+            if !model.isComplete, !model.isScanning, model.scannedAt != nil {
+                Label("Scan stopped. Showing what was found so far.", systemImage: "exclamationmark.circle")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func legend(_ color: Color, _ title: LocalizedStringKey) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(title).font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    private var category: some View {
+        Button {
+            selection = .development
+        } label: {
+            HStack(spacing: 12) {
+                SymbolIcon(name: AppSection.development.symbol)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(AppSection.development.title).fontWeight(.medium)
+                    Text(details).font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if model.isScanning { ProgressView().controlSize(.small) }
+                Text(model.removableSize.sizeText).monospacedDigit()
+                Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.link)
+    }
+
+    private var details: String {
+        let removable = model.removable
+        let counts = CleaningModel.Group.allCases.compactMap { group -> String? in
+            let count = removable.count { CleaningModel.Group($0.kind) == group }
+            return count == 0 ? nil : String(localized: group.countText(count))
+        }
+        guard counts.isEmpty else { return counts.joined(separator: ", ") }
+        return model.isScanning ? String(localized: "Checking…") : String(localized: "Nothing to clean up here")
+    }
+
+    private var notChecked: ArraySlice<String> { model.unreadable.prefix(5) }
+
+    @ViewBuilder private var unchecked: some View {
+        if !hasFullAccess {
+            HStack(spacing: 12) {
+                SymbolIcon(name: "lock")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Part of ~/Library").fontWeight(.medium)
+                    Text("Without Full Disk Access, some caches and app leftovers can't be seen")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+                GrantAccessButton()
+            }
+            if !notChecked.isEmpty { Divider() }
+        }
+        ForEach(notChecked, id: \.self) { path in
+            HStack(spacing: 12) {
+                SymbolIcon(name: "folder.badge.questionmark")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(path.shortened(home: model.workspace.home)).lineLimit(1).truncationMode(.middle)
+                    Text("The folder is missing or can't be read").font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            if path != notChecked.last { Divider() }
+        }
+        if model.unreadable.count > notChecked.count {
+            Divider()
+            Text("and \(model.unreadable.count - notChecked.count) more").foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var recent: some View {
+        let operations = history.operations.prefix(3)
+        ForEach(operations) { operation in
+            HStack(spacing: 12) {
+                OperationIcon(operation: operation)
+                Text(operation.title).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 12)
+                Text(operation.startedAt.relativeText).foregroundStyle(.secondary).monospacedDigit()
+            }
+            if operation.id != operations.last?.id { Divider() }
+        }
+    }
+}
+
+struct GrantAccessButton: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button("Open System Settings", systemImage: "gear") {
+            openURL(
+                URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles")!
+            )
+        }
+        .pointerStyle(.link)
+    }
+}
+
+/// Rows on a common quiet background.
+struct Panel<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) { content }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quinary, in: .rect(cornerRadius: 10))
+            .buttonBorderShape(.roundedRectangle(radius: 7))
+    }
+}
+
+struct DiskSpace: Equatable {
+    var total: Int64
+    var available: Int64
+
+    /// The numbers Finder shows.
+    static var current: DiskSpace? {
+        let values = try? URL(filePath: NSHomeDirectory()).resourceValues(
+            forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
+        )
+        guard let total = values?.volumeTotalCapacity, let available = values?.volumeAvailableCapacityForImportantUsage
+        else { return nil }
+        return DiskSpace(total: Int64(total), available: available)
+    }
+}
+
+private struct DiskBar: View {
+    let disk: DiskSpace
+    let removable: Int64
+
+    var body: some View {
+        GeometryReader { geometry in
+            let used = max(0, disk.total - disk.available)
+            let removable = min(removable, used)
+            let scale = geometry.size.width / CGFloat(max(1, disk.total))
+            HStack(spacing: 0) {
+                Rectangle().fill(.secondary).frame(width: CGFloat(used - removable) * scale)
+                // At least visible, however big the disk is.
+                Rectangle().fill(Color.accentColor).frame(
+                    width: removable == 0 ? 0 : max(3, CGFloat(removable) * scale)
+                )
+            }
+        }
+        .frame(height: 6)
+        .background(.quaternary)
+        .clipShape(.rect(cornerRadius: 3))
+        .accessibilityHidden(true)
+    }
+}

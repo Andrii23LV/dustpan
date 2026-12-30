@@ -5,22 +5,19 @@ import Testing
 
 @testable import Dustpan
 
-/// Runs on the demo files in a temporary folder. They go to the real Trash and are put back by each test.
+/// Runs on the demo files in a temporary folder with a Trash of its own.
 private func demoModel() async throws -> HistoryModel {
-    let folder = DemoData.folder
-    try? FileManager.default.removeItem(at: folder)
-    let model = HistoryModel(database: folder.appending(path: "history.sqlite")) {
-        try DemoData.makeExecutor(folder: folder)
-    }
+    let workspace = try DemoData.workspace()
+    let model = HistoryModel(database: workspace.database) { try workspace.makeExecutor() }
     await model.load()
-    await model.fillWithDemo()
+    await model.fillWithDemo(home: workspace.home)
     return model
 }
 
 private func cleanUp(_ model: HistoryModel) async {
     for operation in model.operations { await model.restore(operation.entries, keepingBoth: true) }
-    #expect(model.totals.inTrash == 0, "Demo files must not stay in the Trash")
-    try? FileManager.default.removeItem(at: DemoData.folder)
+    #expect(model.totals.inTrash == 0)
+    try? FileManager.default.removeItem(at: model.database.deletingLastPathComponent())
 }
 
 @Suite(.serialized) struct HistoryModelTests {
@@ -64,14 +61,13 @@ private func cleanUp(_ model: HistoryModel) async {
     }
 
     @Test func `ERR-007 two loads at launch open the history once`() async throws {
-        let folder = DemoData.folder
-        try? FileManager.default.removeItem(at: folder)
-        let model = HistoryModel(database: folder) { try DemoData.makeExecutor(folder: folder) }
+        let workspace = try DemoData.workspace()
+        let model = HistoryModel(database: workspace.database) { try workspace.makeExecutor() }
         async let first: Void = model.load()
         async let second: Void = model.load()
         _ = await (first, second)
         #expect(!model.isUnavailable)
-        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.removeItem(at: workspace.folder)
     }
 
     @Test func `FR-503 undo stays available after an attempt that failed`() async throws {
@@ -103,18 +99,17 @@ private func cleanUp(_ model: HistoryModel) async {
 
     @Test func `ERR-007 the app says when the history does not work and recovers`() async throws {
         let isBroken = Broken()
-        let folder = DemoData.folder
-        try? FileManager.default.removeItem(at: folder)
-        let model = HistoryModel(database: folder) {
+        let workspace = try DemoData.workspace()
+        let model = HistoryModel(database: workspace.database) {
             if isBroken.value { throw CocoaError(.fileReadCorruptFile) }
-            return try DemoData.makeExecutor(folder: folder)
+            return try workspace.makeExecutor()
         }
         await model.load()
         #expect(model.isUnavailable)
         isBroken.value = false
         await model.load()
         #expect(!model.isUnavailable)
-        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.removeItem(at: workspace.folder)
     }
 }
 
@@ -137,12 +132,22 @@ nonisolated private final class Broken: @unchecked Sendable { var value = true }
 }
 
 @Test func `FR-605 every reason and problem has a Ukrainian text`() {
-    let reasons: [Reason] = [.projectInactive(days: 5), .notOpened(days: 5)]
+    let reasons: [Reason] =
+        [.projectInactive(days: 5), .notOpened(days: 5), .worktreeInactive(days: 5), .ignoredInWorktree]
+        + Cache.allCases.map(Reason.cache)
     let problems: [Problem] = [
         .protectedPlace, .secretFile, .cloudOnly, .changed, .reasonExpired, .missing, .noPermission, .placeTaken,
-        .notInTrash, .interrupted, .system(code: 5, domain: "x"),
+        .notInTrash, .interrupted, .system(code: 5, domain: "x"), .containsRepository, .commitMissing,
+        .repositoryMissing, .worktreeNotRestored, .git("x"),
     ]
-    for var text in reasons.map(\.text) + problems.map(\.text) {
+    let blockers: [Blocker] = [
+        .changedFiles(2), .hiddenChanges(2), .unpushedCommits(2), .noRemote, .locked, .nestedRepository,
+        .unfinishedOperation, .folderMissing, .noLockfile, .trackedByGit, .active(days: 0), .active(days: 3),
+        .unknownActivity, .inUse(by: "x"), .cloudOnly, .unreadable,
+    ]
+    for var text in reasons.map(\.text) + problems.map(\.text) + problems.map(\.advice) + blockers.map(\.text)
+        + blockers.compactMap(\.advice)
+    {
         text.locale = Locale(identifier: "uk")
         #expect(String(localized: text).contains { ("а"..."я").contains($0) }, "\(text.key)")
     }

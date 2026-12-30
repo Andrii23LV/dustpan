@@ -1,0 +1,423 @@
+import DustpanExecution
+import DustpanModel
+import SwiftUI
+
+struct DevelopmentView: View {
+    @Bindable var model: CleaningModel
+    let history: HistoryModel
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SectionHeader(section: .development) {
+                Picker("Show", selection: $model.group) {
+                    Text("All").tag(CleaningModel.Group?.none)
+                    ForEach(CleaningModel.Group.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .pointerStyle(.link)
+            }
+            if model.findings.isEmpty, model.summary == nil {
+                empty.frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                HStack(spacing: 0) {
+                    list
+                    if model.showsDetails {
+                        Divider()
+                        FindingDetails(model: model).frame(width: 260)
+                    }
+                }
+            }
+            CleaningBar(model: model, history: history)
+        }
+        .sheet(isPresented: $model.isConfirming) { ConfirmationSheet(model: model, history: history) }
+    }
+
+    @ViewBuilder private var empty: some View {
+        if model.isScanning {
+            ProgressView("Scanning…")
+        } else {
+            ContentUnavailableView {
+                Label(
+                    model.scannedAt == nil ? "Nothing checked yet" : "Nothing to clean up here",
+                    systemImage: AppSection.development.symbol
+                )
+            } actions: {
+                Button("Scan", systemImage: "arrow.clockwise") { model.scan() }.pointerStyle(.link)
+            }
+        }
+    }
+
+    private var list: some View {
+        List(selection: $model.focused) {
+            ForEach(CleaningModel.Group.allCases, id: \.self) { group in
+                let rows = model.rows(of: group)
+                if !rows.isEmpty {
+                    Section {
+                        ForEach(rows) { finding in
+                            FindingRow(finding: finding, model: model)
+                                .listRowSeparator(.hidden)
+                                .contextMenu { FindingActions(finding: finding, model: model) }
+                        }
+                    } header: {
+                        Text(group.title)
+                    }
+                }
+            }
+        }
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.findings.map(\.id))
+        .onKeyPress(.space) {
+            guard let finding = model.focusedFinding else { return .ignored }
+            model.toggle(finding)
+            return .handled
+        }
+    }
+}
+
+private struct FindingRow: View {
+    let finding: Finding
+    let model: CleaningModel
+
+    var body: some View {
+        let failure = model.failures[finding.id]
+        HStack(spacing: 10) {
+            Group {
+                if model.progress?.current == finding.id {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Toggle(
+                        isOn: Binding(
+                            get: { finding.canBeRemoved && model.selected.contains(finding.id) },
+                            set: { _ in model.toggle(finding) }
+                        )
+                    ) { Text("Select \(finding.title)") }
+                    .toggleStyle(.checkbox)
+                    .labelsHidden()
+                    .disabled(!finding.canBeRemoved || model.isCleaning)
+                    .pointerStyle(.link)
+                }
+            }
+            .frame(width: 18)
+            FindingIcon(finding: finding)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(finding.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                Group {
+                    if let failure {
+                        Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
+                    } else {
+                        Text(finding.statusText)
+                    }
+                }
+                .font(.callout)
+                .lineLimit(1)
+                .foregroundStyle(
+                    failure != nil || !finding.canBeRemoved
+                        ? AnyShapeStyle(Color(.blockedReason)) : AnyShapeStyle(.secondary)
+                )
+            }
+            Spacer(minLength: 12)
+            Text(finding.size > 0 ? finding.size.sizeText : "—").monospacedDigit()
+        }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text("Select or Deselect")) { model.toggle(finding) }
+    }
+}
+
+private struct FindingIcon: View {
+    let finding: Finding
+
+    var body: some View {
+        SymbolIcon(name: finding.reason == .cache(.derivedData) ? "hammer" : finding.kind.symbol)
+    }
+}
+
+/// The same actions in the context menu, in the details and in the menu bar (FR-008).
+struct FindingActions: View {
+    let finding: Finding?
+    let model: CleaningModel
+
+    var body: some View {
+        Button("Show in Finder", systemImage: "folder") {
+            guard let finding else { return }
+            NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
+        }
+        Button("Copy Path", systemImage: "document.on.document") {
+            guard let finding else { return }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(finding.items.map(\.path).joined(separator: "\n"), forType: .string)
+        }
+        Button("Add to Exclusions", systemImage: "hand.raised") {
+            if let finding { model.exclude(finding) }
+        }
+        .disabled(model.isCleaning)
+    }
+}
+
+private struct FindingDetails: View {
+    let model: CleaningModel
+
+    var body: some View {
+        ScrollView {
+            if let finding = model.focusedFinding {
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(finding.title).font(.headline)
+                        Text(
+                            finding.items.map { $0.path.shortened(home: model.workspace.home) }.joined(separator: "\n")
+                        )
+                        .font(.callout).foregroundStyle(.secondary)
+                    }
+                    ForEach(facts(of: finding)) { fact in
+                        Divider()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(fact.title).font(.callout).foregroundStyle(.secondary)
+                            Text(fact.value)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    Divider()
+                    HStack {
+                        Button("Show in Finder", systemImage: "folder") {
+                            NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
+                        }
+                        .buttonBorderShape(.roundedRectangle(radius: 7))
+                        .pointerStyle(.link)
+                    }
+                }
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            } else {
+                Text("Select a row to see the details")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(24)
+            }
+        }
+    }
+
+    private func facts(of finding: Finding) -> [Finding.Fact] {
+        guard let failure = model.failures[finding.id] else { return finding.facts }
+        guard let problem = failure.problem else {
+            return [
+                Finding.Fact(
+                    title: "What happened",
+                    value: String(localized: "Dustpan can't tell whether it was moved")
+                ),
+                Finding.Fact(title: "What to do", value: String(localized: "Scan again to see the current state")),
+            ]
+        }
+        return [
+            Finding.Fact(title: "What happened", value: String(localized: problem.text)),
+            Finding.Fact(title: "State of the files", value: String(localized: "In place, nothing deleted")),
+            Finding.Fact(title: "What to do", value: String(localized: problem.advice)),
+        ]
+    }
+}
+
+/// How much is selected, how the work goes, and what came out of it.
+private struct CleaningBar: View {
+    let model: CleaningModel
+    let history: HistoryModel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let progress = model.progress {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 6) {
+                        let number = min(progress.completed + 1, progress.total)
+                        Text("Cleaning up: \(number) of \(progress.total)").fontWeight(.semibold).monospacedDigit()
+                        if let current = model.findings.first(where: { $0.id == progress.current }) {
+                            Text(current.title).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                    ProgressView(value: Double(progress.completed), total: Double(progress.total))
+                }
+                Button("Stop", systemImage: "stop.fill") { model.stop() }.pointerStyle(.link)
+            } else if let summary = model.summary {
+                SummaryText(summary: summary, failures: model.failures.count)
+                Spacer(minLength: 0)
+                if !summary.moved.isEmpty, let last = history.lastUndoable {
+                    Button(
+                        model.failures.isEmpty ? "Put All Back" : "Put Back \(summary.moved.count)",
+                        systemImage: "arrow.uturn.backward"
+                    ) { Task { await history.restore(last.entries) } }
+                    .pointerStyle(.link)
+                    .disabled(history.isWorking)
+                }
+                if model.needsNewScan {
+                    Button("Scan Again", systemImage: "arrow.clockwise") { model.scan() }
+                        .buttonStyle(.borderedProminent)
+                        .pointerStyle(.link)
+                        .disabled(model.isBusy || history.isWorking)
+                } else if !model.failures.isEmpty {
+                    Button("Try Again", systemImage: "arrow.clockwise") { model.clean(with: history) }
+                        .buttonStyle(.borderedProminent)
+                        .pointerStyle(.link)
+                        .disabled(model.chosen.isEmpty || model.isBusy || history.isWorking || history.isUnavailable)
+                } else if !model.chosen.isEmpty {
+                    action
+                }
+            } else {
+                let chosen = model.chosen
+                if chosen.isEmpty {
+                    Text("Nothing selected").foregroundStyle(.secondary)
+                } else {
+                    Text("\(chosen.count) of \(model.removable.count) selected, \(chosen.totalSize.aboutText)")
+                        .monospacedDigit()
+                }
+                Spacer(minLength: 0)
+                action
+            }
+        }
+        .buttonBorderShape(.roundedRectangle(radius: 7))
+        .controlSize(.large)
+        .padding(.horizontal, 20)
+        .frame(height: 52)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private var action: some View {
+        Button {
+            model.isConfirming = true
+        } label: {
+            Label {
+                Text(verbatim: String(localized: model.chosen.actionTitle) + "…")
+            } icon: {
+                Image(systemName: "trash")
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .pointerStyle(.link)
+        .disabled(model.chosen.isEmpty || model.isBusy || history.isWorking || history.isUnavailable)
+    }
+}
+
+private struct SummaryText: View {
+    let summary: CleaningModel.Summary
+    let failures: Int
+
+    var body: some View {
+        Label {
+            if summary.shown > 0 {
+                Text("Test mode: \(summary.shown) items would be cleaned up. Nothing on the disk has changed.")
+            } else {
+                HStack(spacing: 6) {
+                    Text(result).fontWeight(.semibold)
+                    Text(note).foregroundStyle(.secondary)
+                }
+            }
+        } icon: {
+            if failures > 0 {
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(Color(.blockedReason))
+            } else {
+                Image(systemName: summary.shown > 0 ? "testtube.2" : "checkmark.circle.fill")
+                    .foregroundStyle(Color(.symbolTint))
+            }
+        }
+        .monospacedDigit()
+        .lineLimit(2)
+    }
+
+    private var result: LocalizedStringResource {
+        let count = summary.moved.count
+        if count < summary.total {
+            return "Done: \(count) of \(summary.total) items, \(summary.size.aboutText)."
+        }
+        return summary.hasWorktrees
+            ? "Cleaned up \(count) items, \(summary.size.aboutText)."
+            : "\(count) items in the Trash, \(summary.size.aboutText)."
+    }
+
+    private var note: LocalizedStringResource {
+        if failures > 0 { return "\(failures) stayed in place." }
+        if summary.moved.count < summary.total { return "You stopped the rest." }
+        return "Space is freed when you empty the Trash."
+    }
+}
+
+extension [Finding] {
+    var totalSize: Int64 { reduce(0) { $0 + $1.size } }
+
+    /// Git deletes a worktree itself, so then it is not just a move to the Trash.
+    var actionTitle: LocalizedStringResource {
+        contains { $0.kind == .worktree } ? "Clean Up \(count) Items" : "Move \(count) Items to Trash"
+    }
+}
+
+/// Everything that will be done, before it is done (FR-005).
+struct ConfirmationSheet: View {
+    let model: CleaningModel
+    let history: HistoryModel
+
+    var body: some View {
+        let chosen = model.chosen
+        let guaranteed = chosen.reduce(0) { $0 + $1.guaranteedSize }
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: String(localized: chosen.actionTitle) + "?").font(.headline)
+                Group {
+                    if chosen.contains(where: { $0.kind == .worktree }) {
+                        Text(
+                            "\(chosen.totalSize.aboutText). Git removes the worktrees and keeps their branches. Everything else goes to the Trash. You can put it all back from History."
+                        )
+                    } else {
+                        Text(
+                            "\(chosen.totalSize.aboutText). Space is freed when you empty the Trash. Until then, you can put everything back from History."
+                        )
+                    }
+                    if Double(guaranteed) < Double(chosen.totalSize) * 0.95 {
+                        Text("At least \(guaranteed.sizeText) will be freed: other folders share some of the files.")
+                    }
+                }
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            List(chosen) { finding in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 10) {
+                        FindingIcon(finding: finding)
+                        Text(finding.title).lineLimit(1).truncationMode(.middle)
+                        Spacer(minLength: 12)
+                        Text(finding.size.sizeText).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    if let files = finding.worktree?.ignoredFiles, !files.isEmpty {
+                        Text("To the Trash: \(files.formatted(.list(type: .and)))")
+                            .font(.callout).foregroundStyle(.secondary).padding(.leading, 34)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .listStyle(.bordered)
+            .frame(height: min(340, chosen.reduce(16) { $0 + ($1.worktree?.ignoredFiles.isEmpty == false ? 54 : 34) }))
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { model.isConfirming = false }.pointerStyle(.link)
+                // Not the default button: Return must not remove anything by accident.
+                Button {
+                    model.isConfirming = false
+                    model.clean(with: history)
+                } label: {
+                    Label {
+                        Text(chosen.actionTitle)
+                    } icon: {
+                        Image(systemName: "trash")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .pointerStyle(.link)
+            }
+            .buttonBorderShape(.roundedRectangle(radius: 7))
+            .controlSize(.large)
+        }
+        .padding(22)
+        .frame(width: 480)
+    }
+}

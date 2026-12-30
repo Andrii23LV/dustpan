@@ -8,6 +8,9 @@ extension Reason {
         switch self {
         case .projectInactive(let days): "Project unchanged for \(days) days"
         case .notOpened(let days): "Not opened for \(days) days"
+        case .worktreeInactive(let days): "Clean and pushed, unchanged for \(days) days"
+        case .cache(let cache): cache.consequence
+        case .ignoredInWorktree: "Was not in git, so it is kept in the Trash"
         }
     }
 }
@@ -26,6 +29,11 @@ extension Problem {
         case .notInTrash: "No longer in the Trash"
         case .interrupted: "Dustpan quit before it got to this item"
         case .system(let code, _): "macOS reported error \(code)"
+        case .containsRepository: "Contains another git repository"
+        case .commitMissing: "The commit is no longer in the repository"
+        case .repositoryMissing: "The repository is no longer there"
+        case .worktreeNotRestored: "Its worktree has to be put back first"
+        case .git(let message): "Git refused: \(message)"
         }
     }
 }
@@ -38,6 +46,7 @@ extension ItemKind {
         case .app: "Apps"
         case .nodeModules: "node_modules"
         case .cache: "Caches"
+        case .worktree: "Worktrees"
         }
     }
 }
@@ -45,6 +54,10 @@ extension ItemKind {
 extension HistoryEntry {
     /// These folders have the same name in every project, so the project comes first.
     var displayName: String {
+        if let worktree {
+            let repository = (worktree.repository as NSString).lastPathComponent
+            return "\(repository) / \(worktree.branch ?? String(worktree.commit.prefix(7)))"
+        }
         guard kind == .nodeModules || kind == .cache else { return name }
         let parent = ((originalPath as NSString).deletingLastPathComponent as NSString).lastPathComponent
         return "\(parent) / \(name)"
@@ -63,8 +76,16 @@ extension HistoryEntry {
 }
 
 extension HistoryOperation {
+    /// What the row is about: what changed, or everything when nothing did.
+    /// The ignored files of a worktree belong to it and are seen only in the expanded row.
+    var subjects: [HistoryEntry] {
+        let all = changed.isEmpty ? entries : changed
+        let own = all.filter { $0.reason != .ignoredInWorktree }
+        return own.isEmpty ? all : own
+    }
+
     var title: LocalizedStringResource {
-        let subjects = changed.isEmpty ? entries : changed
+        let subjects = subjects
         let count = subjects.count
         let name = subjects[0].displayName
         if status == .unknown || (kind == .restore && changed.isEmpty && entries.contains { $0.state == .unknown }) {
@@ -75,18 +96,21 @@ extension HistoryOperation {
             return count == 1 ? "Put back: \(name)" : "Put back: \(count) items"
         }
         if changed.isEmpty { return count == 1 ? "Not moved: \(name)" : "Not moved: \(count) items" }
-        if count == 1 { return "To Trash: \(name)" }
+        let worktrees = subjects.count { $0.kind == .worktree }
+        if worktrees > 0, worktrees < count { return "Cleaned up: \(count) items" }
+        if count == 1 { return worktrees == 1 ? "Worktree removed: \(name)" : "To Trash: \(name)" }
         switch subjects.allSatisfy({ $0.kind == subjects[0].kind }) ? subjects[0].kind : .folder {
         case .file: return "To Trash: \(count) files"
         case .app: return "To Trash: \(count) apps"
         case .nodeModules: return "To Trash: \(count) node_modules folders"
         case .cache: return "To Trash: \(count) caches"
+        case .worktree: return "Worktrees removed: \(count)"
         case .folder: return "To Trash: \(count) items"
         }
     }
 
     var subtitle: LocalizedStringResource? {
-        let subjects = changed.isEmpty ? entries : changed
+        let subjects = subjects
         if kind == .trash, subjects.count == 1 {
             return changed.isEmpty ? subjects[0].stateText : subjects[0].reason.text
         }

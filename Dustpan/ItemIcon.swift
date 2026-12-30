@@ -11,6 +11,7 @@ extension ItemKind {
         case .app: "app.dashed"
         case .nodeModules: "square.stack.3d.up"
         case .cache: "archivebox"
+        case .worktree: "arrow.triangle.branch"
         }
     }
 }
@@ -26,7 +27,7 @@ struct ItemIcon: View {
             case .file: Image(nsImage: finderIcon(or: .data)).resizable()
             case .app: Image(nsImage: finderIcon(or: .application)).resizable()
             case .folder: Image(nsImage: NSWorkspace.shared.icon(for: .folder)).resizable()
-            case .nodeModules, .cache: SymbolIcon(name: kind.symbol)
+            case .nodeModules, .cache, .worktree: SymbolIcon(name: kind.symbol)
             }
         }
         .frame(width: 24, height: 24)
@@ -54,7 +55,7 @@ struct OperationIcon: View {
     let operation: HistoryOperation
 
     var body: some View {
-        let subjects = operation.changed.isEmpty ? operation.entries : operation.changed
+        let subjects = operation.subjects
         if operation.kind == .restore {
             SymbolIcon(name: "arrow.uturn.backward")
         } else if subjects.count == 1 {

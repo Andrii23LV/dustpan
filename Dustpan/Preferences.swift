@@ -1,0 +1,59 @@
+import DustpanModel
+import Foundation
+import Synchronization
+
+nonisolated struct Preferences: Equatable, Sendable {
+    /// `nil` until the user has finished the first screen (FR-606).
+    var projectFolders: [String]?
+    /// Paths the app never touches, as the user added them.
+    var exclusions: [String] = []
+    var thresholds = Thresholds()
+
+    /// Existing folders where developers usually keep projects.
+    static func suggestedFolders(home: String) -> [String] {
+        ["Work", "Projects", "Developer", "Code", "Documents/Work"]
+            .map { home + "/" + $0 }
+            .filter { path in
+                var isFolder: ObjCBool = false
+                return FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) && isFolder.boolValue
+            }
+    }
+}
+
+/// Shared with the executor, which asks for the exclusions right before every action.
+nonisolated final class PreferencesStore: Sendable {
+    private let value: Mutex<Preferences>
+    private let isSaved: Bool
+
+    /// - Parameter preferences: for the demo and tests; nothing is saved then.
+    init(_ preferences: Preferences? = nil) {
+        isSaved = preferences == nil
+        value = Mutex(preferences ?? Self.load(from: .standard))
+    }
+
+    var current: Preferences {
+        get { value.withLock(\.self) }
+        set {
+            value.withLock { $0 = newValue }
+            if isSaved { Self.save(newValue, to: .standard) }
+        }
+    }
+
+    static func load(from defaults: UserDefaults) -> Preferences {
+        var preferences = Preferences()
+        preferences.projectFolders = defaults.stringArray(forKey: "projectFolders")
+        preferences.exclusions = defaults.stringArray(forKey: "exclusions") ?? []
+        if let days = defaults.object(forKey: "projectDays") as? Int { preferences.thresholds.projects = max(1, days) }
+        if let days = defaults.object(forKey: "worktreeDays") as? Int {
+            preferences.thresholds.worktrees = max(1, days)
+        }
+        return preferences
+    }
+
+    static func save(_ preferences: Preferences, to defaults: UserDefaults) {
+        defaults.set(preferences.projectFolders, forKey: "projectFolders")
+        defaults.set(preferences.exclusions, forKey: "exclusions")
+        defaults.set(preferences.thresholds.projects, forKey: "projectDays")
+        defaults.set(preferences.thresholds.worktrees, forKey: "worktreeDays")
+    }
+}

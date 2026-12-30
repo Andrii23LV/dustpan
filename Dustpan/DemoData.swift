@@ -4,34 +4,83 @@
     import DustpanSystem
     import Foundation
 
-    /// `--demo` opens the app with a history made from its own files in a temporary folder.
-    /// These files really go to the Trash and back, so undo can be tried by hand. Nothing else is touched.
-    enum DemoData {
-        static let folder = URL.temporaryDirectory.appending(
-            path: "dustpan-demo-\(ProcessInfo.processInfo.processIdentifier)"
-        )
-
-        nonisolated static func makeExecutor(folder: URL) throws -> Executor {
+    /// `--demo` opens the app with its own files in a temporary folder.
+    /// They really move to a "Trash" in the same folder and back, so undo can be tried by hand. Nothing else is touched.
+    nonisolated enum DemoData {
+        /// - Parameter pause: how long every item takes, to see the progress.
+        static func workspace(folder: URL = temporaryFolder(), pause: Duration = .zero) throws -> Workspace {
             let homeURL = folder.appending(path: "home")
             try FileManager.default.createDirectory(at: homeURL, withIntermediateDirectories: true)
-            guard let home = ResolvedPath.resolve(homeURL.path), let realHome = ResolvedPath.resolve(NSHomeDirectory())
-            else { throw POSIXError(.ENOENT) }
-            return try Executor(
-                .init(
-                    home: home,
-                    trashFolders: AppMode.trashFolders(home: realHome),
-                    database: folder.appending(path: "history.sqlite").path,
-                    isDryRun: false,
-                    places: ProtectedPlaces(home: home),
-                    isStillValid: { _ in true }
-                )
+            guard let home = ResolvedPath.follow(homeURL.path) else { throw POSIXError(.ENOENT) }
+            var preferences = Preferences()
+            preferences.projectFolders = [home + "/Work"]
+            return Workspace(
+                home: home,
+                folder: folder,
+                trashFolders: [home + "/.Trash"],
+                isDryRun: false,
+                preferences: PreferencesStore(preferences),
+                isDemo: true,
+                confirms: { item in
+                    // The samples of the history are not something a scanner finds.
+                    if item.path.hasPrefix(home + "/Samples/") { return true }
+                    if pause > .zero { try? await Task.sleep(for: pause) }
+                    return nil
+                }
             )
         }
 
-        static func fill(_ executor: Executor) async throws {
-            let home = folder.appending(path: "home").path
+        /// What `--demo` shows: sample projects, caches and worktrees.
+        static func start(pause: Duration) throws -> Workspace {
+            let workspace = try workspace(pause: pause)
+            try DemoHome.make(at: workspace.home)
+            return workspace
+        }
+
+        /// `--demo --steps scan,development,cleanUp` brings the app to a screen, for screenshots.
+        @MainActor static func play(
+            _ cleaning: CleaningModel,
+            _ history: HistoryModel,
+            openSettings: () -> Void,
+            select: (AppSection) -> Void
+        )
+            async
+        {
+            let arguments = ProcessInfo.processInfo.arguments
+            guard let index = arguments.firstIndex(of: "--steps"), index + 1 < arguments.count else { return }
+            for step in arguments[index + 1].split(separator: ",") {
+                switch step {
+                case "scan":
+                    cleaning.scan()
+                    while cleaning.isScanning { try? await Task.sleep(for: .milliseconds(20)) }
+                case "startScan": cleaning.scan()
+                case "welcome": cleaning.preferences.projectFolders = nil
+                case "worktrees": cleaning.findings.filter { $0.kind == .worktree }.forEach(cleaning.toggle)
+                case "focus": cleaning.focused = cleaning.rows(of: .worktrees).first?.id
+                case "blocked": cleaning.focused = cleaning.findings.first { !$0.canBeRemoved }?.id
+                case "settings": openSettings()
+                case "change":
+                    for finding in cleaning.chosen.prefix(1) {
+                        FileManager.default.createFile(atPath: finding.id + "/new.txt", contents: nil)
+                    }
+                case "confirm": cleaning.isConfirming = true
+                case "cleanUp":
+                    cleaning.clean(with: history)
+                    while cleaning.isCleaning { try? await Task.sleep(for: .milliseconds(20)) }
+                case "startCleanUp": cleaning.clean(with: history)
+                default: if let section = AppSection(rawValue: String(step)) { select(section) }
+                }
+            }
+        }
+
+        static func temporaryFolder() -> URL {
+            .temporaryDirectory.appending(path: "dustpan-demo-\(UUID().uuidString)")
+        }
+
+        /// Three operations, one of which cannot go back without a decision.
+        static func fill(_ executor: Executor, home: String) async throws {
             func item(_ path: String, _ kind: ItemKind, _ size: Int64, _ reason: Reason) throws -> Item {
-                let url = URL(filePath: home + "/" + path)
+                let url = URL(filePath: home + "/Samples/" + path)
                 try FileManager.default.createDirectory(
                     at: url.deletingLastPathComponent(),
                     withIntermediateDirectories: true
@@ -52,7 +101,7 @@
                 )
             }
             let modules = try ["web-client", "api", "landing", "admin"].map {
-                try item("Work/\($0)/node_modules", .nodeModules, 780_000_000, .projectInactive(days: 64))
+                try item("\($0)/node_modules", .nodeModules, 780_000_000, .projectInactive(days: 64))
             }
             _ = try await executor.trash(modules)
             _ = try await executor.trash([try item("Desktop/screen.mov", .file, 900_000_000, .notOpened(days: 133))])
