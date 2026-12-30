@@ -10,6 +10,8 @@ struct RootView: View {
                 Section { ForEach([AppSection.docker, .development, .apps, .files]) { row($0) } }
                 Section { row(.history) }
             }
+            .scrollContentBackground(.hidden)
+            .background { SidebarGlass() }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
         } detail: {
             ContentUnavailableView {
@@ -26,10 +28,14 @@ struct RootView: View {
 
     private func row(_ section: AppSection) -> some View {
         Label {
-            Text(section.title)
+            // The system makes the selected row bold.
+            Text(section.title).fontWeight(.regular)
         } icon: {
             Image(systemName: section.symbol)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        .pointerStyle(.link)
         .tag(section)
     }
 }

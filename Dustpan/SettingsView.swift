@@ -25,6 +25,7 @@ private struct AccessSettings: View {
                     Text(isGranted ? "Granted" : "Not granted")
                 }
                 Button("Open System Settings") { openURL(Self.privacyPane) }
+                    .pointerStyle(.link)
             } footer: {
                 Text("Optional. Needed to see all caches and app leftovers.")
             }
