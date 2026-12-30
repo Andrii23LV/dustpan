@@ -29,7 +29,12 @@ final class HistoryModel {
 
     let database: URL
     private let makeExecutor: @Sendable () throws -> Executor
-    private var executor: Executor?
+    /// One opening shared by all callers: the history can be open only once.
+    private var opening: Task<Executor, any Error>?
+
+    @ObservationIgnored weak var undoManager: UndoManager? {
+        didSet { registerUndo() }
+    }
 
     init(database: URL, makeExecutor: @escaping @Sendable () throws -> Executor) {
         self.database = database
@@ -85,7 +90,7 @@ final class HistoryModel {
     }
 
     /// Edit › Undo puts the last operation back, also after a restart. There is no redo (FR-504).
-    func registerUndo(with undoManager: UndoManager?) {
+    private func registerUndo() {
         // Removing only this target can leave an empty group, and then Undo stays enabled for nothing.
         undoManager?.removeAllActions()
         guard let lastUndoable else { return }
@@ -108,16 +113,18 @@ final class HistoryModel {
         } catch is Executor.Busy {
             // Another action is running. The screen reloads when it ends.
         } catch {
-            executor = nil
+            opening = nil
             isUnavailable = true
         }
+        // Using Undo removes the action even when nothing was put back.
+        registerUndo()
     }
 
     private func openExecutor() async throws -> Executor {
-        if let executor { return executor }
+        if let opening { return try await opening.value }
         let make = makeExecutor
-        let opened = try await Task.detached { try make() }.value
-        executor = opened
-        return opened
+        let task = Task.detached { try make() }
+        opening = task
+        return try await task.value
     }
 }

@@ -52,7 +52,7 @@ extension HistoryEntry {
 
     var stateText: LocalizedStringResource? {
         switch state {
-        case .done: nil
+        case .done: problem?.text
         case .shown: "Shown only"
         case .restored: "Put back"
         case .gone: "No longer in the Trash"
@@ -67,6 +67,9 @@ extension HistoryOperation {
         let subjects = changed.isEmpty ? entries : changed
         let count = subjects.count
         let name = subjects[0].displayName
+        if status == .unknown || (kind == .restore && changed.isEmpty && entries.contains { $0.state == .unknown }) {
+            return count == 1 ? "Result unknown: \(name)" : "Result unknown: \(count) items"
+        }
         if kind == .restore {
             if changed.isEmpty { return count == 1 ? "Not put back: \(name)" : "Not put back: \(count) items" }
             return count == 1 ? "Put back: \(name)" : "Put back: \(count) items"
@@ -97,6 +100,12 @@ extension HistoryOperation {
         }
         let list = folders.sorted().formatted(.list(type: .and))
         return kind == .trash ? "From \(list)" : "To \(list)"
+    }
+
+    /// Shown next to a success, so that a failure is not hidden behind it.
+    var problemText: LocalizedStringResource? {
+        guard !changed.isEmpty, problemCount > 0 else { return nil }
+        return "Not done: \(problemCount) items"
     }
 
     var statusText: LocalizedStringResource? {

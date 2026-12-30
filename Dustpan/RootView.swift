@@ -40,7 +40,7 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await history.load() }
         }
-        .onChange(of: history.lastUndoable, initial: true) { history.registerUndo(with: undoManager) }
+        .onChange(of: undoManager, initial: true) { history.undoManager = undoManager }
     }
 
     private func row(_ section: AppSection) -> some View {

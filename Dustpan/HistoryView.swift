@@ -28,10 +28,12 @@ struct HistoryView: View {
                 ForEach(ItemKind.allCases, id: \.self) { Text($0.title).tag(ItemKind?.some($0)) }
             }
             .pickerStyle(.menu)
+            .padding(.horizontal, 8)
             Menu("Export…") {
                 Button("JSON") { export = HistoryFile(type: .json, data: try? model.operations.json()) }
                 Button("CSV") { export = HistoryFile(type: .commaSeparatedText, data: try? model.operations.csv()) }
             }
+            .padding(.horizontal, 8)
             .disabled(model.operations.isEmpty)
         }
         .fileExporter(
@@ -98,8 +100,49 @@ private struct OperationRow: View {
     let model: HistoryModel
     @State private var isExpanded = false
 
+    // Not a DisclosureGroup: its arrow is not centered in rows with two lines.
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
+        HStack(spacing: 12) {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .frame(width: Self.arrowWidth)
+                    Text(operation.startedAt.formatted(date: .omitted, time: .shortened))
+                        .monospacedDigit().foregroundStyle(.secondary).frame(width: Self.timeWidth, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(operation.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                        if let subtitle = operation.subtitle {
+                            Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        if let problem = operation.problemText {
+                            Text(problem).font(.callout).foregroundStyle(Color(.blockedReason))
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .pointerStyle(.link)
+            .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+            Text(size(operation.size)).monospacedDigit()
+            HStack {
+                if case .canRestore = operation.status {
+                    restoreButton(operation.entries, name: String(localized: operation.title))
+                } else if let text = operation.statusText {
+                    Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                }
+            }
+            .frame(width: 190, alignment: .trailing)
+        }
+        .padding(.vertical, 6)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        if isExpanded {
             ForEach(operation.entries) { entry in
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 1) {
@@ -112,40 +155,23 @@ private struct OperationRow: View {
                     Text(size(entry.size)).monospacedDigit().foregroundStyle(.secondary)
                     // Not a Group: an empty one would lose the frame and break the column.
                     HStack {
+                        if let text = entry.stateText {
+                            Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                        }
                         if operation.kind == .trash, entry.state == .done, operation.entries.count > 1 {
                             restoreButton([entry], name: entry.displayName)
-                        } else if let text = entry.stateText {
-                            Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
                         }
                     }
                     .frame(width: 190, alignment: .trailing)
                 }
-                .padding(.vertical, 3)
+                .padding(.vertical, 4)
+                .padding(.leading, Self.arrowWidth + Self.timeWidth + 24)
             }
-        } label: {
-            HStack(spacing: 12) {
-                Text(operation.startedAt.formatted(date: .omitted, time: .shortened))
-                    .monospacedDigit().foregroundStyle(.secondary).frame(width: 48, alignment: .leading)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(operation.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
-                    if let subtitle = operation.subtitle {
-                        Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 12)
-                Text(size(operation.size)).monospacedDigit()
-                HStack {
-                    if case .canRestore = operation.status {
-                        restoreButton(operation.entries, name: String(localized: operation.title))
-                    } else if let text = operation.statusText {
-                        Text(text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
-                    }
-                }
-                .frame(width: 190, alignment: .trailing)
-            }
-            .padding(.vertical, 4)
         }
     }
+
+    private static let arrowWidth: CGFloat = 10
+    private static let timeWidth: CGFloat = 48
 
     private func restoreButton(_ entries: [HistoryEntry], name: String) -> some View {
         Button("Put Back") { Task { await model.restore(entries) } }

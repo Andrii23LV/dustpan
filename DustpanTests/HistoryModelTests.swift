@@ -27,13 +27,12 @@ private func cleanUp(_ model: HistoryModel) async {
     @Test func `FR-503 undo takes the newest operation and never an older one`() async throws {
         let model = try await demoModel()
         let undo = UndoManager()
-        model.registerUndo(with: undo)
+        model.undoManager = undo
         #expect(undo.canUndo)
         let newest = try #require(model.lastUndoable)
         #expect(newest.id == model.operations.first?.id)
 
         await model.restore(newest.entries)
-        model.registerUndo(with: undo)
         #expect(model.operations.contains { $0.id != newest.id && $0.status == .canRestore(4) })
         #expect(!undo.canUndo)
         #expect(!undo.canRedo)
@@ -61,6 +60,27 @@ private func cleanUp(_ model: HistoryModel) async {
         model.search = ""
         model.kind = .file
         #expect(model.days.flatMap(\.operations).count == 2)
+        await cleanUp(model)
+    }
+
+    @Test func `ERR-007 two loads at launch open the history once`() async throws {
+        let folder = DemoData.folder
+        try? FileManager.default.removeItem(at: folder)
+        let model = HistoryModel(database: folder) { try DemoData.makeExecutor(folder: folder) }
+        async let first: Void = model.load()
+        async let second: Void = model.load()
+        _ = await (first, second)
+        #expect(!model.isUnavailable)
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    @Test func `FR-503 undo stays available after an attempt that failed`() async throws {
+        let model = try await demoModel()
+        let undo = UndoManager()
+        model.undoManager = undo
+        undo.removeAllActions()
+        await model.load()
+        #expect(undo.canUndo)
         await cleanUp(model)
     }
 
