@@ -99,7 +99,7 @@ entry(id, operation_id, step, item_kind, name, source_path, result_path,
 | Worktree: немає папки й запису в `git worktree list` | виконано |
 | Docker: об'єкта з цим ID немає | виконано |
 
-Поточний шлях об'єкта за volume ID і file ID дає `/.vol/<том>/<file ID>`. Перевірити в M0.
+Поточний шлях об'єкта за volume ID і file ID дає `/.vol/<том>/<file ID>`. Перевірено в M0, також для файла, перейменованого в Кошику.
 
 ## 6. Дії
 
