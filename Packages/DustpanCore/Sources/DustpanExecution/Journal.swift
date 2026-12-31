@@ -14,6 +14,15 @@ final class Journal {
     private static let version: Int32 = 4
 
     init(path: String) throws {
+        // SQLite would let everybody read a new file. Never opened when it exists: closing it would take away
+        // the lock that another connection of this process holds.
+        let file = open(path, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        if file >= 0 { close(file) }
+        var info = stat()
+        if lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFLNK {
+            throw JournalError(code: SQLITE_CANTOPEN, message: "The history is a link")
+        }
+        for name in [path, path + "-wal"] { OwnFiles.restrict(name) }
         var handle: OpaquePointer?
         let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX | SQLITE_OPEN_EXRESCODE
         let code = sqlite3_open_v2(path, &handle, flags, nil)
@@ -25,6 +34,8 @@ final class Journal {
         database = handle
         // A write in `prepare` fails when the file is read-only or damaged, so problems show up before any action.
         try prepare()
+        // What an older version left, or what did not work the last time. On a full disk it waits for the next launch.
+        try? dropTraces()
     }
 
     deinit { sqlite3_close_v2(database) }
@@ -34,6 +45,8 @@ final class Journal {
         for pragma in [
             "locking_mode=EXCLUSIVE", "journal_mode=WAL", "synchronous=FULL", "fullfsync=1", "checkpoint_fullfsync=1",
             "foreign_keys=ON",
+            // By default some of what was removed stays in free pages.
+            "secure_delete=ON",
         ] { try execute("PRAGMA \(pragma)") }
         guard try rows("PRAGMA quick_check(1)", read: { $0.text(0) }) == ["ok"] else {
             throw JournalError(code: SQLITE_CORRUPT, message: "quick_check failed")
@@ -181,6 +194,15 @@ final class Journal {
 
     func removeOperations(before date: Date) throws {
         try run("DELETE FROM operation WHERE started_at < ?", date.timeIntervalSince1970)
+    }
+
+    /// What was removed is still in the log next to the file until this is done.
+    func dropTraces() throws {
+        if let free = try rows("PRAGMA freelist_count", read: { $0.int(0) }).first, free > 0 {
+            try execute("PRAGMA temp_store=MEMORY")
+            try execute("VACUUM")
+        }
+        try execute("PRAGMA wal_checkpoint(TRUNCATE)")
     }
 
     // MARK: Reading

@@ -192,8 +192,14 @@ final class HistoryModel: PreviewList {
         return result
     }
 
-    func clear() async {
-        await attempt { try await $0.forgetHistory(before: .distantFuture) }
+    /// Also what the sections know from the last scans: the next change would write it to the disk again.
+    func erase(_ cleaning: [CleaningModel], _ docker: DockerModel) async {
+        guard !isWorking, !docker.isBusy, !cleaning.contains(where: \.isBusy) else { return }
+        await attempt { executor in
+            try await executor.eraseHistory()
+            for section in cleaning { section.forget() }
+            docker.forget()
+        }
     }
 
     /// Edit › Undo puts the last operation back, also after a restart. There is no redo (FR-504).

@@ -176,7 +176,7 @@
                 case "previewHistory": history.focusedRow.map(history.preview)
                 case "keepLast": files.focusedFinding.map { files.keep($0.items.last!, in: $0) }
                 case "selectAll": for list in [cleaning, files, apps, docker] as [any CheckList] { list.selectAll() }
-                case "clearHistory": await history.clear()
+                case "clearHistory": await history.erase([cleaning, files, apps], docker)
                 case "searchNothing": history.search = "zzz"
                 case "duplicates": files.group = .duplicates
                 case "sorting": sorting.isShown = true

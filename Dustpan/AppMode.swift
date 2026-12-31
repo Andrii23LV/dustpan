@@ -36,7 +36,12 @@ nonisolated struct Workspace: Sendable {
     var confirms: @Sendable (Item) async -> Bool? = { _ in nil }
 
     var database: URL { folder.appending(path: isDryRun ? "history-dry-run.sqlite" : "history.sqlite") }
-    var savedDocker: URL { folder.appending(path: "last-docker.json") }
+    /// The last result of a section.
+    func saved(_ section: String) -> URL { folder.appending(path: "last-\(section).json") }
+    func save(_ result: some Encodable, of section: String) throws {
+        try ownFiles.save(JSONEncoder().encode(result), as: saved(section).lastPathComponent)
+    }
+
     var dockerScanner: DockerScanner { DockerScanner(executable: docker) }
 
     /// - Returns: `false` when there is nothing to start.
@@ -116,16 +121,10 @@ nonisolated struct Workspace: Sendable {
         }
     }
 
-    func makeFolder() throws {
-        try FileManager.default.createDirectory(
-            at: folder,
-            withIntermediateDirectories: true,
-            attributes: [.posixPermissions: 0o700]
-        )
-    }
+    var ownFiles: OwnFiles { OwnFiles(folder: folder.path) }
 
     func makeExecutor() throws -> Executor {
-        try makeFolder()
+        try ownFiles.prepare()
         let configuration = Executor.Configuration(
             home: home,
             trashFolders: trashFolders,

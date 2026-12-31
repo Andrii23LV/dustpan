@@ -134,7 +134,7 @@ final class CleaningModel: PreviewList, CheckList {
 
     /// The last result. Before the consent nothing is read, not even this (TERMS-001).
     private func loadSaved() {
-        guard let data = try? Data(contentsOf: savedResult),
+        guard let data = try? Data(contentsOf: workspace.saved(section.rawValue)),
             let saved = try? JSONDecoder().decode(SavedResult.self, from: data)
         else { return }
         // An exclusion may have been added after that scan.
@@ -178,8 +178,6 @@ final class CleaningModel: PreviewList, CheckList {
     private func listed(_ group: Group) -> [Finding] {
         sorted(group).filter { finding in finding.owner == nil || !findings.contains { $0.id == finding.owner } }
     }
-
-    private var savedResult: URL { workspace.folder.appending(path: "last-\(section.rawValue).json") }
 
     private func sorted(_ group: Group) -> [Finding] {
         findings.filter { Group($0) == group && !isOrphan($0) }.sorted { first, second in
@@ -301,15 +299,8 @@ final class CleaningModel: PreviewList, CheckList {
     /// Only the user starts it (FR-009).
     func scan() {
         guard !isBusy, !needsConsent else { return }
+        forget()
         isScanning = true
-        scanProgress = 0
-        findings = []
-        unreadable = []
-        selected = []
-        removed = []
-        failures = [:]
-        summary = nil
-        focused = nil
         isComplete = false
         scannedAt = .now
         task = Task {
@@ -332,6 +323,20 @@ final class CleaningModel: PreviewList, CheckList {
 
     /// Ends the scan, or the cleaning after the current item (FR-701).
     func stop() { task?.cancel() }
+
+    /// As before the first scan.
+    func forget() {
+        scanProgress = 0
+        findings = []
+        unreadable = []
+        selected = []
+        removed = []
+        failures = [:]
+        summary = nil
+        focused = nil
+        isComplete = true
+        scannedAt = nil
+    }
 
     // MARK: Cleaning
 
@@ -492,7 +497,6 @@ final class CleaningModel: PreviewList, CheckList {
             scannedAt: scannedAt,
             isComplete: isComplete
         )
-        try? workspace.makeFolder()
-        try? JSONEncoder().encode(result).write(to: savedResult, options: .atomic)
+        try? workspace.save(result, of: section.rawValue)
     }
 }

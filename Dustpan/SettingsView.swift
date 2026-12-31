@@ -2,8 +2,9 @@ import DustpanSystem
 import SwiftUI
 
 struct SettingsView: View {
-    let history: HistoryModel
     let cleaning: CleaningModel
+    /// `nil` when the history cannot be erased now.
+    let erase: (() async -> Void)?
 
     var body: some View {
         if cleaning.needsConsent {
@@ -12,7 +13,7 @@ struct SettingsView: View {
                 .frame(width: 520, height: 260)
         } else {
             TabView {
-                Tab("General", systemImage: "gearshape") { GeneralSettings(history: history, cleaning: cleaning) }
+                Tab("General", systemImage: "gearshape") { GeneralSettings(cleaning: cleaning, erase: erase) }
                 Tab("Exclusions", systemImage: "hand.raised") { ExclusionSettings(cleaning: cleaning) }
                 Tab("Access", systemImage: "lock.shield") {
                     AccessSettings(acceptedAt: cleaning.preferences.acceptedTermsAt)
@@ -24,8 +25,8 @@ struct SettingsView: View {
 }
 
 private struct GeneralSettings: View {
-    let history: HistoryModel
     @Bindable var cleaning: CleaningModel
+    let erase: (() async -> Void)?
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @State private var isConfirming = false
 
@@ -68,18 +69,20 @@ private struct GeneralSettings: View {
                 } label: {
                     Label("Keep history", systemImage: "clock.arrow.circlepath")
                 }
-                Button("Clear History…", systemImage: "trash", role: .destructive) { isConfirming = true }
+                Button("Erase History…", systemImage: "trash", role: .destructive) { isConfirming = true }
                     .pointerStyle(.link)
-                    .disabled(history.operations.isEmpty)
+                    .disabled(erase == nil)
             } footer: {
                 Text("A shorter period takes effect the next time you open Dustpan.")
             }
         }
         .formStyle(.grouped)
-        .confirmationDialog("Clear the history?", isPresented: $isConfirming) {
-            Button("Clear History", role: .destructive) { Task { await history.clear() } }
+        .confirmationDialog("Erase the history?", isPresented: $isConfirming) {
+            Button("Erase History", role: .destructive) { Task { await erase?() } }
         } message: {
-            Text("Dustpan will no longer be able to put these items back. Files stay in the Trash.")
+            Text(
+                "Dustpan will no longer be able to put anything back. Files stay in the Trash. The saved results of the scans are erased too."
+            )
         }
     }
 

@@ -689,6 +689,15 @@ public actor Executor {
     public func forgetHistory(before date: Date) throws {
         guard !isBusy else { throw Busy() }
         try journal.removeOperations(before: date)
+        // On a full disk this fails, but the history must go on working. The next launch tries again.
+        try? journal.dropTraces()
+    }
+
+    /// Also the saved results of the scans: they have names of files too (FR-509).
+    public func eraseHistory() throws {
+        guard !isBusy else { throw Busy() }
+        try OwnFiles(folder: (configuration.database as NSString).deletingLastPathComponent).eraseResults()
+        try forgetHistory(before: .distantFuture)
     }
 
     // MARK: Shared steps

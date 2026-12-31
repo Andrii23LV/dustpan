@@ -79,6 +79,37 @@ private func cleanUp(_ model: HistoryModel) async {
         await cleanUp(model)
     }
 
+    @Test func `FR-509 SAFE-024 erasing takes the history and the saved results, and only the owner reads them`()
+        async throws
+    {
+        let workspace = try DemoData.start(pause: .zero)
+        let model = HistoryModel(database: workspace.database) { try workspace.makeExecutor() }
+        await model.load()
+        await model.fillWithDemo(home: workspace.home)
+        let cleaning = CleaningModel(workspace, section: .files)
+        let docker = DockerModel(workspace)
+        cleaning.scan()
+        await model.erase([cleaning], docker)
+        #expect(!model.operations.isEmpty, "Not during a scan: it would write its result later")
+        while cleaning.isScanning { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(!cleaning.findings.isEmpty)
+        let files = try FileManager.default.contentsOfDirectory(atPath: workspace.folder.path)
+        #expect(files.contains("last-files.json"))
+        for path in files.map({ workspace.folder.path + "/" + $0 }) + [workspace.folder.path] {
+            let rights = try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int
+            #expect(try #require(rights) & 0o077 == 0, "\(path)")
+        }
+        let trash = try FileManager.default.contentsOfDirectory(atPath: workspace.trashFolders[0])
+        await model.erase([cleaning], docker)
+        #expect(model.operations.isEmpty && !model.isUnavailable && model.lastUndoable == nil)
+        #expect(cleaning.findings.isEmpty && cleaning.scannedAt == nil)
+        // This used to write everything again.
+        cleaning.preferences.exclusions.append(workspace.home + "/Downloads/data")
+        #expect(!FileManager.default.fileExists(atPath: workspace.saved("files").path))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: workspace.trashFolders[0]) == trash)
+        await cleanUp(model)
+    }
+
     @Test func `PRV-040 a folder in the Trash is not measured again when Finder opens it`() async throws {
         let model = try await demoModel()
         model.expanded = Set(model.operations.map(\.id))

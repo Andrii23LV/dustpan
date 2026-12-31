@@ -2658,57 +2658,6 @@
         }
       }
     },
-    "Clear History" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear History"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Очистити історію"
-          }
-        }
-      }
-    },
-    "Clear History…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear History…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Очистити історію…"
-          }
-        }
-      }
-    },
-    "Clear the history?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear the history?"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Очистити історію?"
-          }
-        }
-      }
-    },
     "Clones: deleting them frees no space" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3958,19 +3907,19 @@
         }
       }
     },
-    "Dustpan will no longer be able to put these items back. Files stay in the Trash." : {
+    "Dustpan will no longer be able to put anything back. Files stay in the Trash. The saved results of the scans are erased too." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dustpan will no longer be able to put these items back. Files stay in the Trash."
+            "value" : "Dustpan will no longer be able to put anything back. Files stay in the Trash. The saved results of the scans are erased too."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dustpan більше не зможе повернути ці об’єкти. Файли залишаться в Кошику."
+            "value" : "Dustpan більше не зможе нічого повернути. Файли залишаться в Кошику. Збережені результати сканувань теж буде стерто."
           }
         }
       }
@@ -4005,6 +3954,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Змінити…"
+          }
+        }
+      }
+    },
+    "Erase History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase History"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стерти історію"
+          }
+        }
+      }
+    },
+    "Erase History…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase History…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стерти історію…"
+          }
+        }
+      }
+    },
+    "Erase the history?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase the history?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стерти історію?"
           }
         }
       }

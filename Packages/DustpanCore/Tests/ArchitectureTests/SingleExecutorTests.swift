@@ -40,6 +40,18 @@ func `SAFE-001 only DustpanExecution changes the disk`() throws {
 }
 
 @Test
+func `SAFE-024 only DustpanExecution writes files, so their rights are set in one place`() throws {
+    // The demo makes its own sample files and is not a part of the release.
+    for file in try sources("Dustpan", "Packages/DustpanCore/Sources")
+    where !file.path.contains("/DustpanExecution/") && file.lastPathComponent != "DemoData.swift" {
+        for line in try lines(of: file)
+        where ["write(to", "createDirectory", "createFile", "chmod", "O_CREAT"].contains(where: line.contains) {
+            Issue.record("\(file.lastPathComponent): \(line)")
+        }
+    }
+}
+
+@Test
 func `PRV-SAFE-011 previews cannot reach the executor and keep nothing`() throws {
     let package = try String(contentsOf: root.appending(path: "Packages/DustpanCore/Package.swift"), encoding: .utf8)
     #expect(package.contains(#".target(name: "DustpanPreview", dependencies: ["DustpanModel", "DustpanSystem"])"#))
@@ -100,6 +112,32 @@ func `PRV-SAFE-002 nothing depends on the access time`() throws {
     for file in try sources("Dustpan", "Packages/DustpanCore/Sources") {
         for line in try lines(of: file) where words.contains(where: line.contains) {
             Issue.record("\(file.lastPathComponent): \(line)")
+        }
+    }
+}
+
+/// Without these the system would let other programs into the process, which may read what Dustpan may read.
+@Test
+func `SAFE-025 the app is built with the hardened runtime and asks for no exceptions`() throws {
+    let project = try String(contentsOf: root.appending(path: "Dustpan.xcodeproj/project.pbxproj"), encoding: .utf8)
+    #expect(project.components(separatedBy: "ENABLE_HARDENED_RUNTIME = YES;").count == 3, "Debug and Release")
+    #expect(!project.contains("ENABLE_HARDENED_RUNTIME = NO") && !project.contains("XCRemoteSwiftPackageReference"))
+    let config = try String(contentsOf: root.appending(path: "Config/Dustpan.xcconfig"), encoding: .utf8)
+    for text in [project, config] {
+        #expect(!text.contains("ENTITLEMENTS") && !text.contains("RUNTIME_EXCEPTION") && !text.contains("INJECT"))
+    }
+    #expect(!config.contains("HARDENED"))
+}
+
+@Test
+func `SAFE-025 the workflow reads only and runs only pinned actions`() throws {
+    let folder = root.appending(path: ".github/workflows")
+    for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) {
+        let text = try String(contentsOf: file, encoding: .utf8)
+        #expect(text.contains("\npermissions:\n  contents: read\n") && !text.contains("write"))
+        #expect(!text.contains("secrets."))
+        for line in try lines(of: file) where line.contains("uses:") {
+            #expect(line.contains(/uses: [\w\/-]+@[0-9a-f]{40} # v[0-9.]+$/), "\(line)")
         }
     }
 }

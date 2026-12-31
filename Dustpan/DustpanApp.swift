@@ -189,7 +189,12 @@ struct DustpanApp: App {
         documentWindow(.terms)
 
         Settings {
-            SettingsView(history: history, cleaning: cleaning)
+            SettingsView(
+                cleaning: cleaning,
+                // A history that cannot be opened cannot be erased either.
+                erase: isBusy || docker.isStarting || history.isWorking || history.isUnavailable
+                    ? nil : { await history.erase([cleaning, files, apps], docker) }
+            )
         }
     }
 }

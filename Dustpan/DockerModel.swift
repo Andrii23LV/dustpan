@@ -70,7 +70,7 @@ final class DockerModel: PreviewList, CheckList {
     private func loadSaved(_ preferences: Preferences) {
         guard preferences.hasAcceptedTerms, scannedAt == nil, !isScanning else { return }
         // Shown at once after a restart. Every object is checked again before it goes.
-        guard let data = try? Data(contentsOf: workspace.savedDocker),
+        guard let data = try? Data(contentsOf: workspace.saved("docker")),
             let saved = try? JSONDecoder().decode(Saved.self, from: data), let content = saved.content
         else { return }
         // The state stays unknown: Docker may be off by now.
@@ -137,16 +137,8 @@ final class DockerModel: PreviewList, CheckList {
         content = result.content
         scannedAt = .now
         selected.formIntersection(rows.map(\.id))
-        do {
-            try workspace.makeFolder()
-            // Without content the old one must not come back after a restart.
-            try JSONEncoder().encode(Saved(content: content, scannedAt: .now)).write(
-                to: workspace.savedDocker,
-                options: .atomic
-            )
-        } catch {
-            // Only the next launch starts empty.
-        }
+        // Without content the old one must not come back after a restart. When it fails, the next launch starts empty.
+        try? workspace.save(Saved(content: content, scannedAt: .now), of: "docker")
     }
 
     /// Only after the user's click: containers may start with it (FR-200).
@@ -172,6 +164,17 @@ final class DockerModel: PreviewList, CheckList {
 
     /// Ends the deletion after the current object (FR-701).
     func stop() { task?.cancel() }
+
+    /// As before the first scan.
+    func forget() {
+        state = nil
+        content = nil
+        scannedAt = nil
+        selected = []
+        failures = [:]
+        summary = nil
+        focused = nil
+    }
 
     // MARK: Deletion
 
