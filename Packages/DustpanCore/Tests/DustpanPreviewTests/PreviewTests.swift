@@ -7,7 +7,7 @@ import Testing
 @testable import DustpanSystem
 
 /// A temporary folder with files made for one test.
-private final class Folder: Sendable {
+final class Folder: Sendable {
     let path: String
 
     init() throws {
@@ -163,7 +163,7 @@ func `PRV-SAFE-005 only the names of the variables are shown`(text: String, name
 @Test func `PRV-SAFE-009 size limits`() async throws {
     let folder = try Folder()
     for (name, size, expected) in [
-        ("a.jpg", 200 << 20, Preview.quickLook), ("b.jpg", 200 << 20 + 1, .unavailable(.tooLarge)),
+        ("a.jpg", 200 << 20, PreviewContent.quickLook), ("b.jpg", 200 << 20 + 1, .unavailable(.tooLarge)),
         ("a.pdf", 500 << 20 + 1, .unavailable(.tooLarge)), ("a.docx", 100 << 20 + 1, .unavailable(.tooLarge)),
         ("a.mov", 5 << 30, .quickLook), ("a.log", 5 << 30, .unavailable(.noPreview)),
         (".env", 5 << 30, .secret(variables: [])),
@@ -245,7 +245,7 @@ func `PRV-SAFE-005 only the names of the variables are shown`(text: String, name
 }
 
 /// Everything about a file that a preview must not change. The access time is not here: any reading changes it.
-private struct Snapshot: Equatable {
+struct Snapshot: Equatable {
     var content: Data
     var modifiedAt: Date
     var mode: Int
@@ -271,7 +271,7 @@ private struct Snapshot: Equatable {
 }
 
 /// macOS keeps the date for `kMDItemLastUsedDate` in this attribute of the file.
-private let lastUse = "com.apple.lastuseddate#PS"
+let lastUse = "com.apple.lastuseddate#PS"
 
 @Test func `PRV-SAFE-001 PRV-SAFE-002 a hundred previews change no file`() async throws {
     let folder = try Folder()

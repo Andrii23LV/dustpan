@@ -3,7 +3,7 @@ import DustpanSystem
 import Foundation
 
 /// Decides what may be shown before anything is given to the system: a secret or a file in iCloud never gets that far.
-public struct FilePreview: PreviewProvider {
+public struct FilePreview: PreviewSource {
     public let path: String
     /// The file as the scanner saw it.
     public let identity: FileIdentity
@@ -15,7 +15,7 @@ public struct FilePreview: PreviewProvider {
         self.identity = identity
     }
 
-    public func preview(isRevealed: Bool) async -> Preview {
+    public func preview(isRevealed: Bool) async -> PreviewContent {
         do {
             let status = try status(path)
             guard status.identity == identity else { return .unavailable(.changed) }
@@ -42,7 +42,7 @@ public struct FilePreview: PreviewProvider {
         }
     }
 
-    private func preview(of file: OpenFile, isRevealed: Bool) throws -> Preview {
+    private func preview(of file: OpenFile, isRevealed: Bool) throws -> PreviewContent {
         let name = (path as NSString).lastPathComponent
         if try isSecret(name, file) {
             let content = try file.text()
@@ -55,7 +55,7 @@ public struct FilePreview: PreviewProvider {
         switch FileType(name) {
         case .system(let limit): return identity.size > limit ? .unavailable(.tooLarge) : .quickLook
         case .archive: return .archive
-        case .link: return try file.address().map(Preview.address) ?? .unavailable(.damaged)
+        case .link: return try file.address().map(PreviewContent.address) ?? .unavailable(.damaged)
         case .text(let isWeb):
             guard let content = try file.text() else { return .unavailable(.noPreview) }
             let hasKey = content.text.range(of: "-----BEGIN [A-Z ]*PRIVATE KEY", options: .regularExpression) != nil

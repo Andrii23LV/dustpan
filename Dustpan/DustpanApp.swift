@@ -54,6 +54,14 @@ struct DustpanApp: App {
         }
     }
 
+    private var showsDetails: Binding<Bool> {
+        Binding {
+            active?.showsDetails ?? false
+        } set: {
+            active?.showsDetails = $0
+        }
+    }
+
     private var isBusy: Bool { cleaning.isBusy || files.isBusy || apps.isBusy || docker.isWorking }
 
     private func scan() {
@@ -98,9 +106,9 @@ struct DustpanApp: App {
                         .disabled(cleaning.needsSetup)
                 }
                 Divider()
-                Toggle("Show Details", isOn: selection == .apps ? $apps.showsDetails : $cleaning.showsDetails)
+                Toggle("Show Details", isOn: showsDetails)
                     .keyboardShortcut("i", modifiers: [.command, .option])
-                    .disabled(cleaning.needsSetup || selection != .development && selection != .apps)
+                    .disabled(cleaning.needsSetup || active == nil)
             }
             CommandGroup(after: .textEditing) {
                 Button("Find", systemImage: "magnifyingglass") {

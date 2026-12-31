@@ -3376,6 +3376,23 @@
         }
       }
     },
+    "Download (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download (%@)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажити (%@)"
+          }
+        }
+      }
+    },
     "Downloaded from" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4933,6 +4950,23 @@
         }
       }
     },
+    "May contain passwords or keys, so the contents are hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May contain passwords or keys, so the contents are hidden"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Може містити паролі або ключі, тому вміст приховано"
+          }
+        }
+      }
+    },
     "Merged" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5224,6 +5258,23 @@
         }
       }
     },
+    "No access to the file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No access to the file"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає доступу до файла"
+          }
+        }
+      }
+    },
     "No containers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5322,6 +5373,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Немає дозволу на зміну"
+          }
+        }
+      }
+    },
+    "No preview for this type" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No preview for this type"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для цього типу перегляду немає"
           }
         }
       }
@@ -6252,6 +6320,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Паролі, ключі SSH, пошта, повідомлення, медіатеки Photos і Music"
+          }
+        }
+      }
+    },
+    "Preparing preview…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing preview…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готуємо перегляд…"
           }
         }
       }
@@ -7938,6 +8023,108 @@
         }
       }
     },
+    "The file can't be shown. It may be damaged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file can't be shown. It may be damaged"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл не вдалося показати. Можливо, він пошкоджений"
+          }
+        }
+      }
+    },
+    "The file couldn't be downloaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file couldn't be downloaded"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл не вдалося завантажити"
+          }
+        }
+      }
+    },
+    "The file has changed since the scan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file has changed since the scan"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл змінився після сканування"
+          }
+        }
+      }
+    },
+    "The file is no longer there" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is no longer there"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файла вже немає на місці"
+          }
+        }
+      }
+    },
+    "The file is stored in iCloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is stored in iCloud"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл зберігається в iCloud"
+          }
+        }
+      }
+    },
+    "The file is too large to preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is too large to preview"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл завеликий для перегляду"
+          }
+        }
+      }
+    },
     "The folder is missing or can't be read" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8696,6 +8883,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Імідж без тегу %@"
+          }
+        }
+      }
+    },
+    "Variables: %@. Values are hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variables: %@. Values are hidden"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінні: %@. Значення приховано"
           }
         }
       }

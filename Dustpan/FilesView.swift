@@ -29,7 +29,13 @@ struct FilesView: View {
                 if model.rows.isEmpty, model.summary == nil {
                     NothingFound(model: model, section: .files, scan: scan)
                 } else {
-                    list
+                    HStack(spacing: 0) {
+                        list
+                        if model.showsDetails {
+                            Divider()
+                            FindingDetails(model: model, scan: scan).frame(width: 270)
+                        }
+                    }
                 }
                 CleaningBar(model: model, history: history)
             }
@@ -69,7 +75,7 @@ struct FilesView: View {
                             : "Files not used for over \(model.preferences.thresholds.files) days. None is selected for you."
                     )
                     .font(.callout).fontWeight(.regular)
-                    Columns {
+                    Columns(hidesThird: model.showsDetails) {
                         Text("File").padding(.leading, 28)
                     } second: {
                         Text(model.group == .duplicates ? "Copies" : "Why")
@@ -93,7 +99,7 @@ struct FilesView: View {
 
     @ViewBuilder private func row(of finding: Finding) -> some View {
         if let duplicate = finding.duplicate {
-            Columns {
+            Columns(hidesThird: model.showsDetails) {
                 FindingName(
                     finding: finding,
                     model: model,
@@ -103,43 +109,61 @@ struct FilesView: View {
             } second: {
                 Text("\(finding.items.count + 1), extra: \(finding.items.count)")
             } third: {
-                copies(of: finding, duplicate)
+                CopyPicker(finding: finding, duplicate: duplicate, model: model)
             } size: {
                 Text(finding.size.sizeText).monospacedDigit()
             }
         } else {
-            Columns {
+            Columns(hidesThird: model.showsDetails) {
                 FindingName(finding: finding, model: model)
             } second: {
                 Text(finding.reason.text).lineLimit(2)
             } third: {
-                folder(of: finding.id)
+                FolderText(path: finding.id, home: model.workspace.home)
             } size: {
                 Text(finding.size.sizeText).monospacedDigit()
             }
         }
     }
+}
 
-    private func folder(of path: String) -> some View {
-        Text(path.folderText(home: model.workspace.home)).lineLimit(1).truncationMode(.middle).help(path)
-    }
+/// The user decides which copy stays, never whether one does.
+struct CopyPicker: View {
+    let finding: Finding
+    let duplicate: Finding.Duplicate
+    let model: CleaningModel
+    /// In the panel, where the copies of one folder are listed too.
+    var showsName = false
 
-    /// The user decides which copy stays, never whether one does.
-    private func copies(of finding: Finding, _ duplicate: Finding.Duplicate) -> some View {
+    var body: some View {
+        let home = model.workspace.home
         Menu {
             Section("Keep this copy") {
-                Button(duplicate.kept.path.shortened(home: model.workspace.home), systemImage: "checkmark") {}
+                Button(duplicate.kept.path.shortened(home: home), systemImage: "checkmark") {}
                 ForEach(finding.items) { item in
-                    Button(item.path.shortened(home: model.workspace.home)) { model.keep(item, in: finding) }
+                    Button(item.path.shortened(home: home)) { model.keep(item, in: finding) }
                 }
             }
         } label: {
-            folder(of: duplicate.kept.path)
+            if showsName {
+                Text(duplicate.kept.path.shortened(home: home))
+            } else {
+                FolderText(path: duplicate.kept.path, home: home)
+            }
         }
         .menuStyle(.borderlessButton)
         .pointerStyle(.link)
         .disabled(model.isBusy)
-        .accessibilityLabel(Text("Stays: \(duplicate.kept.path.shortened(home: model.workspace.home))"))
+        .accessibilityLabel(Text("Stays: \(duplicate.kept.path.shortened(home: home))"))
+    }
+}
+
+private struct FolderText: View {
+    let path: String
+    let home: String
+
+    var body: some View {
+        Text(path.folderText(home: home)).lineLimit(1).truncationMode(.middle).help(path)
     }
 }
 

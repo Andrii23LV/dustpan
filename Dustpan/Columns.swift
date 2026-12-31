@@ -3,6 +3,8 @@ import SwiftUI
 
 /// The same widths in the header and in every row.
 struct Columns<First: View, Second: View, Third: View, Size: View>: View {
+    /// The panel with details says the same.
+    var hidesThird = false
     @ViewBuilder let first: First
     @ViewBuilder let second: Second
     @ViewBuilder let third: Third
@@ -12,7 +14,7 @@ struct Columns<First: View, Second: View, Third: View, Size: View>: View {
         HStack(spacing: 12) {
             first.frame(maxWidth: .infinity, alignment: .leading)
             second.frame(width: 190, alignment: .leading)
-            third.frame(width: 200, alignment: .leading)
+            if !hidesThird { third.frame(width: 200, alignment: .leading) }
             size.frame(width: 80, alignment: .trailing)
         }
     }

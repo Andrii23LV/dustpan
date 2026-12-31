@@ -28,7 +28,7 @@ struct DevelopmentView: View {
                     list
                     if model.showsDetails {
                         Divider()
-                        FindingDetails(model: model).frame(width: 260)
+                        FindingDetails(model: model) { model.scan() }.frame(width: 260)
                     }
                 }
             }
@@ -148,19 +148,32 @@ struct FindingActions: View {
     }
 }
 
-private struct FindingDetails: View {
+struct FindingDetails: View {
     let model: CleaningModel
+    let scan: () -> Void
 
     var body: some View {
         ScrollView {
             if let finding = model.focusedFinding {
                 VStack(alignment: .leading, spacing: 12) {
+                    if finding.kind == .file {
+                        // The copies are the same, so the one that stays speaks for all.
+                        let item = finding.duplicate?.kept ?? finding.items[0]
+                        PreviewHeader(item: item, isBusy: model.isBusy, scan: scan).id(item)
+                    }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(finding.title).font(.headline)
                         Text(
                             finding.items.map { $0.path.shortened(home: model.workspace.home) }.joined(separator: "\n")
                         )
                         .font(.callout).foregroundStyle(.quiet)
+                    }
+                    if let duplicate = finding.duplicate {
+                        Divider()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Stays").font(.callout).foregroundStyle(.quiet)
+                            CopyPicker(finding: finding, duplicate: duplicate, model: model, showsName: true)
+                        }
                     }
                     ForEach(facts(of: finding)) { fact in
                         Divider()
@@ -194,7 +207,11 @@ private struct FindingDetails: View {
     }
 
     private func facts(of finding: Finding) -> [Finding.Fact] {
-        guard let failure = model.failures[finding.id] else { return finding.facts }
+        guard let failure = model.failures[finding.id] else {
+            // The column may be too narrow for the whole reason.
+            let why = Finding.Fact(title: "Why", value: String(localized: finding.reason.text))
+            return (finding.kind == .file && finding.duplicate == nil ? [why] : []) + finding.facts
+        }
         guard let problem = failure.problem else {
             return [
                 Finding.Fact(

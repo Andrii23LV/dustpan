@@ -214,7 +214,7 @@ extension Finding {
             }
         }
         if let lastActivity, !lastActivity.isEmpty { add("Last change", "\(lastActivity)") }
-        if items.count > 1 { add("Folders", "\(items.count) folders") }
+        if items.count > 1, duplicate == nil { add("Folders", "\(items.count) folders") }
         if case .cache(let cache) = reason { add("What happens", cache.consequence) }
         if size > 0 {
             if freesLess {

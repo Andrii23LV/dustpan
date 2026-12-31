@@ -1,3 +1,4 @@
+import DustpanPreview
 import SwiftUI
 
 struct RootView: View {
@@ -54,7 +55,7 @@ struct RootView: View {
                         showsSizes: width >= 1000
                     )
                 }
-                if let model = [.development: cleaning, .apps: apps][selection] {
+                if let model = detailed {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Show Details", systemImage: "sidebar.trailing") { model.showsDetails.toggle() }
                             .pointerStyle(.link)
@@ -99,6 +100,8 @@ struct RootView: View {
         .onChange(of: docker.isDeleting) { announceDocker() }
         // One scan for everything, wherever it was started.
         .onChange(of: cleaning.isScanning) { if cleaning.isScanning { scanRest() } }
+        // The pictures are not needed without the window (PRV-PERF-004).
+        .onDisappear { Task { await Thumbnails.shared.clear() } }
         .onChange(of: undoManager, initial: true) { history.undoManager = undoManager }
     }
 
@@ -118,6 +121,16 @@ struct RootView: View {
         case .docker: DockerView(model: docker, history: history)
         case .apps: AppsView(model: apps, history: history)
         case .files: FilesView(model: files, sorting: sorting, history: history)
+        }
+    }
+
+    /// The section whose panel with details the button shows and hides.
+    private var detailed: CleaningModel? {
+        switch selection {
+        case .development: cleaning
+        case .apps: apps
+        case .files: sorting.isShown ? nil : files
+        case .overview, .docker, .history: nil
         }
     }
 

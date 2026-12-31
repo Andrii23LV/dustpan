@@ -49,7 +49,7 @@ import Testing
         #expect(demo.files.selected.isEmpty)
         #expect(
             demo.files.rows.map(\.name) == [
-                "demo-recording.mov", "dataset-export.csv", "phone-backup.zip", "Blender-5.1-arm64.dmg",
+                "poster-draft.png", "dataset-export.csv", "phone-backup.zip", "Blender-5.1-arm64.dmg",
             ]
         )
         demo.files.rows.forEach(demo.files.toggle)
@@ -215,7 +215,7 @@ import Testing
 
     @Test func `ERR-001 FR-005 trying again takes only what was confirmed`() async throws {
         let demo = try Demo()
-        let locked = demo.workspace.home + "/Desktop/demo-recording.mov"
+        let locked = demo.workspace.home + "/Desktop/poster-draft.png"
         defer {
             try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: locked)
             demo.remove()
@@ -233,7 +233,7 @@ import Testing
         try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: locked)
         demo.files.retry(with: demo.history)
         while demo.files.isCleaning { try await Task.sleep(for: .milliseconds(5)) }
-        #expect(!demo.exists("Desktop/demo-recording.mov") && demo.files.failures.isEmpty)
+        #expect(!demo.exists("Desktop/poster-draft.png") && demo.files.failures.isEmpty)
         #expect(demo.files.rows.count == 2, "The selected duplicates were not confirmed")
         #expect(demo.exists("Downloads/workshop.mp4") && demo.exists("Desktop/Workshop/workshop.mp4"))
     }

@@ -2,6 +2,7 @@
     import AppKit
     import DustpanExecution
     import DustpanModel
+    import DustpanPreview
     import DustpanSystem
     import Foundation
 
@@ -42,6 +43,23 @@
             try DemoHome.make(at: workspace.home)
             try DemoDocker(at: workspace.folder.appending(path: "docker").path).fill()
             return workspace
+        }
+
+        /// `--preview cloudOnly` shows a state that needs iCloud or a closed door.
+        @MainActor static var preview: PreviewContent? {
+            let arguments = ProcessInfo.processInfo.arguments
+            guard AppMode.isDemo, let index = arguments.firstIndex(of: "--preview"), index + 1 < arguments.count
+            else { return nil }
+            return switch arguments[index + 1] {
+            case "cloudOnly": .unavailable(.cloudOnly)
+            case "changed": .unavailable(.changed)
+            case "missing": .unavailable(.missing)
+            case "noAccess": .unavailable(.noAccess)
+            case "tooLarge": .unavailable(.tooLarge)
+            case "damaged": .unavailable(.damaged)
+            case "secret": .secret(variables: ["API_KEY", "DATABASE_URL"])
+            default: nil
+            }
         }
 
         /// `--demo --steps scan,development,cleanUp` brings the app to a screen, for screenshots.
@@ -138,6 +156,9 @@
                     try? await Task.sleep(for: .milliseconds(50))
                     while sorting.isPlanning { try? await Task.sleep(for: .milliseconds(20)) }
                 case "editRule": sorting.edited = files.preferences.sortRules.first
+                case "focusFile": files.focused = files.rows.first?.id
+                case "focusLastFile": files.focused = files.rows.last?.id
+                case "hideDetails": files.showsDetails = false
                 case "cask": apps.focused = apps.rows.first { $0.app?.cask != nil }?.id
                 case "pickFiles": files.rows.prefix(2).forEach(files.toggle)
                 case "confirmFiles": files.isConfirming = true

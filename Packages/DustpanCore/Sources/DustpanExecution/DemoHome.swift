@@ -1,8 +1,10 @@
 #if DEBUG
+    import CoreText
     import DustpanModel
     import DustpanScan
     import DustpanSystem
     import Foundation
+    import ImageIO
 
     /// A home folder with sample projects for `--demo` and the tests of the app: real git repositories and caches.
     public enum DemoHome {
@@ -61,7 +63,9 @@
         }
 
         private static func files(at home: String) throws {
-            try write(home + "/Desktop/demo-recording.mov", megabytes: 24, days: 143)
+            // Bytes after the end of a picture do no harm.
+            let poster = picture() + Data(repeating: 7, count: 24_000_000)
+            try write(home + "/Desktop/poster-draft.png", poster, days: 143)
             try write(home + "/Downloads/data/dataset-export.csv", megabytes: 12, days: 118)
             try write(home + "/Documents/phone-backup.zip", megabytes: 7, days: 201)
             try write(home + "/Downloads/installers/Blender-5.1-arm64.dmg", megabytes: 6, days: 40)
@@ -69,8 +73,9 @@
             for (path, days) in [("Downloads/workshop.mp4", 9), ("Desktop/Workshop/workshop.mp4", 9)] {
                 try write(home + "/" + path, megabytes: 34, days: days)
             }
+            let contract = document("Service agreement")
             for name in ["contract-scan.pdf", "contract-scan (1).pdf", "contract-scan (2).pdf"] {
-                try write(home + "/Downloads/" + name, Data("The same contract".utf8), days: 5)
+                try write(home + "/Downloads/" + name, contract, days: 5)
             }
             // Sorting
             for name in [
@@ -78,6 +83,49 @@
                 "meeting-notes.docx", "budget-2027.xlsx", "icons-export.zip",
             ] { try write(home + "/Downloads/" + name, Data(name.utf8), days: 3) }
             try write(home + "/Downloads/images/logo-final.svg", Data("Another logo".utf8), days: 12)
+        }
+
+        private static func picture() -> Data {
+            let context = CGContext(
+                data: nil,
+                width: 1200,
+                height: 750,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )!
+            let colors = [
+                CGColor(red: 0.98, green: 0.6, blue: 0.4, alpha: 1),
+                CGColor(red: 0.45, green: 0.1, blue: 0.4, alpha: 1),
+            ]
+            let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)!
+            context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 1200, y: 750), options: [])
+            context.setFillColor(CGColor(gray: 1, alpha: 0.85))
+            context.fillEllipse(in: CGRect(x: 420, y: 195, width: 360, height: 360))
+            let data = NSMutableData()
+            let file = CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil)!
+            CGImageDestinationAddImage(file, context.makeImage()!, nil)
+            CGImageDestinationFinalize(file)
+            return data as Data
+        }
+
+        private static func document(_ title: String) -> Data {
+            let data = NSMutableData()
+            var page = CGRect(x: 0, y: 0, width: 595, height: 842)
+            let context = CGContext(consumer: CGDataConsumer(data: data)!, mediaBox: &page, nil)!
+            context.beginPDFPage(nil)
+            context.textPosition = CGPoint(x: 60, y: 760)
+            let font = CTFontCreateWithName("Helvetica" as CFString, 26, nil)
+            let text = CFAttributedStringCreate(nil, title as CFString, [kCTFontAttributeName: font] as CFDictionary)!
+            CTLineDraw(CTLineCreateWithAttributedString(text), context)
+            context.setFillColor(CGColor(gray: 0.6, alpha: 1))
+            for line in 0..<24 {
+                context.fill(CGRect(x: 60, y: 710 - line * 26, width: line % 6 == 5 ? 280 : 475, height: 7))
+            }
+            context.endPDFPage()
+            context.closePDF()
+            return data as Data
         }
 
         private static func apps(at home: String) throws {

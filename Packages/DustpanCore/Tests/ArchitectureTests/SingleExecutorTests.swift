@@ -59,7 +59,7 @@ func `PRV-SAFE-011 previews cannot reach the executor and keep nothing`() throws
 
 @Test
 func `PRV-SAFE-007 Quick Look is called only where the type was checked`() throws {
-    let allowed: Set<String> = []
+    let allowed: Set = ["Thumbnails.swift"]
     for file in try sources("Dustpan", "Packages/DustpanCore/Sources") where !allowed.contains(file.lastPathComponent) {
         for line in try lines(of: file)
         where ["import QuickLook", "QLThumbnail", "QLPreview", "quickLookPreview", "qlmanage"].contains(
@@ -67,6 +67,16 @@ func `PRV-SAFE-007 Quick Look is called only where the type was checked`() throw
         ) {
             Issue.record("\(file.lastPathComponent): \(line)")
         }
+    }
+}
+
+/// Everything else only shows that a file is in iCloud.
+@Test
+func `PRV-SAFE-003 only one button downloads`() throws {
+    let files = try sources("Dustpan", "Packages/DustpanCore/Sources")
+    for word in ["startDownloadingUbiquitousItem", "CloudFiles.download("] {
+        let uses = try files.flatMap(lines).filter { $0.contains(word) }
+        #expect(uses.count == 1, "\(word)")
     }
 }
 
