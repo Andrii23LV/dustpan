@@ -271,7 +271,7 @@ private struct OperationRow: View {
     }
 
     nonisolated private static let arrowWidth: CGFloat = 10
-    nonisolated private static let timeWidth: CGFloat = 48
+    nonisolated private static let timeWidth: CGFloat = 64
     private static let sizeWidth: CGFloat = 64
 
     @ViewBuilder private func previewButton(_ entry: HistoryEntry) -> some View {

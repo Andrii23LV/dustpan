@@ -133,12 +133,16 @@ struct OverviewView: View {
     private var headline: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .lastTextBaseline) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(isScanning ? "Found so far" : "Can be cleaned up").font(.title3).foregroundStyle(.quiet)
-                    Text(removableSize.aboutText)
-                        .font(.system(size: 40, weight: .bold))
-                        .monospacedDigit()
-                        .contentTransition(.identity)
+                HStack(spacing: 14) {
+                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(isScanning ? "Found so far" : "Can be cleaned up").font(.title3).foregroundStyle(.quiet)
+                        Text(removableSize.aboutText)
+                            .font(.system(size: 40, weight: .bold))
+                            .monospacedDigit()
+                            .contentTransition(.identity)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 Spacer()
