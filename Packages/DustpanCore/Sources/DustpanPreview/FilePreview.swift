@@ -30,18 +30,8 @@ public struct FilePreview: PreviewSource {
             guard file.status.identity == identity else { return .unavailable(.changed) }
             guard !isCloudOnly(file.status) else { return .unavailable(.cloudOnly) }
             return try preview(of: file, isRevealed: isRevealed)
-        } catch let error as POSIXError {
-            switch error.code {
-            case .ENOENT, .ENOTDIR: return .unavailable(.missing)
-            // The path became a symlink after the check.
-            case .ELOOP: return .unavailable(.changed)
-            // The content left for iCloud during the reading. This app never downloads by reading.
-            case .EDEADLK: return .unavailable(.cloudOnly)
-            case .EACCES, .EPERM: return .unavailable(.noAccess)
-            default: return .unavailable(.damaged)
-            }
         } catch {
-            return .unavailable(.damaged)
+            return .unavailable(PreviewContent.Obstacle(error))
         }
     }
 

@@ -10,6 +10,7 @@ public enum PreviewContent: Hashable, Sendable {
     /// Where a link file leads. Never opened.
     case address(String)
     case archive
+    case folder(FolderContents)
     /// Hidden until the user asks.
     /// - Parameter variables: the names from a `.env` file, never the values.
     case secret(variables: [String])
@@ -20,6 +21,19 @@ public enum PreviewContent: Hashable, Sendable {
         case noPreview, tooLarge, cloudOnly, changed, missing, noAccess
         /// The type is known, but the content is not what the type promises.
         case damaged
+
+        init(_ error: any Error) {
+            self =
+                switch (error as? POSIXError)?.code {
+                case .ENOENT, .ENOTDIR: .missing
+                // The path became a symlink after the check.
+                case .ELOOP: .changed
+                // The content left for iCloud during the reading. This app never downloads by reading.
+                case .EDEADLK: .cloudOnly
+                case .EACCES, .EPERM: .noAccess
+                default: .damaged
+                }
+        }
     }
 }
 

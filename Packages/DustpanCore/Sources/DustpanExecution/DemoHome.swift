@@ -69,6 +69,16 @@
             try write(home + "/Downloads/data/dataset-export.csv", table(), days: 118)
             try write(home + "/Documents/phone-backup.zip", megabytes: 7, days: 201)
             try write(home + "/Downloads/installers/Blender-5.1-arm64.dmg", megabytes: 6, days: 40)
+            let export = home + "/Downloads/design-export"
+            for number in 1...12 {
+                try write(
+                    export + "/screen-\(number).png",
+                    picture() + Data(repeating: 7, count: number * 900_000),
+                    days: 160
+                )
+            }
+            try write(export + "/sources/layout.sketch", megabytes: 21, days: 160)
+            try write(export + "/readme.txt", Data("Exported screens".utf8), days: 160)
             // Duplicates
             for (path, days) in [("Downloads/workshop.mp4", 9), ("Desktop/Workshop/workshop.mp4", 9)] {
                 try write(home + "/" + path, megabytes: 34, days: days)
