@@ -342,3 +342,19 @@ final class Log: @unchecked Sendable {
     )
     #expect(try await fixture.executor().trash([item]).lines.map(\.outcome) == [.skipped(.protectedPlace)])
 }
+
+@Test func `SAFE-021 what came through a swapped folder goes back where it was`() async throws {
+    let fixture = try Fixture()
+    let item = try fixture.item("Downloads/sub/a.txt", text: "old")
+    _ = try fixture.item("Work/a.txt", text: "precious")
+    let swap = FolderTrash(fixture.trash) { [home = fixture.home] source in
+        guard source.hasSuffix("sub/a.txt") else { return }
+        #expect(rename(home + "/Downloads/sub", home + "/Downloads/sub2") == 0)
+        #expect(symlink(home + "/Work", home + "/Downloads/sub") == 0)
+    }
+    // macOS follows such a symlink, so this one does too.
+    let result = try await fixture.executor(swap.followingSymlinks).trash([item])
+    #expect(result.lines.map(\.outcome) == [.skipped(.changed)])
+    #expect(fixture.text("Work/a.txt") == "precious")
+    #expect(fixture.trashed.isEmpty)
+}

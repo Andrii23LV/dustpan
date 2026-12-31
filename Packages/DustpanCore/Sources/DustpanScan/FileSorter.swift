@@ -78,7 +78,12 @@ public struct FileSorter: Sendable {
         }
     }
 
-    /// Where files of a rule may go: not into a protected place and not to another disk (FR-325).
+    /// Downloads itself may be a symlink.
+    package static func downloads(of home: String) -> String {
+        ResolvedPath.follow(home + "/Downloads") ?? home + "/Downloads"
+    }
+
+    /// Where files of a rule may go: only inside Downloads, not into a protected place and not to another disk (FR-325).
     /// - Returns: the real path, also when the folder does not exist yet; `nil` when it cannot be used.
     public static func accepts(_ folder: String, _ settings: ScanSettings) -> String? {
         accepts(folder, home: settings.home, places: settings.places)
@@ -97,7 +102,13 @@ public struct FileSorter: Sendable {
             status.identity.volumeID == (try? FileStatus(path: home))?.identity.volumeID
         else { return nil }
         let path = ([real] + missing).joined(separator: "/")
-        return path == home + "/Downloads" || places.contains(path + "/file") ? nil : path
+        return path.hasPrefix(downloads(of: home) + "/") && !places.contains(path + "/file") ? path : nil
+    }
+
+    /// Keynote and private keys share an extension; a Keynote file is an archive.
+    package static func isSecret(_ path: String) -> Bool {
+        let name = (path as NSString).lastPathComponent
+        return SecretFile.matches(name) && !(name.lowercased().hasSuffix(".key") && FileContent.isArchive(path))
     }
 
     /// Not hidden, not a key, not only in iCloud, and nobody is still writing it (FR-307, FR-328).
@@ -108,9 +119,7 @@ public struct FileSorter: Sendable {
             // Firefox keeps an empty file with the final name next to the unfinished one.
             (try? FileStatus(path: path + ".part")) == nil,
             let status = try? FileStatus(path: path), !status.isFolder, !status.isSymlink, !status.isCloudOnly,
-            // Keynote and private keys share an extension; a Keynote file is an archive.
-            !SecretFile.matches(name) || name.lowercased().hasSuffix(".key") && FileContent.isArchive(path),
-            !processes.isWritten(path)
+            !isSecret(path), !processes.isWritten(path)
         else { return false }
         return abs(now.timeIntervalSince(status.identity.modifiedAt)) > 60
     }

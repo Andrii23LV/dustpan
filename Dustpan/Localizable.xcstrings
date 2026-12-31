@@ -4162,19 +4162,19 @@
         }
       }
     },
-    "Files can't go there: the place is protected, on another disk, or it is Downloads itself." : {
+    "Files can't go there. Choose a folder inside Downloads." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Files can't go there: the place is protected, on another disk, or it is Downloads itself."
+            "value" : "Files can't go there. Choose a folder inside Downloads."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сюди переносити не можна: місце захищене, на іншому диску або це сама папка Downloads."
+            "value" : "Туди файли покласти не можна. Вибери папку всередині Downloads."
           }
         }
       }
@@ -7575,6 +7575,23 @@
         }
       }
     },
+    "Rules sort only inside Downloads. Choose another folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rules sort only inside Downloads. Choose another folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правила розкладають лише всередині Downloads. Вибери іншу папку"
+          }
+        }
+      }
+    },
     "Same contents as “%@”" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9215,23 +9232,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Можуть містити твої налаштування, тому не вибрані."
-          }
-        }
-      }
-    },
-    "This folder can't be used" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This folder can't be used"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цю папку використати не можна"
           }
         }
       }

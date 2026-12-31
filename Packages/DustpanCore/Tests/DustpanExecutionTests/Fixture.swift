@@ -2,6 +2,7 @@ import Darwin
 import DustpanModel
 import DustpanSystem
 import Foundation
+import SQLite3
 import Testing
 
 @testable import DustpanExecution
@@ -73,11 +74,28 @@ final class Fixture: Sendable {
     var trashed: [String] { (try? FileManager.default.contentsOfDirectory(atPath: trash).sorted()) ?? [] }
 }
 
+extension Fixture {
+    /// What another program could write into the file of the history.
+    func changeHistory(_ values: String) throws {
+        var connection: OpaquePointer?
+        defer { sqlite3_close(connection) }
+        try #require(sqlite3_open(database, &connection) == SQLITE_OK)
+        try #require(sqlite3_exec(connection, "UPDATE entry SET " + values, nil, nil, nil) == SQLITE_OK)
+    }
+}
+
 /// Moves into a folder of the fixture instead of the real Trash. `before` and `after` stand for trouble in between.
 struct FolderTrash: Mutator {
     var trashFolder: String
     var before: @Sendable (String) throws -> Void = { _ in }
     var after: @Sendable (String) throws -> Void = { _ in }
+    private var followsSymlinks = false
+
+    var followingSymlinks: FolderTrash {
+        var copy = self
+        copy.followsSymlinks = true
+        return copy
+    }
 
     init(
         _ trashFolder: String,
@@ -91,7 +109,12 @@ struct FolderTrash: Mutator {
 
     func trash(_ path: String) throws -> String? {
         let target = trashFolder + "/" + UUID().uuidString.prefix(4) + "-" + (path as NSString).lastPathComponent
-        try move(path, to: target)
+        guard followsSymlinks else {
+            try move(path, to: target)
+            return target
+        }
+        try before(path)
+        guard rename(path, target) == 0 else { throw POSIXError.last }
         return target
     }
 

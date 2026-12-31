@@ -357,6 +357,29 @@ func `FR-107 a file that appears during the cleaning is not lost`(name: String) 
     #expect(result.lines.map(\.outcome) == [.skipped(.containsRepository), .skipped(.containsRepository), .done])
 }
 
+@Test func `FR-107 a worktree with a media library stays, for the library could not go back`() async throws {
+    let repository = try Repository()
+    try repository.run(repository.app, "config", "core.excludesFile", repository.fixture.root + "/ignore")
+    try "*.photoslibrary\n".write(toFile: repository.fixture.root + "/ignore", atomically: true, encoding: .utf8)
+    _ = try repository.fixture.item("Work/feat/Demo.photoslibrary/a")
+    let result = try await repository.executor().trash([try repository.item()])
+    #expect(result.lines.map(\.outcome) == [.failed(.protectedPlace)])
+    #expect(repository.exists && repository.fixture.trashed.isEmpty)
+    #expect(repository.fixture.text("Work/feat/.env") != nil)
+}
+
+@Test(arguments: [".config/feat", "Work/app/.git/hooks", "Documents/../.ssh/feat", "Library/LaunchAgents/feat"])
+func `SAFE-020 a worktree does not come back into a protected place`(place: String) async throws {
+    let repository = try Repository()
+    do { _ = try await repository.executor().trash([try repository.item()]) }
+    let folder = repository.fixture.home + "/" + place
+    try repository.fixture.changeHistory("source_path='\(folder)' WHERE item_kind='worktree'")
+    let executor = try repository.executor()
+    let entries = try await executor.history()[0].entries.filter { $0.kind == .worktree }
+    #expect(try await executor.restore(entries).lines.map(\.outcome) == [.skipped(.protectedPlace)])
+    #expect((try? FileStatus(path: folder + "/.gitignore")) == nil)
+}
+
 // MARK: Programs of the repository and the network
 
 extension Repository {

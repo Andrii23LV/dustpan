@@ -179,3 +179,134 @@ import Testing
     #expect(totals.inTrash == 10)
     #expect(totals.freed == 8)
 }
+
+// MARK: A history that somebody has changed
+
+@Test(arguments: [
+    ".ssh/authorized_keys", ".SSH/authorized_keys", ".zshrc", "Library/LaunchAgents/evil.plist",
+    "Documents/x/../../.zshrc", "Library/Keychains/k", "Work/app/.git/hooks/pre-commit", "Work/app/.GIT/config",
+])
+func `SAFE-020 a changed history cannot put a file into a protected place`(target: String) async throws {
+    let fixture = try Fixture()
+    _ = try fixture.item("Documents/x/a")
+    do { _ = try await fixture.executor().trash([try fixture.item("Downloads/a.txt")]) }
+    try fixture.changeHistory("source_path='\(fixture.home)/\(target)'")
+    let executor = try fixture.executor()
+    for keepingBoth in [false, true] {
+        let result = try await executor.restore(executor.history().flatMap(\.entries), keepingBoth: keepingBoth)
+        #expect(result.lines.map(\.outcome) == [.skipped(.protectedPlace)])
+    }
+    #expect((try? FileStatus(path: fixture.home + "/" + target)) == nil)
+    #expect(fixture.trashed.count == 1, "It can still be taken out of the Trash by hand")
+}
+
+@Test(
+    arguments: [".ssh/id", ".Trash/../.ssh/id", ".Trash/link/id", "Work/app/.env"],
+    [#"{"notOpened":{"days":100}}"#, "sorted"]
+)
+func `SAFE-020 a changed history cannot take a file out of a protected place`(source: String, reason: String)
+    async throws
+{
+    let fixture = try Fixture()
+    let key = try fixture.item(source.hasSuffix(".env") ? source : ".ssh/id", text: "key")
+    #expect(symlink(fixture.home + "/.ssh", fixture.trash + "/link") == 0)
+    var item = try fixture.item("Downloads/a.txt")
+    if reason == "sorted" { item.reason = .sorted(rule: nil) }
+    do { _ = try await fixture.executor().trash([item]) }
+    try fixture.changeHistory(
+        "result_path='\(fixture.home)/\(source)', file_id=\(key.identity.fileID), "
+            + "source_path='\(fixture.home)/Downloads/leak'"
+            + (reason == "sorted" ? "; UPDATE operation SET kind='sort'" : "")
+    )
+    let executor = try fixture.executor()
+    _ = try await executor.restore(executor.history().flatMap(\.entries))
+    #expect(try String(contentsOfFile: key.path, encoding: .utf8) == "key")
+    #expect(fixture.text("Downloads/leak") == nil)
+}
+
+@Test func `SAFE-021 a folder swapped right before the way back does not redirect the item`() async throws {
+    let fixture = try Fixture()
+    do { _ = try await fixture.executor().trash([try fixture.item("Downloads/sub/a.txt")]) }
+    _ = try fixture.item(".ssh/config")
+    let swap = FolderTrash(fixture.trash) { [home = fixture.home] _ in
+        #expect(rmdir(home + "/Downloads/sub") == 0)
+        #expect(symlink(home + "/.ssh", home + "/Downloads/sub") == 0)
+    }
+    let executor = try fixture.executor(swap)
+    let result = try await executor.restore(executor.history()[0].entries)
+    #expect(result.lines.map(\.outcome) == [.failed(.changed)])
+    #expect(fixture.text(".ssh/a.txt") == nil)
+    #expect(fixture.trashed.count == 1)
+}
+
+@Test func `SAFE-021 a new folder is not made behind a symlink`() throws {
+    let fixture = try Fixture()
+    _ = try fixture.item("Other/x")
+    #expect(symlink(fixture.home + "/Other", fixture.home + "/link") == 0)
+    #expect(throws: POSIXError.self) { try LiveMutator().createFolder(fixture.home + "/link/a/b") }
+    #expect((try? FileStatus(path: fixture.home + "/Other/a")) == nil)
+    try LiveMutator().createFolder(fixture.home + "/Work/a/b")
+    try LiveMutator().createFolder(fixture.home + "/Work/a/b")
+    #expect(try FileStatus(path: fixture.home + "/Work/a/b").isFolder)
+}
+
+@Test func `SAFE-021 an object swapped in the Trash at the last moment stays there`() async throws {
+    let fixture = try Fixture()
+    do { _ = try await fixture.executor().trash([try fixture.item("Downloads/a.txt")]) }
+    let swap = FolderTrash(fixture.trash) { source in
+        guard source.contains("/.Trash/") else { return }
+        #expect(rename(source, source + ".old") == 0)
+        try "other".write(toFile: source, atomically: false, encoding: .utf8)
+    }
+    let executor = try fixture.executor(swap)
+    let result = try await executor.restore(executor.history()[0].entries)
+    #expect(result.lines.map(\.outcome) == [.skipped(.changed)])
+    #expect(fixture.text("Downloads/a.txt") == nil)
+    #expect(fixture.trashed.count == 2)
+}
+
+@Test func `SAFE-021 a swapped object that cannot go back to the Trash is not called a taken place`() async throws {
+    let fixture = try Fixture()
+    do { _ = try await fixture.executor().trash([try fixture.item("Downloads/a.txt")]) }
+    let place = fixture.trash + "/" + fixture.trashed[0]
+    let swap = FolderTrash(fixture.trash) { source in
+        if source == place { #expect(rename(source, source + ".old") == 0) }
+        try "other".write(toFile: place, atomically: false, encoding: .utf8)
+    }
+    let executor = try fixture.executor(swap)
+    let result = try await executor.restore(executor.history()[0].entries, keepingBoth: true)
+    #expect(result.lines.map(\.outcome) == [.failed(.changed)])
+    #expect(fixture.text("Downloads/a 2.txt") == nil, "One try, not one after another")
+    let entry = try await executor.history()[0].entries[0]
+    #expect(entry.resultPath == fixture.home + "/Downloads/a.txt", "The history says where it is")
+}
+
+@Test func `FR-502 a file goes back into a folder that was excluded after the cleaning`() async throws {
+    let fixture = try Fixture()
+    let cloud = "Library/Mobile Documents/com~apple~CloudDocs/a.txt"
+    let items = [try fixture.item("Documents/Taxes/a.txt"), try fixture.item(cloud)]
+    // Made while iCloud Drive was allowed.
+    let configuration = Executor.Configuration(
+        home: fixture.home,
+        trashFolders: [fixture.trash],
+        database: fixture.database,
+        isDryRun: false,
+        places: { [home = fixture.home] in .current(home: home, includesCloudDrive: true) },
+        isStillValid: { _ in true }
+    )
+    do { #expect(try await Executor(configuration, mutator: FolderTrash(fixture.trash)).trash(items).doneCount == 2) }
+    let executor = try fixture.executor(FolderTrash(fixture.trash), exclusions: [fixture.home + "/Documents/Taxes"])
+    #expect(try await executor.restore(executor.history()[0].entries).lines.map(\.outcome) == [.done, .done])
+    #expect(fixture.text("Documents/Taxes/a.txt") == "text" && fixture.text(cloud) == "text")
+}
+
+/// There the Trash is `.Trashes/501`.
+@Test func `FR-505 the Trash of a home folder on another disk is recognized`() async throws {
+    let fixture = try Fixture()
+    let trash = fixture.root + "/.Trashes/501"
+    try FileManager.default.createDirectory(atPath: trash, withIntermediateDirectories: true)
+    let executor = try fixture.executor(FolderTrash(trash))
+    _ = try await executor.trash([try fixture.item("Downloads/a.txt")])
+    #expect(try await executor.history()[0].status == .canRestore(1))
+    #expect(try await executor.restore(executor.history()[0].entries).doneCount == 1)
+}

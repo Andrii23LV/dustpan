@@ -184,17 +184,17 @@
                     sorting.sort(with: history)
                     while sorting.isSorting || sorting.isPlanning { try? await Task.sleep(for: .milliseconds(20)) }
                 case "rules":
-                    let documents = cleaning.workspace.home + "/Documents"
+                    let downloads = cleaning.workspace.home + "/Downloads"
                     files.preferences.sortRules = [
                         SortRule(
                             name: "Invoices",
                             conditions: [.nameContains("invoice")],
-                            folder: documents + "/Finance"
+                            folder: downloads + "/Finance"
                         ),
                         SortRule(
                             name: "Calls",
                             conditions: [.fileExtension("m4a, mp3"), .olderThan(days: 7)],
-                            folder: documents + "/Calls",
+                            folder: downloads + "/Calls",
                             isEnabled: false
                         ),
                     ]

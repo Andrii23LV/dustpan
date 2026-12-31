@@ -198,7 +198,9 @@ struct SortingView: View {
                     if sorting.accepts(rule.folder) {
                         Text(rule.folder.placeText(home: home)).font(.callout).foregroundStyle(.quiet)
                     } else {
-                        Text("This folder can't be used").font(.callout).foregroundStyle(.blocked)
+                        Text("Rules sort only inside Downloads. Choose another folder").font(.callout).foregroundStyle(
+                            .blocked
+                        )
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -367,7 +369,7 @@ private struct SortRuleEditor: View {
                     Button("Choose…", systemImage: "folder") { isChoosing = true }.pointerStyle(.link)
                 }
                 if !original.folder.isEmpty, !isFolderFine {
-                    Text("Files can't go there: the place is protected, on another disk, or it is Downloads itself.")
+                    Text("Files can't go there. Choose a folder inside Downloads.")
                         .font(.callout).foregroundStyle(.blocked)
                 }
             }
@@ -393,6 +395,7 @@ private struct SortRuleEditor: View {
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
             if let url = try? result.get() { original.folder = url.path }
         }
+        .fileDialogDefaultDirectory(URL(filePath: home + "/Downloads"))
         .task(id: rule) {
             matches = nil
             // While the user types, only the last version is worth a look at the disk.

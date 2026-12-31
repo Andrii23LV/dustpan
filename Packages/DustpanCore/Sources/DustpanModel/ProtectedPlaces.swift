@@ -4,8 +4,8 @@ import Foundation
 public struct ProtectedPlaces: Sendable {
     private let home: [String]
     private let allowed: [[String]]
-    private let exclusions: [[String]]
-    private let includesCloudDrive: Bool
+    private var exclusions: [[String]]
+    private var includesCloudDrive: Bool
 
     /// - Parameters:
     ///   - home: resolved path of the home folder.
@@ -14,8 +14,20 @@ public struct ProtectedPlaces: Sendable {
     public init(home: String, allowed: [String] = [], exclusions: [String] = [], includesCloudDrive: Bool = false) {
         self.home = Self.parts(home)
         self.allowed = allowed.map(Self.parts)
-        self.exclusions = exclusions.map(Self.parts)
+        self.exclusions = exclusions.map {
+            let path = Self.parts($0)
+            // The same folder has this second path on every Mac.
+            return Array(path.starts(with: Self.dataVolume) ? path.dropFirst(Self.dataVolume.count) : path[...])
+        }
         self.includesCloudDrive = includesCloudDrive
+    }
+
+    /// Without what the user chooses in Settings: that says what may be removed, not where it may come back.
+    public var forRestore: ProtectedPlaces {
+        var places = self
+        places.exclusions = []
+        places.includesCloudDrive = true
+        return places
     }
 
     /// `path` must be absolute with symlinks in its parent folders already resolved.
@@ -23,7 +35,7 @@ public struct ProtectedPlaces: Sendable {
         let path = Self.isPlain(path) ? Self.parts(path) : []
         guard !path.isEmpty else { return true }
         if exclusions.contains(where: { path.starts(with: $0) || $0.starts(with: path) }) { return true }
-        if path.contains(where: Self.isMediaLibrary) { return true }
+        if path.contains(where: { $0 == ".git" || Self.isMediaLibrary($0) }) { return true }
 
         guard path.starts(with: home), path.count > home.count else {
             // An app, also in a folder of its own, but nothing inside an app. Utilities belong to macOS.
@@ -74,9 +86,15 @@ public struct ProtectedPlaces: Sendable {
         "photoslibrary", "photolibrary", "migratedphotolibrary", "aplibrary", "musiclibrary", "tvlibrary", "itlp",
     ]
 
+    private static let dataVolume = parts("/System/Volumes/Data")
+
     /// The default file system ignores letter case and Unicode composition, so the comparison does too.
+    /// It also takes "ß" for "ss" and a ligature for its letters, which `lowercased` does not.
     private static func parts(_ path: String) -> [String] {
-        path.split(separator: "/").map { $0.precomposedStringWithCanonicalMapping.lowercased() }
+        path.split(separator: "/").map { name in
+            if name.utf8.allSatisfy({ $0 < 0x80 }) { return name.lowercased() }
+            return name.folding(options: .caseInsensitive, locale: nil).precomposedStringWithCanonicalMapping
+        }
     }
 
     private static func isPlain(_ path: String) -> Bool {

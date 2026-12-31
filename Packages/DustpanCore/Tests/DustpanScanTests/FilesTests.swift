@@ -306,8 +306,8 @@ extension Fixture {
 @Test func `FR-323 FR-324 the first matching rule wins over the type`() async throws {
     let fixture = try Fixture()
     for name in ["Invoice-12.pdf", "invoice.png", "talk.m4a", "note.txt"] { try fixture.write("Downloads/" + name) }
-    let finance = fixture.home + "/Documents/Finance"
-    let calls = fixture.home + "/Documents/Calls"
+    let finance = fixture.home + "/Downloads/Finance"
+    let calls = fixture.home + "/Downloads/Calls"
     var rules = [
         SortRule(name: "Off", conditions: [.nameContains("note")], folder: calls, isEnabled: false),
         SortRule(name: "Empty", conditions: [.nameContains(" ")], folder: calls),
@@ -319,12 +319,12 @@ extension Fixture {
     ]
     #expect(
         try await fixture.plan(rules) == [
-            "Invoice-12.pdf": "Documents/Finance/Invoice-12.pdf", "invoice.png": "Documents/Calls/invoice.png",
+            "Invoice-12.pdf": "Downloads/Finance/Invoice-12.pdf", "invoice.png": "Downloads/Calls/invoice.png",
             "talk.m4a": "Downloads/audio/talk.m4a", "note.txt": "Downloads/documents/note.txt",
         ]
     )
     rules[5].conditions = [.fileExtension(".m4a"), .olderThan(days: 0)]
-    #expect(try await fixture.plan(rules)["talk.m4a"] == "Documents/Calls/talk.m4a")
+    #expect(try await fixture.plan(rules)["talk.m4a"] == "Downloads/Calls/talk.m4a")
 }
 
 @Test func `FR-323 a rule knows where the file was downloaded from`() async throws {
@@ -337,12 +337,12 @@ extension Fixture {
     }
     #expect(result == 0)
     func plan(_ text: String) async throws -> String? {
-        let folder = fixture.home + "/Documents/Bank"
+        let folder = fixture.home + "/Downloads/Bank"
         return try await fixture.plan([SortRule(name: "Bank", conditions: [.downloadedFrom(text)], folder: folder)])[
             "a.pdf"
         ]
     }
-    #expect(try await plan("Bank.example") == "Documents/Bank/a.pdf")
+    #expect(try await plan("Bank.example") == "Downloads/Bank/a.pdf")
     #expect(try await plan("other.example") == "Downloads/documents/a.pdf")
 }
 
@@ -355,10 +355,15 @@ extension Fixture {
         atPath: fixture.home + "/Documents/link",
         withDestinationPath: fixture.home + "/.ssh"
     )
-    let settings = fixture.settings(exclusions: [fixture.home + "/Documents/keep"])
+    try FileManager.default.createSymbolicLink(
+        atPath: fixture.home + "/Downloads/link",
+        withDestinationPath: fixture.home + "/.ssh"
+    )
+    let settings = fixture.settings(exclusions: ["Documents/keep", "Downloads/keep"].map { fixture.home + "/" + $0 })
     for folder in [
         ".ssh", ".new", "Library/Mail", "Library/New", "Downloads", "Documents/link", "Documents/link/deep",
-        "Documents/keep", "Documents/keep/deep", "Downloads/a.pdf",
+        "Documents/keep", "Documents/keep/deep", "Downloads/a.pdf", "Downloads/link", "Downloads/link/deep",
+        "Downloads/keep", "Documents", "Documents/New", "Desktop", "Downloads2/x", "Downloads/x/../../Documents/x",
     ] {
         #expect(FileSorter.accepts(fixture.home + "/" + folder, settings) == nil, "\(folder)")
         let rule = SortRule(name: "Bad", conditions: [.fileExtension("pdf")], folder: fixture.home + "/" + folder)
@@ -367,7 +372,7 @@ extension Fixture {
     for folder in ["/", "/tmp", "/Volumes/Other/x", "", "relative"] {
         #expect(FileSorter.accepts(folder, settings) == nil, "\(folder)")
     }
-    let new = fixture.home + "/Documents/New/Deep"
+    let new = fixture.home + "/Downloads/New/Deep"
     #expect(FileSorter.accepts(new, settings) == new)
 }
 

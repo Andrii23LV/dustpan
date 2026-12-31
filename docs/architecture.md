@@ -113,8 +113,8 @@ entry(id, operation_id, undo_of, worktree, link_count, item_kind, source_path, r
 
 | Дія | Як | Повернення |
 |---|---|---|
-| У Кошик | `FileManager.trashItem` | `renamex_np` з `RENAME_EXCL` на старе місце |
-| Сортування | `renamex_np` з `RENAME_EXCL`, за збігу назв наступний номер | так само назад |
+| У Кошик | `FileManager.trashItem` | `renamex_np` з `RENAME_EXCL` і `RENAME_NOFOLLOW_ANY` на старе місце |
+| Сортування | `renamex_np` з `RENAME_EXCL` і `RENAME_NOFOLLOW_ANY`, за збігу назв наступний номер | так само назад |
 | Worktree | невідновлювані ігноровані файли в Кошик, потім `git worktree remove` | `git worktree add`, потім файли з Кошика |
 | Імідж | `docker image rm --no-prune <тег>` або digest | немає |
 | Контейнер | `docker container rm <ID>` | немає |
@@ -160,6 +160,8 @@ entry(id, operation_id, undo_of, worktree, link_count, item_kind, source_path, r
 | Том з єдиною копією бази | Не вибраний наперед, окреме підтвердження | FR-205, FR-208 |
 | Вибрано всі копії файла | Перед дією перевіряється, що невибрана копія існує й має той самий хеш | FR-304 |
 | Повернення поверх нового файла | `RENAME_EXCL` | SAFE-017, ERR-005 |
+| Хтось змінив файл історії | Повернення не довіряє записаним шляхам: бере лише з Кошика чи папки сортування й перевіряє місце призначення | SAFE-020 |
+| Батьківську папку підмінили посиланням між перевіркою і дією | `RENAME_NOFOLLOW_ANY` у тому самому виклику. Нові папки створюються від відкритої папки | SAFE-021 |
 
 ## 9. Інтерфейс
 

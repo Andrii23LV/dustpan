@@ -205,7 +205,8 @@ public actor Executor {
         let movedID = (try? FileStatus(path: moved))?.identity.fileID
         guard movedID == item.identity.fileID else {
             do {
-                try mutator.move(moved, to: path)
+                // Where the path leads now is where it came from.
+                try mutator.move(moved, to: ResolvedPath.resolve(path) ?? path)
                 return Move(.skipped(.changed))
             } catch {
                 return Move(.failed(.changed), path: moved, fileID: movedID)
@@ -252,7 +253,8 @@ public actor Executor {
                 at: .now
             )
             var result = Move(.skipped(.protectedPlace))
-            while folder != nil {
+            // Only files right in Downloads (FR-320).
+            while folder != nil, isInDownloads(item.path) {
                 result = moveIntoFolder(item, to: destination)
                 guard result.outcome == .failed(.placeTaken) else { break }
                 // Taken a moment ago. The new destination is recorded first: recovery relies on it.
@@ -272,6 +274,10 @@ public actor Executor {
                 }
             )
         }
+    }
+
+    private func isInDownloads(_ path: String) -> Bool {
+        (path as NSString).deletingLastPathComponent == FileSorter.downloads(of: configuration.home)
     }
 
     private func moveIntoFolder(_ item: Item, to destination: String) -> Move {
@@ -393,6 +399,8 @@ public actor Executor {
         operation: Int64,
         moved: ((entry: Int64, from: String, to: String)) -> Void
     ) async throws -> Problem? {
+        // It could not be put back from there.
+        guard !configuration.places().forRestore.contains(path) else { return .protectedPlace }
         let item: Item
         let linkCount: Int
         do {
@@ -441,7 +449,9 @@ public actor Executor {
     }
 
     private func canBeMadeAgain(_ record: WorktreeRecord) -> Problem? {
-        guard let git, (try? FileStatus(path: record.repository))?.isFolder == true else { return .repositoryMissing }
+        guard let git, record.repository.hasPrefix("/"),
+            (try? FileStatus(path: record.repository))?.isFolder == true
+        else { return .repositoryMissing }
         return (try? git.hasCommit(record.commit, in: record.repository)) == true ? nil : .commitMissing
     }
 
@@ -464,6 +474,7 @@ public actor Executor {
         )
         var line = OperationResult.Line(subject: entry, outcome: Outcome.done)
         do {
+            guard !configuration.places().forRestore.contains(path) else { throw Problem.protectedPlace }
             guard let record = entry.worktree, let git else { throw Problem.repositoryMissing }
             if let problem = canBeMadeAgain(record) { throw problem }
             guard (try? FileStatus(path: path)) == nil else { throw Problem.placeTaken }
@@ -487,7 +498,7 @@ public actor Executor {
             if configuration.isDryRun { line.outcome = .shown }
         } catch {
             let problem = Problem(error)
-            line.outcome = problem == .placeTaken ? .skipped(problem) : .failed(problem)
+            line.outcome = [.placeTaken, .protectedPlace].contains(problem) ? .skipped(problem) : .failed(problem)
         }
         return (
             line,
@@ -565,16 +576,21 @@ public actor Executor {
             }
             var line = OperationResult.Line(subject: entry, outcome: .failed(.placeTaken))
             var destination = keepingBoth ? FileName.available(place) : place
+            let fileID = (try? FileStatus(path: source))?.identity.fileID
             let intent = try journal.addRestoreIntent(
                 entry,
                 from: source,
                 to: destination,
-                fileID: (try? FileStatus(path: source))?.identity.fileID,
+                fileID: fileID,
                 operation: operation,
                 at: .now
             )
             while true {
-                (line.outcome, line.recreatedFolder) = putBack(source, to: destination)
+                guard mayMove(entry, from: source, to: destination) else {
+                    line.outcome = .skipped(.protectedPlace)
+                    break
+                }
+                (line.outcome, line.recreatedFolder) = putBack(source, fileID, to: destination)
                 guard keepingBoth, line.outcome == .skipped(.placeTaken) else { break }
                 destination = FileName.available(place)
                 // The new destination is recorded first: recovery relies on it.
@@ -594,7 +610,22 @@ public actor Executor {
         }
     }
 
-    private func putBack(_ source: String, to destination: String) -> (Outcome, recreatedFolder: Bool) {
+    /// The history is a file, and another program may have changed it. So its paths get the same check
+    /// as those of a scanner (SAFE-020).
+    private func mayMove(_ entry: HistoryEntry, from source: String, to destination: String) -> Bool {
+        let places = configuration.places().forRestore
+        // Sorted files come from Downloads. They are not in the Trash but among the files of the user.
+        if case .sorted = entry.reason,
+            places.contains(source) || FileSorter.isSecret(source) || !isInDownloads(destination)
+        {
+            return false
+        }
+        return !places.contains(destination)
+    }
+
+    private func putBack(_ source: String, _ fileID: UInt64?, to destination: String) -> (
+        Outcome, recreatedFolder: Bool
+    ) {
         guard !configuration.isDryRun else { return (.shown, false) }
         let parent = (destination as NSString).deletingLastPathComponent
         guard !hasSymlink(above: destination) else { return (.failed(.changed), false) }
@@ -602,6 +633,11 @@ public actor Executor {
         do {
             if recreated { try mutator.createFolder(parent) }
             try mutator.move(source, to: destination)
+            // Something may have replaced the object since it was found. Then it goes straight back.
+            guard (try? FileStatus(path: destination))?.identity.fileID == fileID else {
+                let isBack = (try? mutator.move(destination, to: source)) != nil
+                return (isBack ? .skipped(.changed) : .failed(.changed), recreated)
+            }
             return (.done, recreated)
         } catch {
             let problem = Problem(error)
@@ -717,16 +753,25 @@ public actor Executor {
 
     private static func find(_ entry: HistoryEntry, locator: FileLocator, trashFolders: [String]) -> Location {
         guard entry.volumeUUID == locator.volumeUUID else { return .nowhere }
-        // The folder macOS really used counts as the Trash too.
-        let used = (entry.undoOf == nil ? entry.resultPath : entry.sourcePath).map {
-            ($0 as NSString).deletingLastPathComponent
+        let isSorted = if case .sorted = entry.reason { true } else { false }
+        // The folder macOS really used counts as the Trash too. The history may have been changed (SAFE-020),
+        // so it has to be one; only sorted files are in a folder of the user.
+        func isTrash(_ folder: String) -> Bool {
+            let folder = folder as NSString
+            // The second one is on other disks, with the number of the user inside.
+            return folder.lastPathComponent == ".Trash"
+                || (folder.deletingLastPathComponent as NSString).lastPathComponent == ".Trashes"
         }
+        let used = (entry.undoOf == nil ? entry.resultPath : entry.sourcePath)
+            .map { ($0 as NSString).deletingLastPathComponent }
+            .flatMap { isSorted || isTrash($0) ? $0 : nil }
         let trash = trashFolders + [used].compactMap(\.self)
         func isEntry(_ path: String) -> Bool { (try? FileStatus(path: path))?.identity.fileID == entry.fileID }
         /// A rule may sort into a folder that Downloads is in, so this comes first.
         let home = entry.undoOf == nil ? entry.sourcePath : entry.resultPath
         func location(_ path: String) -> Location {
-            path != home && trash.contains { path.hasPrefix($0 + "/") } ? .inTrash(path) : .elsewhere(path)
+            path != home && trash.contains { path.hasPrefix($0 + "/") } && !path.split(separator: "/").contains("..")
+                ? .inTrash(path) : .elsewhere(path)
         }
         for path in [entry.resultPath, entry.sourcePath].compactMap(\.self) where isEntry(path) {
             return location(path)

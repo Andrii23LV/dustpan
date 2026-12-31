@@ -38,11 +38,13 @@ extension Fixture {
     let fixture = try Fixture()
     let moves = [
         try fixture.move("Downloads/a.png", to: "Downloads/images"),
-        try fixture.move("Downloads/b.pdf", to: "Documents/Finance/2026"),
+        try fixture.move("Downloads/b.pdf", to: "Downloads/Docs/Finance/2026"),
     ]
     let executor = try fixture.executor()
     #expect(try await executor.sort(moves).lines.map(\.outcome) == [.done, .done])
-    #expect(fixture.text("Downloads/images/a.png") == "text" && fixture.text("Documents/Finance/2026/b.pdf") == "text")
+    #expect(
+        fixture.text("Downloads/images/a.png") == "text" && fixture.text("Downloads/Docs/Finance/2026/b.pdf") == "text"
+    )
     let operation = try await executor.history()[0]
     #expect(operation.kind == .sort && operation.status == .canRestore(2))
     let totals = HistoryTotals([operation])
@@ -70,37 +72,37 @@ extension Fixture {
 
 @Test func `FR-327 SAFE-017 a taken name gets a number, nothing is overwritten`() async throws {
     let fixture = try Fixture()
-    let move = try fixture.move("Downloads/a.pdf", to: "Documents")
-    _ = try fixture.item("Documents/a.pdf", text: "mine")
+    let move = try fixture.move("Downloads/a.pdf", to: "Downloads/Docs")
+    _ = try fixture.item("Downloads/Docs/a.pdf", text: "mine")
     // Another file appears right before the move.
     let appearing = FolderTrash(fixture.trash) { [home = fixture.home] _ in
-        let path = home + "/Documents/a 2.pdf"
+        let path = home + "/Downloads/Docs/a 2.pdf"
         guard !FileManager.default.fileExists(atPath: path) else { return }
         try "just now".write(toFile: path, atomically: false, encoding: .utf8)
     }
     let executor = try fixture.executor(appearing)
     #expect(try await executor.sort([move]).doneCount == 1)
-    #expect(fixture.text("Documents/a.pdf") == "mine")
-    #expect(fixture.text("Documents/a 2.pdf") == "just now")
-    #expect(fixture.text("Documents/a 3.pdf") == "text")
+    #expect(fixture.text("Downloads/Docs/a.pdf") == "mine")
+    #expect(fixture.text("Downloads/Docs/a 2.pdf") == "just now")
+    #expect(fixture.text("Downloads/Docs/a 3.pdf") == "text")
     let entry = try await executor.history()[0].entries[0]
-    #expect(entry.resultPath == fixture.home + "/Documents/a 3.pdf")
+    #expect(entry.resultPath == fixture.home + "/Downloads/Docs/a 3.pdf")
     #expect(try await executor.restore([entry]).doneCount == 1)
 }
 
 @Test func `SAFE-004 SAFE-005 FR-328 files that must stay are skipped, the rest is sorted`() async throws {
     let fixture = try Fixture()
-    let changed = try fixture.move("Downloads/changed.pdf", to: "Documents")
+    let changed = try fixture.move("Downloads/changed.pdf", to: "Downloads/Docs")
     try Data("other text".utf8).write(to: URL(filePath: changed.item.path))
     let protected = try fixture.move("Downloads/p.pdf", to: ".ssh")
-    let excluded = try fixture.move("Downloads/e.pdf", to: "Documents/keep")
-    let unfinished = try fixture.move("Downloads/u.pdf.crdownload", to: "Documents")
-    let secret = try fixture.move("Downloads/s.pem", to: "Documents")
-    var fresh = try fixture.move("Downloads/f.pdf", to: "Documents")
+    let excluded = try fixture.move("Downloads/e.pdf", to: "Downloads/Docs/keep")
+    let unfinished = try fixture.move("Downloads/u.pdf.crdownload", to: "Downloads/Docs")
+    let secret = try fixture.move("Downloads/s.pem", to: "Downloads/Docs")
+    var fresh = try fixture.move("Downloads/f.pdf", to: "Downloads/Docs")
     _ = try fixture.item("Downloads/f.pdf")
     fresh.item.identity = try FileStatus(path: fresh.item.path).identity
-    let good = try fixture.move("Downloads/good.pdf", to: "Documents")
-    let executor = try fixture.executor(FolderTrash(fixture.trash), exclusions: [fixture.home + "/Documents/keep"])
+    let good = try fixture.move("Downloads/good.pdf", to: "Downloads/Docs")
+    let executor = try fixture.executor(FolderTrash(fixture.trash), exclusions: [fixture.home + "/Downloads/Docs/keep"])
     let result = try await executor.sort([changed, protected, excluded, unfinished, secret, fresh, good])
     #expect(
         result.lines.map(\.outcome) == [
@@ -145,9 +147,9 @@ func `SAFE-003 a crash while sorting is settled at the next launch`(point: Crash
 @Test func `FR-329 a sorted document that was saved as a new file still goes back`() async throws {
     let fixture = try Fixture()
     let executor = try fixture.executor()
-    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Documents")])
+    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Downloads/Docs")])
     // The way most apps save: a new file takes the place of the old one.
-    try Fixture.save("edited", at: fixture.home + "/Documents/a.txt")
+    try Fixture.save("edited", at: fixture.home + "/Downloads/Docs/a.txt")
     let operation = try await executor.history()[0]
     #expect(operation.status == .canRestore(1))
     #expect(try await executor.restore(operation.entries).doneCount == 1)
@@ -158,27 +160,27 @@ func `SAFE-003 a crash while sorting is settled at the next launch`(point: Crash
 @Test func `FR-329 another file with the name of a sorted one is not touched`() async throws {
     let fixture = try Fixture()
     let executor = try fixture.executor()
-    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Documents")])
-    try FileManager.default.removeItem(atPath: fixture.home + "/Documents/a.txt")
+    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Downloads/Docs")])
+    try FileManager.default.removeItem(atPath: fixture.home + "/Downloads/Docs/a.txt")
     try await Task.sleep(for: .milliseconds(20))
-    _ = try fixture.item("Documents/a.txt", text: "another")
+    _ = try fixture.item("Downloads/Docs/a.txt", text: "another")
     let operation = try await executor.history()[0]
     #expect(operation.entries[0].state == .gone)
     #expect(try await executor.restore(operation.entries).lines.isEmpty)
-    #expect(fixture.text("Documents/a.txt") == "another")
+    #expect(fixture.text("Downloads/Docs/a.txt") == "another")
 }
 
 @Test func `SAFE-003 a crash while a saved document goes back is settled`() async throws {
     let fixture = try Fixture()
-    let move = try fixture.move("Downloads/a.txt", to: "Documents")
+    let move = try fixture.move("Downloads/a.txt", to: "Downloads/Docs")
     await #expect(processExitsWith: .signal(SIGKILL)) {
         [root = fixture.root as String, path = move.item.path as String] in
         let trash = root + "/home/.Trash"
         do {
             let executor = try Fixture.executor(root: root, FolderTrash(trash))
-            _ = try await executor.sort([Fixture.sortMove(path, to: root + "/home/Documents")])
+            _ = try await executor.sort([Fixture.sortMove(path, to: root + "/home/Downloads/Docs")])
         }
-        try Fixture.save("edited", at: root + "/home/Documents/a.txt")
+        try Fixture.save("edited", at: root + "/home/Downloads/Docs/a.txt")
         let crashing = FolderTrash(
             trash,
             after: { _ in
@@ -197,31 +199,80 @@ func `SAFE-003 a crash while sorting is settled at the next launch`(point: Crash
 @Test func `FR-329 a sorted file that is gone is reported as gone`() async throws {
     let fixture = try Fixture()
     let executor = try fixture.executor()
-    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Documents")])
-    try FileManager.default.removeItem(atPath: fixture.home + "/Documents/a.txt")
+    _ = try await executor.sort([try fixture.move("Downloads/a.txt", to: "Downloads/Docs")])
+    try FileManager.default.removeItem(atPath: fixture.home + "/Downloads/Docs/a.txt")
     #expect(try await executor.history()[0].entries[0].state == .gone)
 }
 
-@Test(arguments: CrashPoint.allCases)
-func `SAFE-003 a crash is settled right when the rule sorts into the home folder`(point: CrashPoint) async throws {
+/// In older versions a rule could lead out of Downloads, even into the home folder. Such a history stays usable.
+@Test(arguments: ["", "Documents/Finance"], [nil, CrashPoint.beforeMove, .afterMove])
+func `SAFE-003 FR-329 what an older version sorted elsewhere goes back`(folder: String, crash: CrashPoint?) async throws
+{
     let fixture = try Fixture()
-    let move = try fixture.move("Downloads/a.png", to: "")
-    await #expect(processExitsWith: .signal(SIGKILL)) {
-        [root = fixture.root as String, path = move.item.path as String, point] in
-        let crash: @Sendable (String) -> Void = { _ in
-            kill(getpid(), SIGKILL)
-            while true { pause() }
+    let move = try fixture.move("Downloads/a.png", to: folder)
+    let destination = move.folder + "/a.png"
+    try FileManager.default.createDirectory(atPath: move.folder, withIntermediateDirectories: true)
+    do {
+        let journal = try Journal(path: fixture.database)
+        let entry = try journal.addIntent(
+            move.item,
+            linkCount: 1,
+            resultPath: destination,
+            operation: journal.addOperation(.sort, at: .now),
+            volumeUUID: FileLocator(volumeOf: fixture.home).volumeUUID,
+            at: .now
+        )
+        if crash != .beforeMove { #expect(rename(move.item.path, destination) == 0) }
+        if crash == nil {
+            try journal.update(entry, state: .done, fileID: move.item.identity.fileID, at: .now)
         }
-        let trash = root + "/home/.Trash"
-        let mutator = point == .beforeMove ? FolderTrash(trash, before: crash) : FolderTrash(trash, after: crash)
-        _ = try await Fixture.executor(root: root, mutator).sort([Fixture.sortMove(path, to: root + "/home")])
     }
     let executor = try fixture.executor()
     let operation = try await executor.history()[0]
-    #expect(operation.status == (point == .beforeMove ? .nothingDone : .canRestore(1)))
-    if point == .afterMove { #expect(try await executor.restore(operation.entries).doneCount == 1) }
+    #expect(operation.status == (crash == .beforeMove ? .nothingDone : .canRestore(1)))
+    if crash != .beforeMove {
+        #expect(try await executor.restore(operation.entries).doneCount == 1)
+        #expect(try await executor.history()[1].status == .restored(1, of: 1))
+    }
     #expect(fixture.text("Downloads/a.png") == "text")
-    if point == .afterMove { #expect(try await executor.history()[1].status == .restored(1, of: 1)) }
+}
+
+@Test func `FR-320 FR-325 files are sorted only from Downloads and only inside it`() async throws {
+    let fixture = try Fixture()
+    let executor = try fixture.executor()
+    for folder in ["Documents", "Desktop/x", "Work/app/src", "", "Downloads", "Downloads/../Documents"] {
+        let result = try await executor.sort([try fixture.move("Downloads/a.pdf", to: folder)])
+        #expect(result.lines.map(\.outcome) == [.skipped(.protectedPlace)], "\(folder)")
+        #expect(fixture.text("Downloads/a.pdf") == "text")
+    }
+    for path in ["Documents/b.pdf", "Downloads/deep/b.pdf"] {
+        let result = try await executor.sort([try fixture.move(path, to: "Downloads/Docs")])
+        #expect(result.lines.map(\.outcome) == [.skipped(.protectedPlace)], "\(path)")
+        #expect(fixture.text(path) == "text")
+    }
+}
+
+@Test func `SAFE-021 a folder swapped right before sorting does not redirect the file`() async throws {
+    let fixture = try Fixture()
+    let move = try fixture.move("Downloads/a.pdf", to: "Downloads/Docs")
+    _ = try fixture.item(".ssh/config")
+    let swap = FolderTrash(fixture.trash) { [home = fixture.home] _ in
+        #expect(rmdir(home + "/Downloads/Docs") == 0)
+        #expect(symlink(home + "/.ssh", home + "/Downloads/Docs") == 0)
+    }
+    let result = try await fixture.executor(swap).sort([move])
+    #expect(result.lines.map(\.outcome) == [.failed(.changed)])
+    #expect(fixture.text(".ssh/a.pdf") == nil && fixture.text("Downloads/a.pdf") == "text")
+}
+
+@Test func `SAFE-020 a sorted file goes back only to Downloads`() async throws {
+    let fixture = try Fixture()
+    do { _ = try await fixture.executor().sort([try fixture.move("Downloads/a.txt", to: "Downloads/Docs")]) }
+    try fixture.changeHistory("source_path='\(fixture.home)/Work/app/a.txt'")
+    let executor = try fixture.executor()
+    let result = try await executor.restore(executor.history().flatMap(\.entries))
+    #expect(result.lines.map(\.outcome) == [.skipped(.protectedPlace)])
+    #expect(fixture.text("Work/app/a.txt") == nil && fixture.text("Downloads/Docs/a.txt") == "text")
 }
 
 @Test func `FR-404 FR-431 an app goes to the Trash and its leftovers follow`() async throws {

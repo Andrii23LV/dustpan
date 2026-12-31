@@ -6,7 +6,8 @@ import Foundation
 protocol Mutator: Sendable {
     /// - Returns: the new path, or `nil` when nothing was moved (dry run).
     func trash(_ path: String) throws -> String?
-    /// Fails with `EEXIST` when something is already at `destination` (SAFE-017).
+    /// Fails with `EEXIST` when something is already at `destination` (SAFE-017),
+    /// and with `ELOOP` when a folder on either path is a symlink by now (SAFE-021).
     func move(_ source: String, to destination: String) throws
     func createFolder(_ path: String) throws
     /// Without `--force`: git refuses when something changed in the meantime (FR-107). The branch stays (FR-108).
@@ -66,13 +67,29 @@ struct LiveMutator: Mutator {
     }
 
     func move(_ source: String, to destination: String) throws {
-        guard renamex_np(source, destination, UInt32(RENAME_EXCL)) == 0 else {
+        guard renamex_np(source, destination, UInt32(RENAME_EXCL | RENAME_NOFOLLOW_ANY)) == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
     }
 
     func createFolder(_ path: String) throws {
-        try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+        var existing = path
+        var missing: [String] = []
+        while (try? FileStatus(path: existing)) == nil, existing.count > 1 {
+            missing.insert((existing as NSString).lastPathComponent, at: 0)
+            existing = (existing as NSString).deletingLastPathComponent
+        }
+        // Step by step inside the open folder: its path may lead elsewhere a moment later (SAFE-021).
+        var folder = open(existing, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        guard folder >= 0 else { throw POSIXError.last }
+        defer { close(folder) }
+        for name in missing {
+            guard mkdirat(folder, name, 0o777) == 0 || errno == EEXIST else { throw POSIXError.last }
+            let next = openat(folder, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard next >= 0 else { throw POSIXError.last }
+            close(folder)
+            folder = next
+        }
     }
 }
 
@@ -111,6 +128,7 @@ extension Problem {
             (NSCocoaErrorDomain, NSFileReadNoSuchFileError):
             self = .missing
         case (NSPOSIXErrorDomain, Int(EEXIST)): self = .placeTaken
+        case (NSPOSIXErrorDomain, Int(ELOOP)): self = .changed
         default: self = .system(code: error.code, domain: error.domain)
         }
     }

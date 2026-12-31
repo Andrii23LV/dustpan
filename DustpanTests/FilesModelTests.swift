@@ -605,10 +605,11 @@ import Testing
     @Test func `FR-323 FR-325 a rule of the user is used and checked`() async throws {
         let demo = try Demo()
         defer { demo.remove() }
-        let folder = demo.workspace.home + "/Documents/Finance"
+        let folder = demo.workspace.home + "/Downloads/Finance"
         let rule = SortRule(name: "Bills", conditions: [.nameContains("invoice")], folder: folder)
         #expect(await demo.sorting.count(for: rule) == 2)
         #expect(demo.sorting.accepts(folder) && !demo.sorting.accepts(demo.workspace.home + "/.ssh"))
+        #expect(!demo.sorting.accepts(demo.workspace.home + "/Documents/Finance"))
         demo.files.preferences.sortRules = [rule]
         try await demo.plan()
         #expect(demo.sorting.moves.count { $0.folder == folder && $0.item.reason == .sorted(rule: "Bills") } == 2)

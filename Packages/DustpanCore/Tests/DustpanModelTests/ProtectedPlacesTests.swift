@@ -47,6 +47,31 @@ func `SAFE-005 letter case and dots do not get around the rule`(path: String) {
     #expect(places.contains("/Users/me/Work/Ki\u{0456}\u{0308}v/a"))
 }
 
+/// The disk takes these names for the same one.
+@Test(arguments: [
+    ("Straße", "STRASSE"), ("\u{FB01}les", "files"), ("De\u{17F}k", "desk"), ("ΑΣ", "ας"), ("\u{212A}ey", "key"),
+])
+func `SAFE-005 another spelling of the same name does not get around the rule`(name: String, other: String) {
+    for (excluded, path) in [(name, other), (other, name)] {
+        #expect(ProtectedPlaces(home: home, exclusions: [home + "/Work/" + excluded]).contains(home + "/Work/" + path))
+    }
+    #expect(ProtectedPlaces(home: home).contains(home + "/Mu\u{17F}ic/Mu\u{17F}ic/a"))
+}
+
+@Test func `SAFE-005 an exclusion works when it is written through the data volume`() {
+    let places = ProtectedPlaces(home: home, exclusions: ["/System/Volumes/Data/Users/me/Documents/keep"])
+    #expect(places.contains(home + "/Documents/keep/a") && !places.contains(home + "/Documents/other"))
+    #expect(places.contains("/System/Volumes/Data/Users/me/Documents/other"))
+}
+
+@Test func `SAFE-005 nothing inside a git folder is touched`() {
+    let places = ProtectedPlaces(home: home)
+    for path in ["/Work/app/.git", "/Work/app/.git/hooks/pre-commit", "/Work/app/.Git/config"] {
+        #expect(places.contains(home + path), "\(path)")
+    }
+    #expect(!places.contains(home + "/Work/app/.gitignore") && !places.contains(home + "/Work/app.git"))
+}
+
 @Test(arguments: [
     "/Users/me/Downloads/a.dmg", "/Users/me/Documents/Work/app/node_modules", "/Users/me/Library/Caches/Yarn/v6",
     "/Users/me/.npm/_cacache", "/Applications/Figma.app", "/Users/me/Applications/Tool.app",
