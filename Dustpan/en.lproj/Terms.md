@@ -15,6 +15,7 @@ By accepting these terms you agree to everything written here. If you don't agre
 
 - Files, folders and apps go to the Trash. They can be put back until you empty it.
 - A worktree can be put back while its commit is in the repository and its files are in the Trash.
+- Dependencies, virtual environments, caches and coverage reports inside a worktree (`node_modules`, `.next`, `.turbo`, `.cache`, `.venv`, `venv`, `__pycache__`, `coverage`) are deleted with it and don't go to the Trash. You will have to install or build them again.
 - Docker containers, volumes and the build cache are deleted for good.
 - A Docker image can only be downloaded or built again, and that isn't always possible.
 - Putting something back can fail if the files, the disk or other apps have changed.

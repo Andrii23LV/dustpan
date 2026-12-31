@@ -88,6 +88,7 @@ final class CleaningModel {
         didSet {
             guard preferences != oldValue else { return }
             workspace.preferences.publish(preferences)
+            if preferences.hasAcceptedTerms, !oldValue.hasAcceptedTerms { loadSaved() }
             if preferences.exclusions != oldValue.exclusions {
                 let places = workspace.places
                 remove { finding in finding.items.contains { places.contains($0.path) } }
@@ -113,6 +114,11 @@ final class CleaningModel {
         workspace.preferences.observe { [weak self] in self?.preferences = $0 }
         // The tabs of Files are separate lists, not a filter.
         if section == .files { group = .oldFiles }
+        if preferences.hasAcceptedTerms { loadSaved() }
+    }
+
+    /// The last result. Before the consent nothing is read, not even this (TERMS-001).
+    private func loadSaved() {
         guard let data = try? Data(contentsOf: savedResult),
             let saved = try? JSONDecoder().decode(SavedResult.self, from: data)
         else { return }

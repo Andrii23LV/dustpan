@@ -34,6 +34,28 @@ import Testing
             try await Task.sleep(for: .milliseconds(5))
         }
         #expect(models.allSatisfy { $0.scannedAt != nil })
+
+        // Someone who used the app before these terms: the saved results wait for the consent too.
+        preferences.projectFolders = [workspace.home + "/Work"]
+        workspace.preferences = PreferencesStore(preferences)
+        let later = [CleaningModel.Section.development, .files, .apps].map { CleaningModel(workspace, section: $0) }
+        let laterDocker = DockerModel(workspace)
+        #expect(later.allSatisfy { $0.findings.isEmpty && $0.scannedAt == nil })
+        #expect(laterDocker.content == nil && laterDocker.scannedAt == nil)
+        later[0].acceptTerms()
+        #expect(later.allSatisfy { !$0.findings.isEmpty && $0.scannedAt != nil })
+        #expect(laterDocker.content != nil && laterDocker.scannedAt != nil)
+    }
+
+    /// What git deletes together with a worktree has to be named: it is not in the Trash (FR-106).
+    @Test(arguments: ["en", "uk"])
+    func `TERMS-007 the terms name what a worktree takes with it`(language: String) {
+        let folders = ["node_modules", ".next", ".turbo", ".cache", "__pycache__", ".venv", "venv", "coverage"]
+        let isNamed = TermsDocument.terms.blocks(language: language).contains { block in
+            guard case .bullet(let text) = block else { return false }
+            return folders.allSatisfy { text.contains("`\($0)`") }
+        }
+        #expect(isNamed)
     }
 
     @Test func `TERMS-003 TERMS-004 consent survives a restart until the terms change`() throws {

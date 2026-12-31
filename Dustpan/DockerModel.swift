@@ -59,6 +59,13 @@ final class DockerModel {
 
     init(_ workspace: Workspace) {
         self.workspace = workspace
+        workspace.preferences.observe { [weak self] in self?.loadSaved($0) }
+        loadSaved(workspace.preferences.current)
+    }
+
+    /// Before the consent nothing is read (TERMS-001).
+    private func loadSaved(_ preferences: Preferences) {
+        guard preferences.hasAcceptedTerms, scannedAt == nil, !isScanning else { return }
         // Shown at once after a restart. Every object is checked again before it goes.
         guard let data = try? Data(contentsOf: workspace.savedDocker),
             let saved = try? JSONDecoder().decode(Saved.self, from: data), let content = saved.content
