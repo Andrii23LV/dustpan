@@ -2,7 +2,7 @@
 
 A native macOS app that finds what a developer no longer needs, explains why, and removes only what you confirm.
 
-![The Development section with sample data](docs/images/development.png)
+![Overview: how much space can be freed and where](docs/images/overview.png)
 
 ## What it finds
 
@@ -18,6 +18,18 @@ A native macOS app that finds what a developer no longer needs, explains why, an
 | | Sorting of Downloads | By your rules, then by file type |
 
 The periods can be changed in the settings.
+
+## What it looks like
+
+All screenshots show sample data.
+
+| Old files, each with a reason | Sorting of Downloads |
+|---|---|
+| ![Old files with the reason for each one](docs/images/files.png) | ![Where every file from Downloads would go](docs/images/sorting.png) |
+
+A look inside a folder before you remove it:
+
+<img src="docs/images/preview.png" alt="Preview of a folder, the largest items first" width="600">
 
 ## What it promises
 
