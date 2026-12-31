@@ -278,6 +278,8 @@ struct ArchiveLook: View {
 private struct SourceLook<Source: FolderSource, Content: View>: View {
     let source: Source
     let kind: ItemKind
+    /// They stay when the rest cannot be shown: they may say what to do about it.
+    let facts: [Finding.Fact]
     let isBusy: Bool
     let scan: () -> Void
     @ViewBuilder let look: (PreviewContent) -> Content
@@ -286,7 +288,8 @@ private struct SourceLook<Source: FolderSource, Content: View>: View {
     var body: some View {
         Group {
             switch content {
-            case .unavailable(let obstacle): ObstacleLook(obstacle: obstacle, kind: kind, isBusy: isBusy, scan: scan)
+            case .unavailable(let obstacle):
+                FactsLook(facts: facts) { ObstacleLook(obstacle: obstacle, kind: kind, isBusy: isBusy, scan: scan) }
             case let content?: look(content)
             case nil: LateProgress()
             }
@@ -316,6 +319,7 @@ struct WorktreeLook: View {
         SourceLook(
             source: WorktreePreview(path: item.path, identity: item.identity, worktree: worktree),
             kind: .worktree,
+            facts: finding.facts,
             isBusy: isBusy,
             scan: scan
         ) { content in
@@ -327,7 +331,7 @@ struct WorktreeLook: View {
                     FindingIcon(finding: finding, size: 96)
                 } more: {
                     commits(contents.commits)
-                    if !contents.ignored.isEmpty { ignored(contents, toTrash: Set(worktree.ignoredFiles)) }
+                    if !contents.ignored.isEmpty { ignored(contents) }
                 }
             }
         }
@@ -352,18 +356,17 @@ struct WorktreeLook: View {
         }
     }
 
-    private func ignored(_ contents: WorktreeContents, toTrash: Set<String>) -> some View {
+    private func ignored(_ contents: WorktreeContents) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Ignored files").font(.headline).accessibilityAddTraits(.isHeader)
             Panel(spacing: 6) {
-                ForEach(contents.ignored, id: \.self) { path in
-                    let name = path.hasSuffix("/") ? String(path.dropLast()) : path
+                ForEach(contents.ignored) { file in
                     HStack(spacing: 10) {
-                        ItemIcon(kind: name == path ? .file : .folder, name: name, size: 16)
-                        Text(verbatim: name.escaped).lineLimit(1).truncationMode(.middle)
+                        ItemIcon(kind: file.isFolder ? .folder : .file, name: file.path, size: 16)
+                        Text(verbatim: file.path.escaped).lineLimit(1).truncationMode(.middle)
                         Spacer(minLength: 8)
                         if finding.canBeRemoved {
-                            Text(toTrash.contains(name) ? "To the Trash" : "Can be made again").foregroundStyle(.quiet)
+                            Text(file.goesToTrash ? "To the Trash" : "Can be made again").foregroundStyle(.quiet)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -385,6 +388,7 @@ struct AppLook: View {
         SourceLook(
             source: AppPreview(path: item.path, identity: item.identity),
             kind: .app,
+            facts: finding.facts,
             isBusy: isBusy,
             scan: scan
         ) { content in

@@ -16,17 +16,6 @@ package struct WorktreeRules {
         self.processes = processes
     }
 
-    /// Ignored folders and files that come back by themselves. Everything else goes to the Trash: when in doubt, keep.
-    private static let recoverable: Set = [
-        "node_modules", ".next", ".turbo", ".cache", "__pycache__", ".venv", "venv", "coverage", ".DS_Store",
-    ]
-
-    /// Ignored files that would be lost with the worktree (FR-106).
-    package static func filesToKeep(_ ignored: [String]) -> [String] {
-        ignored.map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
-            .filter { !recoverable.contains(($0 as NSString).lastPathComponent) }
-    }
-
     /// - Parameters:
     ///   - all: every worktree of the repository, the main one first.
     ///   - measuring: `false` right before the action, when the size no longer matters.
@@ -82,7 +71,7 @@ package struct WorktreeRules {
         if let user = processes.user(of: path) { blockers.append(.inUse(by: user)) }
         blockers += try nestedBlockers(path, others: all.map(\.path))
 
-        worktree.ignoredFiles = Self.filesToKeep(state.ignored)
+        worktree.ignoredFiles = Finding.Worktree.filesToKeep(state.ignored)
         var activity = Activity()
         if let commit = try git.lastCommit(in: path) { activity.note(commit.date, commit.subject) }
         // Without a reflog nothing tells when someone last worked here.

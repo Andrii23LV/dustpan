@@ -48,10 +48,14 @@ public struct ArchiveContents: Hashable, Sendable {
         var lines = answer.output.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false)
         // Empty after a full list, half a line when the program was stopped.
         lines.removeLast()
-        entries = lines.prefix(limit).compactMap { Entry(line: String(decoding: $0, as: UTF8.self)) }
+        let shown = lines.prefix(limit)
+        entries = shown.compactMap { Entry(line: String(decoding: $0, as: UTF8.self)) }
         isCut = answer.stop == .limit || lines.count > limit
-        isComplete = answer.stop == .done || isCut
-        guard entries.isEmpty, !isComplete else { return }
+        // A line that was not understood is still something in the archive.
+        isComplete = (answer.stop == .done || isCut) && entries.count == shown.count
+        // Lines of a plain text look like a list of files to `bsdtar`: without any rights, and with an error in the end.
+        let isText = answer.stop == .failure && shown.allSatisfy { $0.starts(with: Data("----------".utf8)) }
+        guard isText || (entries.isEmpty && !isComplete) else { return }
         guard answer.stop != .timeout else { throw PreviewContent.Obstacle.tooLarge }
         // One compressed file has no list. Nobody can tell it from a damaged archive.
         let isPlain = ["gz", "bz2", "xz"].contains((name as NSString).pathExtension.lowercased())
@@ -63,7 +67,9 @@ extension ArchiveContents.Entry {
     /// `-rw-r--r--  0 501    0         300 Dec 31 15:39 folder/file.txt`
     fileprivate init?(line: String) {
         // Mode, links, owner, group, size or device, month, day, time or year. The rest is the name.
+        // By scalars: a name may start with a mark that would join the space before it into one character.
         let columns = /(\S)\S* +\d+ +\d+ +\d+ +([\d,]+) \S+ +\d+ +[\d:]+ (.+)/
+            .matchingSemantics(.unicodeScalar).dotMatchesNewlines()
         guard let match = line.wholeMatch(of: columns) else { return nil }
         isFolder = match.1 == "d"
         path = String(match.3)

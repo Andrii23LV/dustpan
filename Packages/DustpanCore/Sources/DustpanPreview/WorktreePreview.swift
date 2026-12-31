@@ -10,10 +10,19 @@ public struct WorktreeContents: Hashable, Sendable {
         public var subject: String
     }
 
+    public struct Ignored: Hashable, Sendable, Identifiable {
+        public var id: String { path }
+        /// Relative to the worktree.
+        public var path: String
+        public var isFolder: Bool
+        /// It cannot be made again, so it goes to the Trash with the worktree (FR-106).
+        public var goesToTrash: Bool
+    }
+
     /// The newest first.
     public var commits: [Commit]
-    /// Relative to the worktree. A folder ends with a slash.
-    public var ignored: [String]
+    /// First what goes to the Trash.
+    public var ignored: [Ignored]
     /// What did not fit into the list.
     public var more: Int
 }
@@ -40,7 +49,13 @@ public struct WorktreePreview: FolderSource {
             guard commits.first?.id == worktree.commit, try git.branch(of: path) == worktree.branch else {
                 return .unavailable(.changed)
             }
-            let ignored = try git.status(of: path).ignored.sorted()
+            // Fresh, like right before the action: a new file since the scan may be the only copy.
+            let all = try git.status(of: path).ignored
+            let kept = Set(Finding.Worktree.filesToKeep(all))
+            let ignored = all.map { name in
+                let path = name.hasSuffix("/") ? String(name.dropLast()) : name
+                return WorktreeContents.Ignored(path: path, isFolder: path != name, goesToTrash: kept.contains(path))
+            }.sorted { $0.goesToTrash == $1.goesToTrash ? $0.path < $1.path : $0.goesToTrash }
             return .worktree(
                 WorktreeContents(
                     commits: commits.map { .init(id: $0.id, date: $0.date, subject: $0.subject) },

@@ -114,6 +114,38 @@ func `PRV-032 archive shows the names and sizes`(name: String) async throws {
     }
 }
 
+@Test(arguments: ["anna@example.com\nbob@example.com\n", "id,name\n1,a\n2,b\n", "one line"])
+func `PRV-032 one compressed text is not an archive of its lines`(text: String) async throws {
+    let folder = try Folder()
+    let plain = try folder.file("text", text)
+    let gzip = try Command("/usr/bin/gzip").run(["-c", plain.path]).output
+    #expect(await (try folder.file("a.csv.gz", gzip)).entries() == .unavailable(.noPreview))
+    #expect(await (try folder.file("a.zip", text)).entries() == .unavailable(.damaged))
+}
+
+@Test func `PRV-032 no name is lost`() async throws {
+    let folder = try Folder()
+    let names = ["\u{301}accent.txt", "\u{FE0F}variant.txt", "a\u{2028}b.txt", " space", "-dash"]
+    try source(in: folder, Dictionary(uniqueKeysWithValues: names.map { ($0, 1) }))
+    let file = try archive("a.tar", in: folder, ".")
+    guard case .entries(let contents) = await file.entries() else {
+        Issue.record("No list")
+        return
+    }
+    #expect(contents.entries.count == names.count + 1 && contents.isComplete)
+}
+
+@Test func `PRV-032 a line that cannot be read is not hidden`() async throws {
+    let folder = try Folder()
+    let program = folder.path + "/list"
+    let line = "-rw-r--r--  0 0      0           3 Jan  1  1970 a.txt"
+    try Data("#!/bin/sh\necho '\(line)'\necho 'something else'\n".utf8).write(to: URL(filePath: program))
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: program)
+    let file = try OpenFile(folder.file("a.tar").path)
+    let contents = try ArchiveContents(of: file, name: "a.tar", command: Command(program))
+    #expect(contents.entries.map(\.path) == ["a.txt"] && !contents.isComplete)
+}
+
 @Test func `PRV-SAFE-009 owner in an archive cannot pretend to be a name`() async throws {
     let folder = try Folder()
     try source(in: folder, ["real.txt": 5])
@@ -203,7 +235,25 @@ private struct Repository {
         return
     }
     #expect(contents.commits.map(\.subject) == (2...6).reversed().map { "Step \($0)" })
-    #expect(contents.ignored == [".env", "a b.log", "build/"] && contents.more == 1)
+    #expect(contents.ignored.map(\.path) == [".env", "a b.log", "build"] && contents.more == 1)
+    #expect(contents.ignored.map(\.isFolder) == [false, false, true])
+}
+
+@Test func `PRV-031 FR-106 what goes to the Trash is known now, not from the scan, and comes first`() async throws {
+    let repository = try Repository()
+    let preview = try repository.preview(limit: 1)
+    #expect(preview.worktree.ignoredFiles.isEmpty)
+    _ = try repository.folder.file(".git/info/exclude", "__pycache__\n")
+    try FileManager.default.createDirectory(
+        atPath: repository.path + "/__pycache__",
+        withIntermediateDirectories: false
+    )
+    for name in ["__pycache__/data", "z.log"] { _ = try repository.folder.file("a worktree/" + name) }
+    guard case .worktree(let contents) = await preview.preview(isRevealed: false) else {
+        Issue.record("No contents")
+        return
+    }
+    #expect(contents.ignored == [.init(path: "z.log", isFolder: false, goesToTrash: true)] && contents.more == 1)
 }
 
 @Test func `PRV-031 detached worktree, and one that moved since the scan`() async throws {

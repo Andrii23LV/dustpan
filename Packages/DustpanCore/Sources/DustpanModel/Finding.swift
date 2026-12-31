@@ -56,6 +56,17 @@ public struct Finding: Identifiable, Hashable, Codable, Sendable {
             self.mergedInto = mergedInto
             self.ignoredFiles = ignoredFiles
         }
+
+        /// Ignored folders and files that come back by themselves. Everything else goes to the Trash: when in doubt, keep.
+        private static let recoverable: Set = [
+            "node_modules", ".next", ".turbo", ".cache", "__pycache__", ".venv", "venv", "coverage", ".DS_Store",
+        ]
+
+        /// Ignored files that would be lost with the worktree (FR-106).
+        public static func filesToKeep(_ ignored: [String]) -> [String] {
+            ignored.map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
+                .filter { !recoverable.contains(($0 as NSString).lastPathComponent) }
+        }
     }
 
     /// Files with the same content. The items are the copies that go; this one stays (FR-304).

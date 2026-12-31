@@ -333,7 +333,7 @@ public actor Executor {
             guard status.identity.volumeID == volumeID else { return result(.skipped(.protectedPlace)) }
             // Not the date: it changes when node_modules inside are cleaned. Git and the rules look at the content.
             guard status.identity.fileID == item.identity.fileID else { return result(.skipped(.changed)) }
-            ignored = WorktreeRules.filesToKeep(try git.status(of: path).ignored)
+            ignored = Finding.Worktree.filesToKeep(try git.status(of: path).ignored)
         } catch {
             return result(.skipped(Problem(error)))
         }
@@ -359,7 +359,7 @@ public actor Executor {
         // Moving took time, and git deletes new ignored files without a word.
         if !configuration.isDryRun {
             let status = try? git.status(of: path)
-            guard let status, status.changed == 0, WorktreeRules.filesToKeep(status.ignored).isEmpty else {
+            guard let status, status.changed == 0, Finding.Worktree.filesToKeep(status.ignored).isEmpty else {
                 try putFilesBack(.changed)
                 return result(.skipped(.changed))
             }
