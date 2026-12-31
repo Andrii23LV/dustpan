@@ -88,7 +88,7 @@ struct FolderList: View {
             if paths.isEmpty { Text("None").foregroundStyle(.quiet).padding(.leading, 36) }
             ForEach(paths, id: \.self) { path in
                 HStack {
-                    Text(path.shortened(home: home)).lineLimit(1).truncationMode(.middle).help(path)
+                    Text(path.shortened(home: home)).lineLimit(1).truncationMode(.middle).help(path.escaped)
                     Spacer()
                     Button("Remove \(path.shortened(home: home))", systemImage: "minus.circle") {
                         paths.removeAll { $0 == path }

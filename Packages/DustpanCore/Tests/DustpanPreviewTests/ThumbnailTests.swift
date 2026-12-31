@@ -108,6 +108,19 @@ extension Thumbnails.Result {
     #expect(await thumbnails.thumbnail(of: file, size: size, scale: 2).name == "none")
 }
 
+@Test func `PRV-SAFE-010 a picture of a file that came while the system was working is not shown`() async throws {
+    let folder = try Folder()
+    let file = try folder.file("a.pdf")
+    let thumbnails = Thumbnails(source: { url, _, _, done in
+        #expect(rename(url.path, url.path + ".old") == 0)
+        try? Data("secret".utf8).write(to: url)
+        done(image())
+        return {}
+    })
+    #expect(await thumbnails.thumbnail(of: file, size: size, scale: 2).name == "none")
+    #expect(await thumbnails.usedMemory == 0)
+}
+
 @Test func `PRV-PERF-002 a slow answer is not awaited`() async throws {
     let folder = try Folder()
     let system = FakeSystem(delay: nil)

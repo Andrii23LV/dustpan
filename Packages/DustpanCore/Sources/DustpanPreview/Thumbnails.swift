@@ -1,5 +1,6 @@
 import CoreGraphics
 import DustpanModel
+import DustpanSystem
 import Foundation
 import QuickLookThumbnailing
 import Synchronization
@@ -53,6 +54,8 @@ public actor Thumbnails {
             return .image(images[images.count - 1].image)
         }
         let result = await make(URL(filePath: file.path), size, scale)
+        // The system got a place, and another file may have come there since.
+        guard (try? FileStatus(path: file.path))?.identity == file.identity else { return .none }
         // Sound without a cover has no picture either, so it must not look damaged.
         if case .failed = result, FileType(file.path) == .system(limit: .max) { return .none }
         if case .image(let image) = result { keep(image, for: key) }

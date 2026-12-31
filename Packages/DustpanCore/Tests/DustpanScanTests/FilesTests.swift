@@ -175,18 +175,69 @@ func `FR-306 a broken package is not an installer`(text: String) throws {
     #expect(!isInstalled("2.9", ["usr", "usr/local", "usr/local/bin/gone"]), "Folders of the system prove nothing")
 }
 
-@Test func `FR-306 a package that unpacks into gigabytes is given up`() throws {
-    let fixture = try Fixture()
-    // 64 MB of zeros take 64 KB.
-    let table = Data([0x78, 0x9C]) + (try (Data(count: 64 << 20) as NSData).compressed(using: .zlib) as Data)
+/// A `.pkg` with this table of contents, followed by `files`.
+private func package(_ table: Data, _ files: Data = Data()) throws -> Data {
     func number(_ value: Int, bytes: Int) -> Data {
         Data((0..<bytes).reversed().map { UInt8(truncatingIfNeeded: value >> ($0 * 8)) })
     }
-    var file = Data("xar!".utf8) + number(28, bytes: 2) + number(1, bytes: 2)
-    file += number(table.count, bytes: 8) + number(64 << 20, bytes: 8) + number(0, bytes: 4)
+    let packed = Data([0x78, 0x9C]) + (try (table as NSData).compressed(using: .zlib) as Data)
+    let header = Data("xar!".utf8) + number(28, bytes: 2) + number(1, bytes: 2)
+    return header + number(packed.count, bytes: 8) + number(table.count, bytes: 8) + number(0, bytes: 4) + packed
+        + files
+}
+
+private func entry(_ offset: Int, _ length: Int) -> String {
+    "<file><data><offset>\(offset)</offset><length>\(length)</length></data><name>PackageInfo</name></file>"
+}
+
+@Test func `FR-306 a package that unpacks into gigabytes is given up`() throws {
+    let fixture = try Fixture()
     try fixture.write("a.pkg")
-    try (file + table).write(to: URL(filePath: fixture.home + "/a.pkg"))
+    // 64 MB of zeros take 64 KB.
+    try package(Data(count: 64 << 20)).write(to: URL(filePath: fixture.home + "/a.pkg"))
     #expect(try InstallerPackage.contents(of: fixture.home + "/a.pkg") == [])
+}
+
+private let info = "<pkg-info identifier=\"com.example.tool\" version=\"1\"/>"
+private let entities =
+    "<!DOCTYPE x [<!ENTITY a \"aaaaaaaaaa\">"
+    + (0..<9).map {
+        "<!ENTITY \("a" + String(repeating: "b", count: $0 + 1)) \""
+            + String(repeating: "&a\(String(repeating: "b", count: $0));", count: 10) + "\">"
+    }.joined() + "]>"
+
+@Test(arguments: [
+    // Deep enough to end a program that goes through a tree.
+    ("a deep table", String(repeating: "<a>", count: 200_000) + String(repeating: "</a>", count: 200_000), info),
+    ("a deep description", "<xar>\(entry(0, 1 << 19))</xar>", String(repeating: "<a>", count: 170_000)),
+    ("entities", "\(entities)<xar><file><name>&abbbbbbbbb;</name></file></xar>", info),
+    ("one part that cannot be read", "<xar>\(entry(0, info.utf8.count))\(entry(5, 20))</xar>", info),
+    ("one part with a wrong place", "<xar>\(entry(0, info.utf8.count))\(entry(1 << 39, 20))</xar>", info),
+    ("a negative length", "<xar>\(entry(0, -5))</xar>", info),
+    ("a place behind the end", "<xar>\(entry(1 << 39, 50))</xar>", info),
+    ("too many packages", "<xar>\(String(repeating: entry(0, info.utf8.count), count: 50_000))</xar>", info),
+    ("a cut table", "<xar>\(entry(0, info.utf8.count))<file>", info),
+])
+func `SAFE-022 a hostile package does not stop the scan`(_: String, table: String, content: String) throws {
+    let fixture = try Fixture()
+    try fixture.write("a.pkg")
+    let file = URL(filePath: fixture.home + "/a.pkg")
+    try package(Data("<xar>\(entry(0, info.utf8.count))</xar>".utf8), Data(info.utf8)).write(to: file)
+    #expect(try InstallerPackage.contents(of: file.path) == [.init(identifier: "com.example.tool", version: "1")])
+    try package(Data(table.utf8), Data(content.utf8)).write(to: file)
+    let start = ContinuousClock.now
+    #expect(try InstallerPackage.contents(of: file.path) == [])
+    #expect(start.duration(to: .now) < .seconds(5))
+}
+
+/// Opening a pipe waits for somebody to write into it.
+@Test(.timeLimit(.minutes(1))) func `SAFE-022 a pipe with the name of a file does not stop the scan`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.txt")
+    for name in ["setup.pkg", "slides.key", "report.pdf"] { mkfifo(fixture.home + "/Downloads/" + name, 0o644) }
+    #expect(await fixture.files().all().flatMap(\.items).map(\.name) == ["a.txt"])
+    #expect(FileSorter.isSecret(fixture.home + "/Downloads/slides.key"))
+    #expect(throws: POSIXError.self) { try FileContent.digest(of: fixture.home + "/Downloads/report.pdf") }
 }
 
 @Test func `SAFE-004 an old file that was opened again is no longer valid`() async throws {

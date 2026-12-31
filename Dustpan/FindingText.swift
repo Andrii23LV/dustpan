@@ -21,15 +21,19 @@ extension Date {
     }
 }
 
-extension String {
+nonisolated extension String {
     /// A name may hide what it is: "gpj.exe" can look like "exe.jpg".
     var escaped: String {
         let isHidden = { (scalar: Unicode.Scalar) in
-            scalar.properties.generalCategory == .control || scalar.properties.isBidiControl
+            [.control, .lineSeparator, .paragraphSeparator].contains(scalar.properties.generalCategory)
+                || scalar.properties.isBidiControl
         }
         guard unicodeScalars.contains(where: isHidden) else { return self }
         return unicodeScalars.map { isHidden($0) ? "\\u{\(String($0.value, radix: 16))}" : String($0) }.joined()
     }
+
+    /// A message of a program: its lines stay.
+    var escapedLines: String { components(separatedBy: "\n").map(\.escaped).joined(separator: "\n") }
 
     /// One word for the shell, whatever is in it. `nil` with hidden characters: a terminal may take them for keys.
     var shellQuoted: String? {
@@ -40,7 +44,7 @@ extension String {
 
     /// `~/Work/app` for a path inside the home folder.
     func shortened(home: String) -> String {
-        hasPrefix(home + "/") ? "~" + dropFirst(home.count) : self
+        (hasPrefix(home + "/") ? "~" + dropFirst(home.count) : self).escaped
     }
 }
 
@@ -99,7 +103,7 @@ extension Blocker {
         case .trackedByGit: "git tracks these files"
         case .active(let days): days == 0 ? "changed today" : "changed \(days) days ago"
         case .unknownActivity: "last change unknown"
-        case .inUse(let name): "in use by “\(name)”"
+        case .inUse(let name): "in use by “\(name.escaped)”"
         case .cloudOnly: "some files are only in iCloud"
         case .unreadable: "some files can't be read"
         case .backgroundItem: "starts by itself in the background"
@@ -115,7 +119,7 @@ extension Blocker {
         case .noRemote: "Without a remote, the commits exist only on this Mac"
         case .locked: "Unlock it with git worktree unlock if you no longer need it"
         case .noLockfile: "Without a lockfile, the same versions can't be installed again"
-        case .inUse(let name): "Quit “\(name)”, then scan again"
+        case .inUse(let name): "Quit “\(name.escaped)”, then scan again"
         case .backgroundItem: "Turn it off in System Settings › General › Login Items, then scan again"
         case .ownPrograms:
             "Look at the filter, lfs and includeIf entries in the git config of the repository. Dustpan never starts such programs"
@@ -170,7 +174,8 @@ extension Finding {
     var title: String {
         if case .cache(let cache) = reason { return String(localized: cache.title) }
         if let owner {
-            return ((owner as NSString).lastPathComponent as NSString).deletingPathExtension + " / " + name.escaped
+            return ((owner as NSString).lastPathComponent as NSString).deletingPathExtension.escaped + " / "
+                + name.escaped
         }
         return name.escaped
     }
@@ -250,14 +255,14 @@ extension Finding {
         if let worktree {
             if let branch = worktree.branch {
                 if canBeRemoved {
-                    add("Branch", "\(branch), stays in the repository")
+                    add("Branch", "\(branch.escaped), stays in the repository")
                 } else {
-                    add("Branch", "\(branch)")
+                    add("Branch", "\(branch.escaped)")
                 }
             } else {
                 add("Branch", "None, commit \(String(worktree.commit.prefix(7)))")
             }
-            if let main = worktree.mergedInto { add("Merged", "Already in \(main)") }
+            if let main = worktree.mergedInto { add("Merged", "Already in \(main.escaped)") }
             if let date = worktree.lastFetch {
                 add("Last fetch", "\(date.relativeText)")
             } else {
@@ -267,7 +272,7 @@ extension Finding {
                 if worktree.ignoredFiles.isEmpty {
                     add("Ignored files", "Only what can be made again")
                 } else {
-                    let files = worktree.ignoredFiles.prefix(8).joined(separator: "\n")
+                    let files = worktree.ignoredFiles.prefix(8).map(\.escaped).joined(separator: "\n")
                     let more = worktree.ignoredFiles.count - 8
                     let rest = more > 0 ? "\n" + String(localized: "and \(more) more") : ""
                     facts.append(
@@ -276,7 +281,7 @@ extension Finding {
                 }
             }
         }
-        if let lastActivity, !lastActivity.isEmpty { add("Last change", "\(lastActivity)") }
+        if let lastActivity, !lastActivity.isEmpty { add("Last change", "\(lastActivity.escaped)") }
         if items.count > 1, duplicate == nil { add("Folders", "\(items.count) folders") }
         if case .cache(let cache) = reason { add("What happens", cache.consequence) }
         if size > 0, freesLess {

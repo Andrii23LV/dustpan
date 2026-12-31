@@ -116,6 +116,7 @@ import Testing
     @Test func `PRV-SAFE-009 a name cannot hide its characters`() {
         #expect("report\u{202E}fdp.exe".escaped == "report\\u{202e}fdp.exe")
         #expect("a\nb".escaped == "a\\u{a}b")
+        #expect("a\u{2028}b\u{2029}".escaped == "a\\u{2028}b\\u{2029}")
         #expect("Звіт 2026 👩‍💻.pdf".escaped == "Звіт 2026 👩‍💻.pdf")
     }
 }

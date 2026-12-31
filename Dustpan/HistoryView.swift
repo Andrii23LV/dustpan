@@ -217,7 +217,7 @@ private struct OperationRow: View {
                         Text(entry.displayName).lineLimit(1).truncationMode(.middle)
                         let place =
                             entry.docker?.item.details(separator: " · ")
-                            ?? (operation.kind == .sort ? entry.resultPath : nil) ?? entry.originalPath
+                            ?? ((operation.kind == .sort ? entry.resultPath : nil) ?? entry.originalPath).escaped
                         Text(place)
                             .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
                             .tip(place)
@@ -323,8 +323,8 @@ struct ConflictSheet: View {
                             HStack(spacing: 10) {
                                 ItemIcon(kind: entry.kind, name: entry.name)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(entry.name).fontWeight(.medium)
-                                    Text(entry.originalPath)
+                                    Text(entry.name.escaped).fontWeight(.medium)
+                                    Text(entry.originalPath.escaped)
                                         .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
                                 }
                             }
@@ -344,7 +344,7 @@ struct ConflictSheet: View {
                 } label: {
                     if conflict.entries.count == 1 {
                         let path = FileName.available(conflict.entries[0].sourcePath)
-                        Text("Put Back as \((path as NSString).lastPathComponent)")
+                        Text("Put Back as \((path as NSString).lastPathComponent.escaped)")
                     } else {
                         Text("Put Back with New Names")
                     }

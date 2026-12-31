@@ -126,8 +126,8 @@ private struct FileLook: View {
         case .quickLook:
             VStack(spacing: 0) {
                 if state.isBroken { note("The file can't be shown. It may be damaged", "exclamationmark.triangle") }
-                QuickLookView(path: state.item.path)
-                    .accessibilityLabel(Text(verbatim: state.item.name))
+                QuickLookView(path: state.item.path, identity: state.item.identity)
+                    .accessibilityLabel(Text(verbatim: state.item.name.escaped))
             }
         case .text(let text, let isCut, let isWeb):
             VStack(spacing: 0) {

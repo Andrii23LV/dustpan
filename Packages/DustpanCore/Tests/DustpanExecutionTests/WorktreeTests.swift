@@ -466,7 +466,7 @@ func `SAFE-019 hooks from the settings are off`(git: String?) async throws {
     let program = try repository.program("server", "exit 1")
     for (name, value) in [
         ("extensions.partialClone", "origin"), ("remote.origin.promisor", "true"),
-        ("remote.origin.uploadpack", program),
+        ("remote.origin.uploadpack", program), ("remote.origin.url", "https://user:TOKEN@example.com/app.git"),
     ] { try repository.run(repository.app, "config", name, value) }
     let blob = try repository.run(repository.app, "rev-parse", "HEAD:.gitignore").trimmingCharacters(in: .newlines)
     try FileManager.default.removeItem(atPath: "\(repository.app)/.git/objects/\(blob.prefix(2))/\(blob.dropFirst(2))")
@@ -477,6 +477,7 @@ func `SAFE-019 hooks from the settings are off`(git: String?) async throws {
     }
     #expect(!repository.exists, "Nothing is left halfway")
     #expect(!repository.hasRun("server"))
+    #expect(!String(decoding: try await executor.history().json(), as: UTF8.self).contains("TOKEN"))
 }
 
 /// Something on this Mac that waits for a connection.

@@ -63,18 +63,19 @@ struct SortingView: View {
                         HStack(spacing: 10) {
                             ItemIcon(kind: .file, name: move.item.name)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(move.item.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                                Text(move.item.name.escaped).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                                 if let failure = sorting.failures[move.id] {
                                     Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
                                         .font(.callout).foregroundStyle(.blocked).lineLimit(2)
                                 } else if move.name != move.item.name {
-                                    Text("Becomes \(move.name)").font(.callout).foregroundStyle(.quiet).lineLimit(1)
+                                    Text("Becomes \(move.name.escaped)").font(.callout).foregroundStyle(.quiet)
+                                        .lineLimit(1)
                                 }
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(move.folder.placeText(home: home)).lineLimit(1).truncationMode(.middle)
-                            .tip(move.folder)
+                            .tip(move.folder.escaped)
                             .frame(width: 210, alignment: .leading)
                         Text(move.item.reason.text).foregroundStyle(.quiet).lineLimit(1)
                             .frame(width: 140, alignment: .leading)
@@ -192,7 +193,7 @@ struct SortingView: View {
                 sorting.edited = rule
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(rule.name).fontWeight(.medium)
+                    Text(rule.name.escaped).fontWeight(.medium)
                     Text(rule.conditions.map(\.text).joined(separator: ", "))
                         .font(.callout).foregroundStyle(.quiet)
                     if sorting.accepts(rule.folder) {
@@ -216,7 +217,7 @@ struct SortingView: View {
                 } set: { isOn in
                     change(rule) { rules, index in rules[index].isEnabled = isOn }
                 }
-            ) { Text(rule.name) }
+            ) { Text(rule.name.escaped) }
             .toggleStyle(.checkbox)
             .labelsHidden()
             .pointerStyle(.link)
@@ -256,10 +257,10 @@ struct SortingView: View {
 extension SortRule.Condition {
     var text: String {
         switch self {
-        case .nameContains(let text): String(localized: "name contains “\(text)”")
-        case .fileExtension(let text): String(localized: "type \(text)")
+        case .nameContains(let text): String(localized: "name contains “\(text.escaped)”")
+        case .fileExtension(let text): String(localized: "type \(text.escaped)")
         case .olderThan(let days): String(localized: "older than \(days) days")
-        case .downloadedFrom(let text): String(localized: "downloaded from “\(text)”")
+        case .downloadedFrom(let text): String(localized: "downloaded from “\(text.escaped)”")
         }
     }
 
@@ -364,7 +365,7 @@ private struct SortRuleEditor: View {
                     let folder = original.folder
                     Text("Move to")
                     Text(folder.isEmpty ? String(localized: "No folder yet") : folder.placeText(home: home))
-                        .foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle).help(folder)
+                        .foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle).help(folder.escaped)
                     Spacer()
                     Button("Choose…", systemImage: "folder") { isChoosing = true }.pointerStyle(.link)
                 }

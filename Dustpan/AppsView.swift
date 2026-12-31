@@ -189,7 +189,7 @@ private struct AppDetails: View {
                                     get: { model.selected.contains(leftover.id) },
                                     set: { _ in model.toggle(leftover) }
                                 )
-                            ) { Text(leftover.name) }
+                            ) { Text(leftover.name.escaped) }
                             .toggleStyle(.checkbox)
                             .pointerStyle(.link)
                             .disabled(!app.canBeRemoved || model.isBusy)

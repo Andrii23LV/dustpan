@@ -421,7 +421,7 @@ struct ConfirmationSheet: View {
                         Text(finding.size.sizeText).monospacedDigit().foregroundStyle(.quiet)
                     }
                     if let files = finding.worktree?.ignoredFiles, !files.isEmpty {
-                        Text("To the Trash: \(files.formatted(.list(type: .and)))")
+                        Text("To the Trash: \(files.map(\.escaped).formatted(.list(type: .and)))")
                             .font(.callout).foregroundStyle(.quiet).padding(.leading, 34)
                     }
                     ForEach(paths(of: finding), id: \.self) { path in

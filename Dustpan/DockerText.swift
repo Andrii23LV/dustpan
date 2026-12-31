@@ -20,14 +20,14 @@ extension DockerItem {
         case .buildCache: String(localized: "Build cache")
         case .image where name.isEmpty: String(localized: "Untagged image \(shortID)")
         case .volume where isAnonymous: String(localized: "Unnamed volume \(shortID)")
-        default: name
+        default: name.escaped
         }
     }
 
     /// Every tag that will go (FR-210), and the dates.
     func details(separator: String) -> String {
         var parts: [String] = []
-        if tags.count > 1 { parts += tags }
+        if tags.count > 1 { parts += tags.map(\.escaped) }
         switch kind {
         case .buildCache: parts.append("docker builder prune --filter until=720h")
         case .container: if let stoppedAt { parts.append(String(localized: "Stopped \(stoppedAt.agoText)")) }

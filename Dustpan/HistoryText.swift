@@ -15,13 +15,13 @@ extension Reason {
         case .added(let days): "Added \(days) days ago, last opened unknown"
         case .unchanged(let days): "Unchanged for \(days) days, other dates unknown"
         case .installer(_, isCertain: true): "Installer, already installed"
-        case .installer(let app, isCertain: false): "Probably the installer of \(app), which is installed"
-        case .duplicate(let path): "Same contents as “\((path as NSString).lastPathComponent)”"
+        case .installer(let app, isCertain: false): "Probably the installer of \(app.escaped), which is installed"
+        case .duplicate(let path): "Same contents as “\((path as NSString).lastPathComponent.escaped)”"
         case .notLaunched(let days): "Last launched \(days) days ago"
         case .launchUnknown: "Last launch unknown"
         case .leftover(_, let app):
-            "Left by “\(((app as NSString).lastPathComponent as NSString).deletingPathExtension)”"
-        case .sorted(let rule?): "Rule “\(rule)”"
+            "Left by “\(((app as NSString).lastPathComponent as NSString).deletingPathExtension.escaped)”"
+        case .sorted(let rule?): "Rule “\(rule.escaped)”"
         case .sorted(nil): "File type"
         }
     }
@@ -45,12 +45,12 @@ extension Problem {
         case .commitMissing: "The commit is no longer in the repository"
         case .repositoryMissing: "The repository is no longer there"
         case .worktreeNotRestored: "Its worktree has to be put back first"
-        case .git(let message): "Git refused: \(message)"
+        case .git(let message): "Git refused: \(message.escapedLines)"
         case .leftovers: "Some files could not be deleted and are still in its folder"
         case .inUse: "A container uses it now"
-        case .docker(let message): "Docker refused: \(message)"
+        case .docker(let message): "Docker refused: \(message.escapedLines)"
         case .tagsRemoved(let tags, let message):
-            "Only some tags are gone: \(tags.formatted(.list(type: .and))). Docker refused: \(message)"
+            "Only some tags are gone: \(tags.map(\.escaped).formatted(.list(type: .and))). Docker refused: \(message.escapedLines)"
         }
     }
 }
@@ -81,11 +81,11 @@ extension HistoryEntry {
         if let docker { return docker.item.title }
         if let worktree {
             let repository = (worktree.repository as NSString).lastPathComponent
-            return "\(repository) / \(worktree.branch ?? String(worktree.commit.prefix(7)))"
+            return "\(repository) / \(worktree.branch ?? String(worktree.commit.prefix(7)))".escaped
         }
-        guard kind == .nodeModules || kind == .cache else { return name }
+        guard kind == .nodeModules || kind == .cache else { return name.escaped }
         let parent = ((originalPath as NSString).deletingLastPathComponent as NSString).lastPathComponent
-        return "\(parent) / \(name)"
+        return "\(parent) / \(name)".escaped
     }
 
     /// Git downloads nothing and starts no programs for Dustpan, but the user may let it (FR-109).
@@ -157,7 +157,7 @@ extension HistoryOperation {
         let folders = Set(
             subjects.map {
                 let path = kind == .sort ? $0.resultPath ?? $0.originalPath : $0.originalPath
-                return ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent
+                return ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent.escaped
             }
         )
         guard !folders.isEmpty else { return nil }

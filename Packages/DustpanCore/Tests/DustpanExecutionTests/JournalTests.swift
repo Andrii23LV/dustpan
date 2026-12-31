@@ -102,6 +102,15 @@ import Testing
     #expect(rows[0]["state"] as? String == "done")
 }
 
+@Test(arguments: ["=1+1", "+1", "-1", "@SUM(1)", "\t=1", "\r=1"])
+func `FR-509 SAFE-023 a cell of the export is never a formula`(text: String) async throws {
+    let fixture = try Fixture()
+    do { _ = try await fixture.executor().trash([try fixture.item("Downloads/a.txt")]) }
+    try fixture.changeHistory("source_path='\(text)'")
+    let csv = String(decoding: try await fixture.executor().history().csv(), as: UTF8.self)
+    #expect(csv.contains(",\"'\(text)\","))
+}
+
 enum CrashPoint: String, CaseIterable, Codable, Sendable { case beforeMove, afterMove }
 
 private func crashing(_ point: CrashPoint, trash: String) -> FolderTrash {

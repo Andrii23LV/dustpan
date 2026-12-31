@@ -188,7 +188,11 @@ extension [HistoryOperation] {
     }
 
     public func csv() throws -> Data {
-        func quoted(_ text: String) -> String { "\"" + text.replacing("\"", with: "\"\"") + "\"" }
+        func quoted(_ text: String) -> String {
+            // Excel and Numbers would run a cell that starts like a formula.
+            let isFormula = text.unicodeScalars.first.map("=+-@\t\r".unicodeScalars.contains) ?? false
+            return "\"" + (isFormula ? "'" : "") + text.replacing("\"", with: "\"\"") + "\""
+        }
         let lines = try rows.map { row in
             [
                 String(row.operation), row.date.formatted(.iso8601), row.action.rawValue, row.kind.rawValue,

@@ -215,7 +215,7 @@ private struct FolderText: View {
     let home: String
 
     var body: some View {
-        Text(path.folderText(home: home)).lineLimit(1).truncationMode(.middle).tip(path)
+        Text(path.folderText(home: home)).lineLimit(1).truncationMode(.middle).tip(path.escaped)
     }
 }
 
@@ -225,7 +225,7 @@ extension String {
 
     /// "Documents / Finance"
     func placeText(home: String) -> String {
-        guard hasPrefix(home + "/") else { return self }
-        return dropFirst(home.count + 1).split(separator: "/").joined(separator: " / ")
+        guard hasPrefix(home + "/") else { return escaped }
+        return dropFirst(home.count + 1).split(separator: "/").joined(separator: " / ").escaped
     }
 }

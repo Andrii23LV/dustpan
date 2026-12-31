@@ -206,10 +206,10 @@ private struct DockerUnavailableView: View {
         case .remote(let name):
             message(
                 "Docker is connected to another computer",
-                "The current context is “\(name)”. Dustpan only works with Docker on this Mac. Switch the context and scan again."
+                "The current context is “\(name.escaped)”. Dustpan only works with Docker on this Mac. Switch the context and scan again."
             ) { scanButton("Scan Again") }
         case .unavailable(let text):
-            message("Docker doesn't answer", "\(text)") { scanButton("Scan Again") }
+            message("Docker doesn't answer", "\(text.escapedLines)") { scanButton("Scan Again") }
         case .ready:
             ProgressView("Scanning…")
         }

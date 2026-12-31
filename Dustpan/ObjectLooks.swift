@@ -452,7 +452,9 @@ struct DockerLook: View {
     private func facts(of item: DockerItem) -> [Finding.Fact] {
         func date(_ date: Date) -> String { date.formatted(date: .long, time: .omitted) + " (" + date.agoText + ")" }
         var facts = [Finding.Fact(title: "Why", value: String(localized: row.reason))]
-        if !item.tags.isEmpty { facts.append(.init(title: "Tags", value: item.tags.joined(separator: "\n"))) }
+        if !item.tags.isEmpty {
+            facts.append(.init(title: "Tags", value: item.tags.map(\.escaped).joined(separator: "\n")))
+        }
         if let createdAt = item.createdAt { facts.append(.init(title: "Created", value: date(createdAt))) }
         if let stoppedAt = item.stoppedAt { facts.append(.init(title: "Stopped", value: date(stoppedAt))) }
         let size = item.size.sizeText
@@ -463,7 +465,7 @@ struct DockerLook: View {
                     ? String(localized: "\(size), at least \(item.guaranteedSize.sizeText) will be freed") : size
             )
         )
-        if let place = item.mountPoint { facts.append(.init(title: "Mount point in Docker", value: place)) }
+        if let place = item.mountPoint { facts.append(.init(title: "Mount point in Docker", value: place.escaped)) }
         if item.kind == .volume {
             facts.append(.init(title: "Contents", value: String(localized: "Dustpan doesn't look inside volumes")))
         }

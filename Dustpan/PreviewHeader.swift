@@ -25,7 +25,7 @@ struct PreviewHeader: View {
                     // A small picture stays small.
                     .frame(maxWidth: CGFloat(picture.width) / scale, maxHeight: PreviewState.size.height)
                     .accessibilityHidden(false)
-                    .accessibilityLabel(Text(verbatim: state.item.name))
+                    .accessibilityLabel(Text(verbatim: state.item.name.escaped))
                     .accessibilityValue(Text(verbatim: state.item.typeName))
             } else {
                 PreviewExplanation(state: state, isBusy: isBusy, scan: scan)
