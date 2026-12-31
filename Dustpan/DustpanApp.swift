@@ -146,7 +146,7 @@ struct DustpanApp: App {
 
         Window("Quick Look", id: PreviewWindow.id) {
             PreviewWindow(model: active, scan: scan) {
-                for model in [cleaning, files, apps] { model.isPreviewing = false }
+                for model in [cleaning, files, apps] { model.closePreview() }
             }
         }
         .defaultSize(width: 760, height: 600)

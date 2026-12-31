@@ -9,8 +9,11 @@ import UniformTypeIdentifiers
 @Observable
 final class PreviewState {
     let item: Item
+    private let copies: [String]
     private(set) var content: PreviewContent?
     private(set) var picture: CGImage?
+    /// The system knows the type but could not make a picture. The large view may still work.
+    private(set) var isBroken = false
     /// Long enough to say that the work goes on.
     private(set) var isSlow = false
     private(set) var isDownloading = false
@@ -19,19 +22,31 @@ final class PreviewState {
     /// The same in both places, so that the system makes one picture for them.
     static let size = CGSize(width: 238, height: 180)
 
-    init(_ item: Item) { self.item = item }
+    init(_ item: Item, copies: [String] = []) {
+        self.item = item
+        self.copies = copies
+    }
+
+    /// The copies are the same, so the one that stays speaks for all.
+    convenience init(_ finding: Finding) {
+        self.init(finding.duplicate?.kept ?? finding.items[0], copies: finding.items.map(\.name))
+    }
 
     /// - Parameter isRevealed: the user agreed to see the content of a secret file.
     func load(scale: CGFloat, isRevealed: Bool = false) async {
-        let file = FilePreview(path: item.path, identity: item.identity)
+        let file = FilePreview(path: item.path, identity: item.identity, copies: copies)
         content = await file.preview(isRevealed: isRevealed)
+        isBroken = false
         #if DEBUG
             if let sample = DemoData.preview {
                 content = isRevealed ? .text("API_KEY=demo\n", isCut: false, isWeb: false) : sample
                 return
             }
         #endif
-        guard content == .quickLook else { return }
+        guard content == .quickLook else {
+            picture = nil
+            return
+        }
         let slow = Task {
             try await Task.sleep(for: .milliseconds(500))
             isSlow = true
@@ -41,8 +56,17 @@ final class PreviewState {
         isSlow = false
         switch result {
         case .image(let image): picture = image
-        case .failed: content = .unavailable(.damaged)
+        case .failed: isBroken = true
         case .none: break
+        }
+    }
+
+    /// Until the view goes away: the file may be deleted or changed while the user looks at it.
+    func watch(scale: CGFloat) async {
+        while (try? await Task.sleep(for: .seconds(1))) != nil {
+            let isSame = (try? FileStatus(path: item.path))?.identity == item.identity
+            let isKnown = [.unavailable(.changed), .unavailable(.missing), .unavailable(.noAccess)].contains(content)
+            if isSame == isKnown { await load(scale: scale) }
         }
     }
 

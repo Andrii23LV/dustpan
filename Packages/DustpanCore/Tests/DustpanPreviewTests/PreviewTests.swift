@@ -64,6 +64,15 @@ func `PRV-SAFE-004 text with a private key is a secret`(header: String) async th
     #expect(await (try folder.file("secrets.key", "PK\u{3}\u{4}")).preview(isRevealed: false) == .secret(variables: []))
 }
 
+@Test func `PRV-SAFE-004 a copy of a secret is a secret under any name`() async throws {
+    let folder = try Folder()
+    let file = try folder.file("config.json", mark)
+    #expect(await file.preview(isRevealed: false) == .text(mark, isCut: false, isWeb: false))
+    let copy = FilePreview(path: file.path, identity: file.identity, copies: ["a.json", "client_secret_1.json"])
+    #expect(await copy.preview(isRevealed: false) == .secret(variables: []))
+    #expect(await copy.preview(isRevealed: true) == .text(mark, isCut: false, isWeb: false))
+}
+
 @Test(arguments: ["report.pdf", "monkey.txt", "environment.txt", "a.certificate", "accredentials.txt"])
 func `PRV-SAFE-004 ordinary file is not a secret`(name: String) {
     #expect(!SecretFile.hidesContent(name))

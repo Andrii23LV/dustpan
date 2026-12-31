@@ -71,10 +71,8 @@ import Testing
         try await demo.scan(demo.files)
         let files = demo.files
         let rows = files.rows
-        files.isPreviewing = true
-        #expect(files.previewed == nil, "Nothing is focused")
         files.preview(rows[0])
-        #expect(files.previewed?.id == rows[0].id)
+        #expect(files.previewed?.id == rows[0].id && files.previewRequests == 1)
         files.moveFocus(by: -1)
         #expect(files.focused == rows[0].id, "The first row")
         for row in rows.dropFirst() {
@@ -85,9 +83,9 @@ import Testing
         #expect(files.focused == rows.last?.id, "The last row")
         // Another row from its menu is shown, the same one closes the window.
         files.preview(rows[1])
-        #expect(files.previewed?.id == rows[1].id)
+        #expect(files.previewed?.id == rows[1].id && files.previewRequests == 2, "The window comes to the front")
         files.preview(rows[1])
-        #expect(files.previewed == nil && files.focused == rows[1].id)
+        #expect(files.previewed == nil && files.previewRequests == 2 && files.focused == rows[1].id)
         #expect(files.selected.isEmpty)
         // The other tab has no such row.
         files.preview(rows[1])
@@ -101,7 +99,9 @@ import Testing
         try await demo.scan(demo.apps)
         let names = demo.apps.shownRows.map(\.name)
         try #require(names.count > 1)
+        demo.apps.preview(demo.apps.shownRows[0])
         demo.apps.search = names[1]
+        #expect(demo.apps.previewed == nil, "Its row is not on the screen")
         #expect(demo.apps.shownRows.map(\.name) == [names[1]])
         demo.apps.focused = demo.apps.shownRows[0].id
         demo.apps.moveFocus(by: -1)

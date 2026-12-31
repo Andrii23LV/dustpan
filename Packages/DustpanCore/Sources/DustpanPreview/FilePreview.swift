@@ -7,12 +7,15 @@ public struct FilePreview: PreviewSource {
     public let path: String
     /// The file as the scanner saw it.
     public let identity: FileIdentity
+    /// Its own name and those of its copies. One of them may say that the content is a secret.
+    let names: [String]
     var status: @Sendable (String) throws -> FileStatus = { try FileStatus(path: $0) }
     var isCloudOnly: @Sendable (FileStatus) -> Bool = { $0.isCloudOnly }
 
-    public init(path: String, identity: FileIdentity) {
+    public init(path: String, identity: FileIdentity, copies: [String] = []) {
         self.path = path
         self.identity = identity
+        names = [(path as NSString).lastPathComponent] + copies
     }
 
     public func preview(isRevealed: Bool) async -> PreviewContent {
@@ -43,9 +46,8 @@ public struct FilePreview: PreviewSource {
     }
 
     private func preview(of file: OpenFile, isRevealed: Bool) throws -> PreviewContent {
-        let name = (path as NSString).lastPathComponent
-        if try isSecret(name, file) {
-            let isEnvironment = name.lowercased().hasPrefix(".env")
+        if try names.contains(where: { try isSecret($0, file) }) {
+            let isEnvironment = names.contains { $0.lowercased().hasPrefix(".env") }
             guard isRevealed || isEnvironment else { return .secret(variables: []) }
             let content = try file.text()
             if isRevealed {
@@ -53,6 +55,7 @@ public struct FilePreview: PreviewSource {
             }
             return .secret(variables: EnvironmentFile.names(in: content?.text ?? ""))
         }
+        let name = names[0]
         switch FileType(name) {
         case .system(let limit):
             guard identity.size <= limit else { return .unavailable(.tooLarge) }

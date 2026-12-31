@@ -41,14 +41,25 @@ import Testing
         #expect(next.content == .secret(variables: ["API_KEY"]))
     }
 
-    @Test func `PRV-SAFE-009 a broken picture is called damaged, and a missing file missing`() async throws {
+    @Test func `PRV-SAFE-009 a broken picture is called damaged`() async throws {
         let item = try item("a.png", "not a picture")
         defer { remove(item) }
         let state = PreviewState(item)
         await state.load(scale: 2)
-        #expect(state.content == .unavailable(.damaged))
-        try FileManager.default.removeItem(atPath: item.path)
+        // The system may still show it, for example after a password.
+        #expect(state.isBroken && state.content == .quickLook)
+    }
+
+    @Test func `PRV-SAFE-010 a file that goes away while it is shown is called missing`() async throws {
+        let item = try item("a.txt", "text")
+        defer { remove(item) }
+        let state = PreviewState(item)
         await state.load(scale: 2)
+        #expect(state.content == .text("text", isCut: false, isWeb: false))
+        let watch = Task { await state.watch(scale: 2) }
+        defer { watch.cancel() }
+        try FileManager.default.removeItem(atPath: item.path)
+        for _ in 0..<50 where state.content != .unavailable(.missing) { try await Task.sleep(for: .milliseconds(100)) }
         #expect(state.content == .unavailable(.missing))
     }
 

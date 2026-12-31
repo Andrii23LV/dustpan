@@ -12,7 +12,6 @@ struct RootView: View {
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @Environment(\.undoManager) private var undoManager
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
     #if DEBUG
         @Environment(\.openSettings) private var openSettings
     #endif
@@ -101,11 +100,14 @@ struct RootView: View {
         .onChange(of: docker.isDeleting) { announceDocker() }
         // One scan for everything, wherever it was started.
         .onChange(of: cleaning.isScanning) { if cleaning.isScanning { scanRest() } }
-        .onChange(of: detailed?.previewed != nil) { _, isOpen in
-            if isOpen { openWindow(id: PreviewWindow.id) } else { dismissWindow(id: PreviewWindow.id) }
+        .onChange(of: detailed?.previewRequests) {
+            if detailed?.previewed != nil { openWindow(id: PreviewWindow.id) }
         }
         // The pictures are not needed without the window (PRV-PERF-004).
-        .onDisappear { Task { await Thumbnails.shared.clear() } }
+        .onDisappear {
+            for model in models { model.closePreview() }
+            Task { await Thumbnails.shared.clear() }
+        }
         .onChange(of: undoManager, initial: true) { history.undoManager = undoManager }
     }
 

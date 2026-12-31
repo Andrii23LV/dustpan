@@ -10,15 +10,14 @@ struct PreviewWindow: View {
     let scan: () -> Void
     /// The user closed the window.
     let onClose: () -> Void
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
         Group {
             if let model, let finding = model.previewed {
                 Group {
                     if finding.kind == .file {
-                        // The copies are the same, so the one that stays speaks for all.
-                        let item = finding.duplicate?.kept ?? finding.items[0]
-                        FileLook(item: item, facts: finding.facts, isBusy: model.isBusy, scan: scan).id(item)
+                        FileLook(finding: finding, isBusy: model.isBusy, scan: scan).id(finding.previewID)
                     } else {
                         // shortcut: no contents of folders, worktrees and apps, until P4 of the epic.
                         FactsLook(facts: finding.facts) { FindingIcon(finding: finding).scaleEffect(2).padding(12) }
@@ -42,6 +41,10 @@ struct PreviewWindow: View {
                 }
             }
         }
+        // Here and not in the main window, which may be closed by now.
+        .onChange(of: model?.previewed == nil, initial: true) { _, isDone in
+            if isDone { dismissWindow(id: Self.id) }
+        }
         .onDisappear(perform: onClose)
     }
 
@@ -57,24 +60,28 @@ private struct FileLook: View {
     let scan: () -> Void
     @State private var state: PreviewState
     @State private var isAsking = false
-    @State private var isRevealed = false
+    /// How many times the user agreed.
+    @State private var reveals = 0
     @Environment(\.displayScale) private var scale
 
-    init(item: Item, facts: [Finding.Fact], isBusy: Bool, scan: @escaping () -> Void) {
-        self.facts = facts
+    init(finding: Finding, isBusy: Bool, scan: @escaping () -> Void) {
+        facts = finding.facts
         self.isBusy = isBusy
         self.scan = scan
-        _state = State(initialValue: PreviewState(item))
+        _state = State(initialValue: PreviewState(finding))
     }
 
     var body: some View {
         content
-            .task(id: isRevealed) { await state.load(scale: scale, isRevealed: isRevealed) }
+            .task(id: reveals) {
+                await state.load(scale: scale, isRevealed: reveals > 0)
+                await state.watch(scale: scale)
+            }
             .confirmationDialog(
                 Text("Show the contents of “\(state.item.name.escaped)”?"),
                 isPresented: $isAsking
             ) {
-                Button("Show Contents") { isRevealed = true }
+                Button("Show Contents") { reveals += 1 }
             } message: {
                 Text("Anyone who can see your screen will see them")
             }
@@ -83,8 +90,11 @@ private struct FileLook: View {
     @ViewBuilder private var content: some View {
         switch state.content {
         case .quickLook:
-            QuickLookView(path: state.item.path)
-                .accessibilityLabel(Text(verbatim: state.item.name))
+            VStack(spacing: 0) {
+                if state.isBroken { note("The file can't be shown. It may be damaged", "exclamationmark.triangle") }
+                QuickLookView(path: state.item.path)
+                    .accessibilityLabel(Text(verbatim: state.item.name))
+            }
         case .text(let text, let isCut, let isWeb):
             VStack(spacing: 0) {
                 if isWeb { note("Shown as text, so that the file can't reach the network", "network.slash") }
@@ -195,6 +205,8 @@ private struct PreviewKeys: NSViewRepresentable {
                 guard let self, let window, event.window === window, window.attachedSheet == nil,
                     let key = PreviewKey(code: event.keyCode, modifiers: event.modifierFlags)
                 else { return event }
+                // The system asks for the password of a PDF right in the view.
+                if event.keyCode != 53, (window.firstResponder as? NSText)?.isEditable == true { return event }
                 // Space is still held after it opened the window.
                 if !(key == .close && event.isARepeat) { action(key) }
                 return nil
@@ -216,8 +228,8 @@ private struct FindingKeys: ViewModifier {
         ScrollViewReader { proxy in
             content
                 .onKeyPress(.space, phases: .down) { _ in
-                    guard model.focusedFinding != nil else { return .ignored }
-                    model.isPreviewing.toggle()
+                    guard let finding = model.focusedFinding else { return .ignored }
+                    model.preview(finding)
                     return .handled
                 }
                 .onKeyPress(.return, phases: .down) { _ in

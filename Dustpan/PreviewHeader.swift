@@ -10,10 +10,10 @@ struct PreviewHeader: View {
     @State private var state: PreviewState
     @Environment(\.displayScale) private var scale
 
-    init(item: Item, isBusy: Bool, scan: @escaping () -> Void) {
+    init(finding: Finding, isBusy: Bool, scan: @escaping () -> Void) {
         self.isBusy = isBusy
         self.scan = scan
-        _state = State(initialValue: PreviewState(item))
+        _state = State(initialValue: PreviewState(finding))
     }
 
     var body: some View {
@@ -33,7 +33,10 @@ struct PreviewHeader: View {
         }
         // The rest of the panel does not jump when the picture comes (PRV-003).
         .frame(maxWidth: .infinity, minHeight: PreviewState.size.height)
-        .task { await state.load(scale: scale) }
+        .task {
+            await state.load(scale: scale)
+            await state.watch(scale: scale)
+        }
     }
 }
 
@@ -64,7 +67,11 @@ struct PreviewExplanation: View {
     @ViewBuilder private var explanation: some View {
         switch state.content {
         case .quickLook:
-            if state.isSlow { caption("Preparing preview…", "hourglass") }
+            if state.isBroken {
+                caption(PreviewContent.Obstacle.damaged.text, PreviewContent.Obstacle.damaged.symbol)
+            } else if state.isSlow {
+                caption("Preparing preview…", "hourglass")
+            }
         case .secret(let variables):
             caption("May contain passwords or keys, so the contents are hidden", "lock")
             if !variables.isEmpty {
@@ -88,7 +95,7 @@ struct PreviewExplanation: View {
             } else if obstacle == .changed || obstacle == .missing {
                 button("Scan Again", "arrow.clockwise", scan).disabled(isBusy)
             } else if obstacle == .noAccess {
-                GrantAccessButton()
+                GrantAccessButton().keyboardShortcut(reveal == nil ? nil : .defaultAction)
             }
         case .archive:
             // shortcut: no list of the archive, until P4 of the epic.

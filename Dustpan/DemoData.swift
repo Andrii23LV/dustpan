@@ -188,9 +188,9 @@
                 case "editRule": sorting.edited = files.preferences.sortRules.first
                 case "focusFile": files.focused = files.rows.first?.id
                 case "focusLastFile": files.focused = files.rows.last?.id
-                case "preview": files.isPreviewing = true
+                case "preview": files.focusedFinding.map(files.preview)
                 case "previewNext": files.moveFocus(by: 1)
-                case "previewProject": cleaning.isPreviewing = true
+                case "previewProject": cleaning.focusedFinding.map(cleaning.preview)
                 case "hideDetails": files.showsDetails = false
                 case "cask": apps.focused = apps.rows.first { $0.app?.cask != nil }?.id
                 case "pickFiles": files.rows.prefix(2).forEach(files.toggle)

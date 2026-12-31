@@ -132,6 +132,8 @@ private struct AppDetails: View {
                         Text(finding.id.shortened(home: model.workspace.home))
                             .font(.callout).foregroundStyle(.quiet)
                     }
+                    PreviewButton(finding: finding, model: model)
+                        .buttonBorderShape(.roundedRectangle(radius: 7))
                     if let failure = model.failures[finding.id] {
                         fact("What happened", failure.problem?.text ?? "Dustpan can't tell whether it was moved")
                         if failure.problem == .noPermission {
@@ -152,8 +154,6 @@ private struct AppDetails: View {
                     }
                     leftovers(of: finding)
                     if let cask = finding.app?.cask { homebrew(cask) }
-                    PreviewButton(finding: finding, model: model)
-                        .buttonBorderShape(.roundedRectangle(radius: 7))
                     Button("Show in Finder", systemImage: "folder") {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: finding.id)])
                     }

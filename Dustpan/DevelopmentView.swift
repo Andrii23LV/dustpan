@@ -167,9 +167,7 @@ struct FindingDetails: View {
             if let finding = model.focusedFinding {
                 VStack(alignment: .leading, spacing: 12) {
                     if finding.kind == .file {
-                        // The copies are the same, so the one that stays speaks for all.
-                        let item = finding.duplicate?.kept ?? finding.items[0]
-                        PreviewHeader(item: item, isBusy: model.isBusy, scan: scan).id(item)
+                        PreviewHeader(finding: finding, isBusy: model.isBusy, scan: scan).id(finding.previewID)
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(finding.title).font(.headline)
@@ -178,6 +176,8 @@ struct FindingDetails: View {
                         )
                         .font(.callout).foregroundStyle(.quiet)
                     }
+                    PreviewButton(finding: finding, model: model)
+                        .buttonBorderShape(.roundedRectangle(radius: 7))
                     if let duplicate = finding.duplicate {
                         Divider()
                         VStack(alignment: .leading, spacing: 2) {
@@ -196,13 +196,11 @@ struct FindingDetails: View {
                         .accessibilityElement(children: .combine)
                     }
                     Divider()
-                    // Side by side when the language allows it.
-                    ViewThatFits {
-                        HStack { actions(for: finding) }
-                        VStack(alignment: .leading) { actions(for: finding) }
+                    Button("Show in Finder", systemImage: "folder") {
+                        NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
                     }
                     .buttonBorderShape(.roundedRectangle(radius: 7))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .pointerStyle(.link)
                 }
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -216,14 +214,6 @@ struct FindingDetails: View {
                     .padding(24)
             }
         }
-    }
-
-    @ViewBuilder private func actions(for finding: Finding) -> some View {
-        PreviewButton(finding: finding, model: model)
-        Button("Show in Finder", systemImage: "folder") {
-            NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
-        }
-        .pointerStyle(.link)
     }
 
     private func facts(of finding: Finding) -> [Finding.Fact] {

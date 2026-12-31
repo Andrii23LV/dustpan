@@ -164,6 +164,9 @@ extension Finding {
         return name.escaped
     }
 
+    /// Another copy that stays is another file to show.
+    var previewID: String { (duplicate?.kept ?? items[0]).path }
+
     var statusText: String {
         guard canBeRemoved else {
             // All of them, not only the first (FR-101).

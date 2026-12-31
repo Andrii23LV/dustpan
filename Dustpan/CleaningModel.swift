@@ -80,7 +80,9 @@ final class CleaningModel {
     /// Only names, only in Apps.
     var search = ""
     /// The preview window is open for the focused row.
-    var isPreviewing = false
+    private(set) var isPreviewing = false
+    /// Grows with every request, so that a window behind others comes to the front.
+    private(set) var previewRequests = 0
 
     private(set) var isCleaning = false
     /// Appears only when the work takes longer than a moment (FR-702).
@@ -150,7 +152,11 @@ final class CleaningModel {
 
     func rows(of group: Group) -> [Finding] {
         guard self.group == nil || self.group == group else { return [] }
-        return listed(group).filter { search.isEmpty || $0.name.localizedStandardContains(search) }
+        return listed(group).filter(matchesSearch)
+    }
+
+    private func matchesSearch(_ finding: Finding) -> Bool {
+        search.isEmpty || finding.name.localizedStandardContains(search)
     }
 
     /// Exactly what is on the screen, from top to bottom.
@@ -201,8 +207,10 @@ final class CleaningModel {
             }
             .withoutNested
     }
-    /// Only from the open tab: the details must not describe a row that is not on the screen.
-    var focusedFinding: Finding? { findings.first { $0.id == focused && (group == nil || Group($0) == group) } }
+    /// The details and the preview must not describe a row that is not on the screen.
+    var focusedFinding: Finding? {
+        findings.first { $0.id == focused && (group == nil || Group($0) == group) && matchesSearch($0) }
+    }
 
     var previewed: Finding? { isPreviewing ? focusedFinding : nil }
 
@@ -211,7 +219,10 @@ final class CleaningModel {
         guard !isCleaning else { return }
         isPreviewing = previewed?.id != finding.id
         focused = finding.id
+        if isPreviewing { previewRequests += 1 }
     }
+
+    func closePreview() { isPreviewing = false }
 
     /// The arrows of the preview window.
     func moveFocus(by step: Int) {
