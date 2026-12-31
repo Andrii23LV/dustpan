@@ -4043,23 +4043,6 @@
         }
       }
     },
-    "Extra copies" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extra copies"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Зайві копії"
-          }
-        }
-      }
-    },
     "File" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4969,6 +4952,23 @@
         }
       }
     },
+    "Keep This Copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep This Copy"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишити цю копію"
+          }
+        }
+      }
+    },
     "Keep a backup" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5016,6 +5016,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Залишити цю копію"
+          }
+        }
+      }
+    },
+    "Keep this copy: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep this copy: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишити цю копію: %@"
           }
         }
       }
@@ -5375,6 +5392,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Моделі завантажаться знову, а твої власні ні"
+          }
+        }
+      }
+    },
+    "Modified %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modified %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінено %@"
           }
         }
       }
@@ -7250,6 +7284,23 @@
         }
       }
     },
+    "Quick Look: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Look: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути: %@"
+          }
+        }
+      }
+    },
     "Quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8686,6 +8737,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Коміту вже немає в репозиторії"
+          }
+        }
+      }
+    },
+    "The contents match byte for byte (SHA-256)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The contents match byte for byte (SHA-256)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вміст збігається повністю (SHA-256)"
           }
         }
       }

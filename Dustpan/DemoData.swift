@@ -164,6 +164,10 @@
                     let folder = URL(filePath: cleaning.workspace.docker ?? "").deletingLastPathComponent()
                     FileManager.default.createFile(atPath: folder.appending(path: "off").path, contents: nil)
                     docker.scan()
+                case "expandHistory": history.expanded = Set(history.operations.map(\.id))
+                case "focusHistory": history.focused = history.shownRows.first { $0.kind == .file }?.id
+                case "previewHistory": history.focusedRow.map(history.preview)
+                case "keepLast": files.focusedFinding.map { files.keep($0.items.last!, in: $0) }
                 case "clearHistory": await history.clear()
                 case "searchNothing": history.search = "zzz"
                 case "duplicates": files.group = .duplicates

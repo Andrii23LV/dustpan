@@ -41,6 +41,14 @@ import Testing
         #expect(next.content == .secret(variables: ["API_KEY"]))
     }
 
+    @Test func `PRV-SAFE-004 PRV-040 a secret stays hidden under the name the Trash gave it`() async throws {
+        let item = try item("7 14.20.33", "API_KEY=hidden-value")
+        defer { remove(item) }
+        let state = PreviewState(Finding(name: ".env", items: [item]))
+        await state.load(scale: 2)
+        #expect(state.content == .secret(variables: ["API_KEY"]))
+    }
+
     @Test func `PRV-032 only the large view lists an archive`() async throws {
         let item = try item("a.zip", "")
         defer { remove(item) }

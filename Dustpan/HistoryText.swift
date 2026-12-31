@@ -73,6 +73,9 @@ extension ItemKind {
 }
 
 extension HistoryEntry {
+    /// For the preview window, which knows only findings (PRV-040).
+    var finding: Finding? { trashed.map { Finding(name: displayName, items: [$0]) } }
+
     /// These folders have the same name in every project, so the project comes first.
     var displayName: String {
         if let docker { return docker.item.title }

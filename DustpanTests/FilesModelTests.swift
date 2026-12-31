@@ -123,6 +123,29 @@ import Testing
         while demo.files.isCleaning { try await Task.sleep(for: .milliseconds(5)) }
     }
 
+    @Test(arguments: [2, 3, 25])
+    func `PRV-020 PRV-021 PRV-023 the panel lists the copies and always the one that stays`(count: Int) {
+        let items = (10..<10 + count).map { number in
+            Item(
+                kind: .file,
+                path: "/copies/\(number).pdf",
+                size: 1,
+                guaranteedSize: 1,
+                identity: FileIdentity(volumeID: 1, fileID: UInt64(number), size: 1, modifiedAt: .now),
+                reason: .duplicate(of: "/copies/10.pdf")
+            )
+        }
+        let group = Finding(name: "10.pdf", items: Array(items.dropFirst()), duplicate: .init(kept: items[0]))
+        #expect(group.copies.map(\.path) == items.map(\.path))
+        #expect(group.shownCopies().count == min(count, 20))
+        let other = group.keeping(group.items[count - 2])
+        #expect(other.copies.map(\.path) == group.copies.map(\.path), "The rows do not change places")
+        #expect(other.previewID == group.previewID, "One picture for the group")
+        let shown = other.shownCopies()
+        #expect(shown.count == min(count, 20) && shown.contains(other.duplicate!.kept))
+        #expect(Set(shown).count == shown.count)
+    }
+
     @Test func `FR-304 the copy the user keeps stays, the others go and come back`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

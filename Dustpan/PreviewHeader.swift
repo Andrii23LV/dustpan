@@ -44,7 +44,8 @@ struct PreviewHeader: View {
 struct PreviewExplanation: View {
     let state: PreviewState
     let isBusy: Bool
-    let scan: () -> Void
+    /// `nil` for a file in the Trash: a scan does not look there.
+    let scan: (() -> Void)?
     /// In the window: the content of a secret file can be shown there.
     var reveal: (() -> Void)?
     /// How many times the user asked for the download.
@@ -92,7 +93,7 @@ struct PreviewExplanation: View {
                         downloads += 1
                     }
                 }
-            } else if obstacle == .changed || obstacle == .missing {
+            } else if let scan, obstacle == .changed || obstacle == .missing {
                 button("Scan Again", "arrow.clockwise", scan).disabled(isBusy)
             } else if obstacle == .noAccess {
                 GrantAccessButton().keyboardShortcut(reveal == nil ? nil : .defaultAction)

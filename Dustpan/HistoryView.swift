@@ -77,7 +77,7 @@ struct HistoryView: View {
     }
 
     private var list: some View {
-        List {
+        List(selection: $model.focused) {
             Group {
                 let totals = model.totals
                 Label {
@@ -109,10 +109,12 @@ struct HistoryView: View {
             .listRowSeparator(.hidden)
             ForEach(model.days) { day in
                 GroupTitle(title: title(of: day.id))
-                ForEach(day.operations) { OperationRow(operation: $0, model: model).tableRow() }
+                // The numbers of operations and files may be the same, so the rows need IDs of another type.
+                ForEach(day.operations, id: \.rowID) { OperationRow(operation: $0, model: model).tableRow() }
             }
         }
         .plainList()
+        .previewKeys(model)
     }
 
     private var footer: some View {
@@ -141,16 +143,21 @@ struct HistoryView: View {
     }
 }
 
+extension HistoryOperation {
+    fileprivate var rowID: String { "operation \(id)" }
+}
+
 private struct OperationRow: View {
     let operation: HistoryOperation
     let model: HistoryModel
-    @State private var isExpanded = false
+
+    private var isExpanded: Bool { model.expanded.contains(operation.id) }
 
     // Not a DisclosureGroup: its arrow is not centered in rows with two lines.
     var body: some View {
         HStack(spacing: 12) {
             Button {
-                isExpanded.toggle()
+                model.expanded.formSymmetricDifference([operation.id])
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "chevron.right")
@@ -182,7 +189,9 @@ private struct OperationRow: View {
             .buttonStyle(.plain)
             .pointerStyle(.link)
             .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
-            Text(size(operation.size)).monospacedDigit()
+            // One file: no need to open the row to find the button.
+            if operation.entries.count == 1, !isExpanded { previewButton(operation.entries[0]) }
+            Text(size(operation.size)).monospacedDigit().frame(minWidth: Self.sizeWidth, alignment: .trailing)
             HStack {
                 if case .canRestore = operation.status {
                     restoreButton(operation.entries, name: String(localized: operation.title))
@@ -199,6 +208,7 @@ private struct OperationRow: View {
         }
         .padding(.vertical, 6)
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        .selectionDisabled()
         if isExpanded {
             ForEach(operation.entries) { entry in
                 HStack(spacing: 12) {
@@ -213,7 +223,9 @@ private struct OperationRow: View {
                             .tip(place)
                     }
                     Spacer(minLength: 12)
+                    previewButton(entry)
                     Text(size(entry.size)).monospacedDigit().foregroundStyle(.quiet)
+                        .frame(minWidth: Self.sizeWidth, alignment: .trailing)
                     // Not a Group: an empty one would lose the frame and break the column.
                     HStack {
                         if let text = entry.stateText {
@@ -222,7 +234,12 @@ private struct OperationRow: View {
                         if operation.kind == .trash || operation.kind == .sort, entry.state == .done,
                             operation.entries.count > 1
                         {
-                            restoreButton([entry], name: entry.displayName)
+                            // The usual text is not readable on the color of a selected row.
+                            if model.focused == entry.id {
+                                restoreButton([entry], name: entry.displayName).buttonStyle(.borderedProminent)
+                            } else {
+                                restoreButton([entry], name: entry.displayName)
+                            }
                         }
                         if entry.state == .done, let references = entry.docker?.item.pullReferences, !references.isEmpty
                         {
@@ -241,12 +258,31 @@ private struct OperationRow: View {
                 .padding(.vertical, 4)
                 .padding(.leading, Self.arrowWidth + Self.timeWidth + 24)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in Self.arrowWidth + Self.timeWidth + 60 }
+                .contentShape(.rect)
+                .selectionDisabled(entry.trashPath == nil)
+                .contextMenu { if entry.trashPath != nil { PreviewButton(row: entry, list: model) } }
             }
         }
     }
 
     nonisolated private static let arrowWidth: CGFloat = 10
     nonisolated private static let timeWidth: CGFloat = 48
+    private static let sizeWidth: CGFloat = 64
+
+    @ViewBuilder private func previewButton(_ entry: HistoryEntry) -> some View {
+        if entry.trashPath != nil {
+            Button("Quick Look", systemImage: "eye") {
+                model.expanded.insert(operation.id)
+                model.preview(entry)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .pointerStyle(.link)
+            .disabled(model.isWorking)
+            .tip(String(localized: "Quick Look"))
+            .accessibilityLabel(Text("Quick Look: \(entry.displayName)"))
+        }
+    }
 
     private func restoreButton(_ entries: [HistoryEntry], name: String) -> some View {
         Button("Put Back", systemImage: "arrow.uturn.backward") { Task { await model.restore(entries) } }

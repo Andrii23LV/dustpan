@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 @Observable
-final class HistoryModel {
+final class HistoryModel: PreviewList {
     struct Day: Identifiable {
         let id: Date
         var operations: [HistoryOperation]
@@ -32,6 +32,11 @@ final class HistoryModel {
     /// Grows with every Edit › Find.
     var findRequests = 0
     var kind: ItemKind?
+    /// The operations whose files are on the screen.
+    var expanded: Set<HistoryOperation.ID> = []
+    var focused: HistoryEntry.ID?
+    var isPreviewing = false
+    var previewRequests = 0
 
     let database: URL
     private let makeExecutor: @Sendable () throws -> Executor
@@ -79,6 +84,17 @@ final class HistoryModel {
             .sorted { $0.id > $1.id }
     }
 
+    /// Only what is still in the Trash: there is nothing to show of the rest (PRV-041).
+    var shownRows: [HistoryEntry] {
+        days.flatMap(\.operations).filter { expanded.contains($0.id) }.flatMap(\.entries)
+            .filter { $0.trashPath != nil }
+    }
+
+    var isRemoving: Bool { isWorking }
+
+    /// Nothing is chosen in the history.
+    func toggle(_ row: HistoryEntry) {}
+
     /// - Parameter keepingDays: older operations are forgotten; 0 keeps everything.
     func load(keepingDays: Int = 0) async {
         await attempt { executor in
@@ -90,6 +106,8 @@ final class HistoryModel {
 
     func restore(_ entries: [HistoryEntry], keepingBoth: Bool = false) async {
         guard !isWorking else { return }
+        // Nothing may show a file that is about to move (PRV-SAFE-010).
+        isPreviewing = false
         isWorking = true
         defer { isWorking = false }
         await attempt { executor in

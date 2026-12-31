@@ -68,7 +68,8 @@ private struct ObstacleLook: View {
     let obstacle: PreviewContent.Obstacle
     let kind: ItemKind
     let isBusy: Bool
-    let scan: () -> Void
+    /// `nil` for things in the Trash: a scan does not look there.
+    let scan: (() -> Void)?
 
     var body: some View {
         ContentUnavailableView {
@@ -78,7 +79,7 @@ private struct ObstacleLook: View {
                 Image(systemName: obstacle.symbol)
             }
         } actions: {
-            if obstacle == .changed || obstacle == .missing {
+            if let scan, obstacle == .changed || obstacle == .missing {
                 Button("Scan Again", systemImage: "arrow.clockwise", action: scan)
                     .pointerStyle(.link)
                     .keyboardShortcut(.defaultAction)
@@ -151,7 +152,7 @@ struct FolderLook: View {
     let finding: Finding
     let home: String
     let isBusy: Bool
-    let scan: () -> Void
+    let scan: (() -> Void)?
     @State private var content: PreviewContent?
 
     var body: some View {
@@ -281,7 +282,7 @@ private struct SourceLook<Source: FolderSource, Content: View>: View {
     /// They stay when the rest cannot be shown: they may say what to do about it.
     let facts: [Finding.Fact]
     let isBusy: Bool
-    let scan: () -> Void
+    let scan: (() -> Void)?
     @ViewBuilder let look: (PreviewContent) -> Content
     @State private var content: PreviewContent?
 
@@ -311,7 +312,7 @@ private struct SourceLook<Source: FolderSource, Content: View>: View {
 struct WorktreeLook: View {
     let finding: Finding
     let isBusy: Bool
-    let scan: () -> Void
+    let scan: (() -> Void)?
 
     var body: some View {
         let item = finding.items[0]
@@ -381,7 +382,7 @@ struct WorktreeLook: View {
 struct AppLook: View {
     let finding: Finding
     let isBusy: Bool
-    let scan: () -> Void
+    let scan: (() -> Void)?
 
     var body: some View {
         let item = finding.items[0]

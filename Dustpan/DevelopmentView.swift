@@ -189,12 +189,7 @@ struct FindingDetails: View {
                     DetailsHeader(finding: finding, model: model, scan: scan)
                     Divider()
                     if let duplicate = finding.duplicate {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Stays").font(.callout).foregroundStyle(.quiet)
-                            Text(duplicate.kept.path.shortened(home: model.workspace.home))
-                            CopyPicker(finding: finding, duplicate: duplicate, model: model, isInPanel: true)
-                                .fixedSize()
-                        }
+                        CopyList(finding: finding, duplicate: duplicate, model: model)
                     }
                     ForEach(facts(of: finding)) { fact in
                         VStack(alignment: .leading, spacing: 2) {
@@ -220,16 +215,16 @@ struct FindingDetails: View {
 
     private func facts(of finding: Finding) -> [Finding.Fact] {
         let paths = finding.items.map { $0.path.shortened(home: model.workspace.home) }.joined(separator: "\n")
-        let place = Finding.Fact(title: finding.duplicate == nil ? "Where" : "Extra copies", value: paths)
+        // The copies have a list of their own.
+        let place = finding.duplicate == nil ? [Finding.Fact(title: "Where", value: paths)] : []
         guard let failure = model.failures[finding.id] else {
             // The column may be too narrow for the whole reason.
             let why = Finding.Fact(title: "Why", value: String(localized: finding.reason.text))
             let isListed = [.file, .folder].contains(finding.kind) && finding.duplicate == nil
-            return [place] + (isListed ? [why] : []) + finding.facts
+            return place + (isListed ? [why] : []) + finding.facts
         }
         guard let problem = failure.problem else {
-            return [
-                place,
+            return place + [
                 Finding.Fact(
                     title: "What happened",
                     value: String(localized: "Dustpan can't tell whether it was moved")
@@ -237,8 +232,7 @@ struct FindingDetails: View {
                 Finding.Fact(title: "What to do", value: String(localized: "Scan again to see the current state")),
             ]
         }
-        return [
-            place,
+        return place + [
             Finding.Fact(title: "What happened", value: String(localized: problem.text)),
             Finding.Fact(title: "State of the files", value: String(localized: "In place, nothing deleted")),
             Finding.Fact(title: "What to do", value: String(localized: problem.advice)),

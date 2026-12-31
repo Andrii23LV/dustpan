@@ -110,10 +110,14 @@ struct RootView: View {
         .onChange(of: docker.previewRequests) {
             if docker.hasPreview { openWindow(id: PreviewWindow.id) }
         }
+        .onChange(of: history.previewRequests) {
+            if history.hasPreview { openWindow(id: PreviewWindow.id) }
+        }
         // The pictures are not needed without the window (PRV-PERF-004).
         .onDisappear {
             for model in models { model.closePreview() }
             docker.closePreview()
+            history.closePreview()
             Task { await Thumbnails.shared.clear() }
         }
         .onChange(of: undoManager, initial: true) { history.undoManager = undoManager }

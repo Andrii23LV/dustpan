@@ -8,6 +8,7 @@ struct PreviewWindow: View {
     static let id = "preview"
 
     let list: (any PreviewList)?
+    let home: String
     let scan: () -> Void
     /// The user closed the window.
     let onClose: () -> Void
@@ -15,15 +16,15 @@ struct PreviewWindow: View {
 
     var body: some View {
         Group {
-            if let model = list as? CleaningModel, let finding = model.previewed {
+            if let finding = (list as? CleaningModel)?.previewed ?? (list as? HistoryModel)?.previewed?.finding {
+                let isBusy = (list as? CleaningModel)?.isBusy ?? false
+                let scan = list is HistoryModel ? nil : scan
                 Group {
                     switch finding.kind {
-                    case .file: FileLook(finding: finding, isBusy: model.isBusy, scan: scan).id(finding.previewID)
-                    case .worktree: WorktreeLook(finding: finding, isBusy: model.isBusy, scan: scan).id(finding)
-                    case .app: AppLook(finding: finding, isBusy: model.isBusy, scan: scan).id(finding)
-                    default:
-                        FolderLook(finding: finding, home: model.workspace.home, isBusy: model.isBusy, scan: scan)
-                            .id(finding.items)
+                    case .file: FileLook(finding: finding, isBusy: isBusy, scan: scan).id(finding.previewID)
+                    case .worktree: WorktreeLook(finding: finding, isBusy: isBusy, scan: scan).id(finding)
+                    case .app: AppLook(finding: finding, isBusy: isBusy, scan: scan).id(finding)
+                    default: FolderLook(finding: finding, home: home, isBusy: isBusy, scan: scan).id(finding.items)
                     }
                 }
                 .navigationTitle(Text(verbatim: finding.title))
@@ -78,14 +79,14 @@ struct PreviewWindow: View {
 private struct FileLook: View {
     let facts: [Finding.Fact]
     let isBusy: Bool
-    let scan: () -> Void
+    let scan: (() -> Void)?
     @State private var state: PreviewState
     @State private var isAsking = false
     /// How many times the user agreed.
     @State private var reveals = 0
     @Environment(\.displayScale) private var scale
 
-    init(finding: Finding, isBusy: Bool, scan: @escaping () -> Void) {
+    init(finding: Finding, isBusy: Bool, scan: (() -> Void)?) {
         facts = finding.facts
         self.isBusy = isBusy
         self.scan = scan

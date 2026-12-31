@@ -1,4 +1,5 @@
 import DustpanModel
+import DustpanSystem
 import Foundation
 
 public enum EntryState: String, Codable, CaseIterable, Sendable {
@@ -56,6 +57,29 @@ public struct HistoryEntry: Identifiable, Hashable, Sendable {
     public var originalPath: String { undoOf == nil ? sourcePath : resultPath ?? sourcePath }
     public var name: String {
         docker == nil ? (originalPath as NSString).lastPathComponent : originalPath
+    }
+
+    /// Where it is in the Trash, `nil` when it never got there or has left it (PRV-041).
+    public var trashPath: String? {
+        guard state == .done, undoOf == nil, docker == nil, kind != .worktree else { return nil }
+        if case .sorted = reason { return nil }
+        return resultPath
+    }
+
+    /// The object as it is in the Trash now, for a look at it (PRV-040).
+    public var trashed: Item? {
+        guard let trashPath else { return nil }
+        let current = try? FileStatus(path: trashPath).identity
+        // Something else may have its name by now. An identity that fits nothing makes the preview refuse it.
+        let unknown = FileIdentity(volumeID: 0, fileID: fileID, size: size, modifiedAt: .distantPast)
+        return Item(
+            kind: kind,
+            path: trashPath,
+            size: size,
+            guaranteedSize: guaranteedSize,
+            identity: current?.fileID == fileID ? current ?? unknown : unknown,
+            reason: reason
+        )
     }
 }
 

@@ -60,6 +60,60 @@ private func cleanUp(_ model: HistoryModel) async {
         await cleanUp(model)
     }
 
+    @Test func `PRV-010 PRV-040 what is in the Trash can be seen before it goes back`() async throws {
+        let model = try await demoModel()
+        #expect(model.shownRows.isEmpty, "Closed operations show no files")
+        model.expanded = Set(model.operations.map(\.id))
+        #expect(model.shownRows.map(\.kind).count { $0 == .file } == 3 && model.shownRows.count == 7)
+        let entry = try #require(model.shownRows.first { $0.name == "screen.mov" })
+        model.preview(entry)
+        let finding = try #require(model.previewed?.finding)
+        #expect(finding.items[0].path == entry.trashPath && finding.title == "screen.mov")
+        #expect(entry.state == .done && FileManager.default.fileExists(atPath: finding.items[0].path))
+        // The arrows go through the files on the screen, and the search takes the rest away.
+        model.moveFocus(by: 1)
+        #expect(model.previewed != nil && model.previewed?.id != entry.id)
+        model.search = "screen"
+        #expect(model.previewed == nil)
+        model.search = ""
+        await cleanUp(model)
+    }
+
+    @Test func `PRV-SAFE-010 the preview closes before a file goes back`() async throws {
+        let model = try await demoModel()
+        model.expanded = Set(model.operations.map(\.id))
+        let entry = try #require(model.shownRows.first { $0.name == "notes.txt" })
+        model.preview(entry)
+        await model.restore([entry])
+        #expect(!model.isPreviewing && !model.shownRows.contains { $0.id == entry.id })
+        model.isWorking = true
+        model.preview(model.shownRows[0])
+        #expect(!model.isPreviewing, "Not while files move")
+        model.isWorking = false
+        await cleanUp(model)
+    }
+
+    @Test func `PRV-041 a file that left the Trash or was replaced there is not shown`() async throws {
+        let model = try await demoModel()
+        model.expanded = Set(model.operations.map(\.id))
+        let entry = try #require(model.shownRows.first { $0.name == "notes.txt" })
+        let path = try #require(entry.trashPath)
+        try FileManager.default.moveItem(atPath: path, toPath: path + ".old")
+        try Data("another file".utf8).write(to: URL(filePath: path))
+        let state = PreviewState(try #require(entry.finding), isLarge: true)
+        await state.load(scale: 2)
+        #expect(state.content == .unavailable(.changed))
+        for name in [path, path + ".old"] { try FileManager.default.removeItem(atPath: name) }
+        let next = PreviewState(try #require(entry.finding), isLarge: true)
+        await next.load(scale: 2)
+        #expect(next.content == .unavailable(.missing))
+        model.preview(entry)
+        await model.load()
+        #expect(!model.hasPreview && !model.shownRows.contains { $0.id == entry.id })
+        #expect(model.operations.flatMap(\.entries).first { $0.id == entry.id }?.state == .gone)
+        await cleanUp(model)
+    }
+
     @Test func `ERR-007 two loads at launch open the history once`() async throws {
         let workspace = try DemoData.workspace()
         let model = HistoryModel(database: workspace.database) { try workspace.makeExecutor() }

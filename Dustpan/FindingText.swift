@@ -182,7 +182,21 @@ extension Finding {
     }
 
     /// Another copy that stays is another file to show.
-    var previewID: String { (duplicate?.kept ?? items[0]).path }
+    var previewID: String { copies[0].path }
+
+    /// All files of a group with the same content; otherwise the items themselves.
+    /// Always in the same order, "a.pdf" before "a (1).pdf": a click must not move the rows.
+    var copies: [Item] {
+        guard let duplicate else { return items }
+        return ([duplicate.kept] + items).sorted { ($0.path.count, $0.path) < ($1.path.count, $1.path) }
+    }
+
+    /// As many as fit in the panel. The one that stays is always there (PRV-023).
+    func shownCopies(limit: Int = 20) -> [Item] {
+        let shown = copies.prefix(limit)
+        guard let kept = duplicate?.kept, !shown.contains(kept) else { return Array(shown) }
+        return [kept] + shown.dropLast()
+    }
 
     var statusText: String {
         guard canBeRemoved else {

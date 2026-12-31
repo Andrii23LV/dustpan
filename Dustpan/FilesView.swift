@@ -162,6 +162,53 @@ struct CopyPicker: View {
     }
 }
 
+/// Every copy of a group, and which of them stays (PRV-020 … PRV-023).
+struct CopyList: View {
+    let finding: Finding
+    let duplicate: Finding.Duplicate
+    let model: CleaningModel
+
+    var body: some View {
+        let home = model.workspace.home
+        let shown = finding.shownCopies()
+        VStack(alignment: .leading, spacing: 10) {
+            Label("The contents match byte for byte (SHA-256)", systemImage: "equal.circle")
+                .font(.callout).foregroundStyle(.quiet)
+            ForEach(shown) { copy in
+                let path = copy.path.shortened(home: home)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: path.escaped)
+                    let date = copy.identity.modifiedAt.formatted(date: .abbreviated, time: .omitted)
+                    Text(verbatim: String(localized: "Modified \(date)") + " · " + copy.size.sizeText)
+                        .font(.callout).foregroundStyle(.quiet).monospacedDigit()
+                    if copy == duplicate.kept {
+                        Label("Stays", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.symbol)
+                            .frame(minHeight: 24)
+                    } else {
+                        Button("Keep This Copy") { model.keep(copy, in: finding) }
+                            .buttonBorderShape(.roundedRectangle(radius: 7))
+                            .pointerStyle(.link)
+                            .disabled(model.isBusy)
+                            .accessibilityLabel(Text("Keep this copy: \(path)"))
+                            .frame(minHeight: 24)
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.quinary, in: .rect(cornerRadius: 8))
+                .accessibilityElement(children: .contain)
+            }
+            if finding.copies.count > shown.count {
+                HStack {
+                    Text("and \(finding.copies.count - shown.count) more").foregroundStyle(.quiet)
+                    CopyPicker(finding: finding, duplicate: duplicate, model: model, isInPanel: true).fixedSize()
+                }
+            }
+        }
+    }
+}
+
 private struct FolderText: View {
     let path: String
     let home: String
