@@ -29,10 +29,14 @@ import Testing
         #expect(try await !hasTooltip(isShown: false))
     }
 
-    @Test func `FR-004 the progress counts all sections`() {
-        #expect(ScanningBar.fraction(development: 0, others: [true, true, true]) == 0)
-        #expect(ScanningBar.fraction(development: 1, others: [false, false, false]) == 1)
-        let half = ScanningBar.fraction(development: 0.5, others: [false, false, false])
-        #expect(half > 0.5 && half < 0.6)
+    @Test func `FR-004 the percentage is only for a scan that knows it`() async throws {
+        let workspace = try DemoData.workspace()
+        defer { try? FileManager.default.removeItem(at: workspace.folder) }
+        let model = CleaningModel(workspace)
+        #expect(ScanningBar.fraction(of: model) == nil)
+        model.scan()
+        #expect(ScanningBar.fraction(of: model) == 0)
+        while model.isScanning { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(ScanningBar.fraction(of: model) == nil)
     }
 }

@@ -106,7 +106,7 @@ final class DockerModel {
         failures = [:]
         summary = nil
         isScanning = true
-        task = Task {
+        task = Task(priority: .utility) {
             await reload()
             isScanning = false
         }

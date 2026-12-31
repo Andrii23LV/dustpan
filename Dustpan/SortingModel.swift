@@ -63,7 +63,7 @@ final class SortingModel {
         guard workspace.preferences.current.hasAcceptedTerms else { return }
         planning?.cancel()
         isPlanning = true
-        planning = Task {
+        planning = Task(priority: .utility) {
             let moves = try? await workspace.sorter.plan()
             guard !Task.isCancelled else { return }
             self.moves = moves ?? []

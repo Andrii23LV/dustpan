@@ -30,6 +30,8 @@ package struct Command: Sendable {
         let process = Process()
         process.executableURL = URL(filePath: executable)
         process.arguments = arguments
+        // Otherwise git and docker would run as if the user waited for them (PERF-009).
+        if Task.currentPriority <= .utility { process.qualityOfService = .utility }
         process.currentDirectoryURL = URL(filePath: "/")
         process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "C", "HOME": NSHomeDirectory()]
             .merging(environment) { $1 }

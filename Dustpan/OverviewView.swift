@@ -150,7 +150,7 @@ struct OverviewView: View {
             if let disk {
                 DiskBar(disk: disk, parts: all.map { ($0.section, isShown ? $0.size : 0) })
                 if isScanning {
-                    ScanningBar(models: models, docker: docker, home: model.workspace.home)
+                    ScanningBar(models: models, home: model.workspace.home)
                 } else {
                     HStack(spacing: 16) {
                         ForEach(all.filter { $0.size > 0 }, id: \.section) {
@@ -372,33 +372,32 @@ private struct DiskBar: View {
 /// How far the scan is. Its own view, so that a new path does not draw the whole section again.
 struct ScanningBar: View {
     let models: [CleaningModel]
-    let docker: DockerModel
     let home: String
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
-        let fraction = Self.fraction(
-            development: models[0].isScanning ? models[0].scanProgress : 1,
-            others: models.dropFirst().map(\.isScanning) + [docker.isScanning]
-        )
+        let fraction = Self.fraction(of: models[0])
         VStack(alignment: .leading, spacing: 6) {
-            ProgressView(value: fraction)
-                .animation(reducesMotion ? nil : .smooth(duration: 0.6), value: fraction)
-                .accessibilityLabel("Scanning…")
+            Group {
+                if let fraction { ProgressView(value: fraction) } else { ProgressView().progressViewStyle(.linear) }
+            }
+            .animation(reducesMotion ? nil : .smooth(duration: 0.6), value: fraction)
+            .accessibilityLabel("Scanning…")
             HStack(spacing: 16) {
                 Text(models.lazy.compactMap(\.checking).first?.shortened(home: home) ?? "")
                     .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 12)
-                // Not 100 while something is still going on.
-                Text(min(0.99, fraction).formatted(.percent.precision(.fractionLength(0)))).fontWeight(.semibold)
+                if let fraction {
+                    Text(fraction.formatted(.percent.precision(.fractionLength(0)))).fontWeight(.semibold)
+                }
             }
             .font(.callout).foregroundStyle(.quiet).monospacedDigit()
         }
     }
 
-    static func fraction(development: Double, others: [Bool]) -> Double {
-        // Projects take nearly all the time: the rest needed 1 s of 40 (decision 0014).
-        development * 0.94 + 0.06 * Double(others.count { !$0 }) / Double(others.count)
+    /// - Returns: `nil` when only the other sections are still busy: nobody knows how much they have left.
+    static func fraction(of development: CleaningModel) -> Double? {
+        development.isScanning ? development.scanProgress : nil
     }
 }
 

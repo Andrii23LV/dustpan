@@ -57,3 +57,17 @@ import Testing
     let path = Git(executable: "/x").command.environment["PATH"] ?? ""
     #expect(path.contains("/opt/homebrew/bin") && path.contains("/usr/local/bin"))
 }
+
+@Test func `PERF-009 a program started by a scan works below what the user does`() async throws {
+    func priority(in task: TaskPriority) async throws -> Int {
+        // Waiting for the value of a task would raise its priority.
+        let output = await withCheckedContinuation { continuation in
+            Task.detached(priority: task) {
+                continuation.resume(returning: try? Command("/bin/sh").run(["-c", "ps -o pri= -p $$"]).output)
+            }
+        }
+        let text = String(decoding: try #require(output), as: UTF8.self)
+        return try #require(Int(text.trimmingCharacters(in: .whitespacesAndNewlines)))
+    }
+    #expect(try await priority(in: .utility) < priority(in: .userInitiated))
+}
