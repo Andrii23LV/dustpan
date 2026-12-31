@@ -128,7 +128,8 @@ func `PRV-SAFE-005 only the names of the variables are shown`(text: String, name
         "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "rtf",
     ]
     for type in system {
-        #expect(await (try folder.file("a." + type)).preview(isRevealed: false) == .quickLook, "\(type)")
+        let content = FileType.isDocument("a." + type) ? "PK\u{3}\u{4}" : "text"
+        #expect(await (try folder.file("a." + type, content)).preview(isRevealed: false) == .quickLook, "\(type)")
     }
     for type in ["html", "HTM", "shtml", "xhtml", "svg", "webarchive", "ics", "vcf"] {
         let preview = await (try folder.file("a." + type)).preview(isRevealed: false)
@@ -144,6 +145,21 @@ func `PRV-SAFE-005 only the names of the variables are shown`(text: String, name
     for name in ["a.dmg", "a.pkg", "a.unknown", "a", "a.eml", "a.html.bak"] {
         #expect(await (try folder.file(name)).preview(isRevealed: false) == .unavailable(.noPreview), "\(name)")
     }
+}
+
+@Test func `PRV-SAFE-007 web page with the name of a document is text`() async throws {
+    let folder = try Folder()
+    let page = "<html><img src=\"http://example.com/a.png\"></html>"
+    for name in ["a.doc", "a.docx", "a.XLS", "a.xlsx", "a.ppt", "a.pages", "a.rtf"] {
+        let preview = await (try folder.file(name, page)).preview(isRevealed: false)
+        #expect(preview == .text(page, isCut: false, isWeb: true), "\(name)")
+        #expect(await (try folder.file(name, "")).preview(isRevealed: false) == .unavailable(.damaged), "\(name)")
+        let junk = try folder.file(name, Data([1, 0, 2, 0xFF]))
+        #expect(await junk.preview(isRevealed: false) == .unavailable(.damaged), "\(name)")
+    }
+    let old = Data([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0])
+    #expect(await (try folder.file("b.xls", old)).preview(isRevealed: false) == .quickLook)
+    #expect(await (try folder.file("b.doc", "{\\rtf1 hello}")).preview(isRevealed: false) == .quickLook)
 }
 
 @Test func `PRV-SAFE-007 link shows its address`() async throws {

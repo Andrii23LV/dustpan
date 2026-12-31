@@ -66,7 +66,7 @@
             // Bytes after the end of a picture do no harm.
             let poster = picture() + Data(repeating: 7, count: 24_000_000)
             try write(home + "/Desktop/poster-draft.png", poster, days: 143)
-            try write(home + "/Downloads/data/dataset-export.csv", megabytes: 12, days: 118)
+            try write(home + "/Downloads/data/dataset-export.csv", table(), days: 118)
             try write(home + "/Documents/phone-backup.zip", megabytes: 7, days: 201)
             try write(home + "/Downloads/installers/Blender-5.1-arm64.dmg", megabytes: 6, days: 40)
             // Duplicates
@@ -83,6 +83,15 @@
                 "meeting-notes.docx", "budget-2027.xlsx", "icons-export.zip",
             ] { try write(home + "/Downloads/" + name, Data(name.utf8), days: 3) }
             try write(home + "/Downloads/images/logo-final.svg", Data("Another logo".utf8), days: 12)
+        }
+
+        /// 12.5 MB of real rows.
+        private static func table() -> Data {
+            let rows = (1...100).map { "2026-03-\(10 + $0 % 20),order-\(1000 + $0),\($0 * 37 % 900).50,Kyiv" }
+            let block = Data((rows.joined(separator: "\n") + "\n").utf8)
+            var data = Data("date,order,amount,city\n".utf8)
+            while data.count < 12_500_000 { data += block }
+            return data
         }
 
         private static func picture() -> Data {

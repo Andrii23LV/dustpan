@@ -45,24 +45,34 @@ public struct FilePreview: PreviewSource {
     private func preview(of file: OpenFile, isRevealed: Bool) throws -> PreviewContent {
         let name = (path as NSString).lastPathComponent
         if try isSecret(name, file) {
+            let isEnvironment = name.lowercased().hasPrefix(".env")
+            guard isRevealed || isEnvironment else { return .secret(variables: []) }
             let content = try file.text()
             if isRevealed {
                 return content.map { .text($0.text, isCut: $0.isCut, isWeb: false) } ?? .unavailable(.noPreview)
             }
-            let isEnvironment = name.lowercased().hasPrefix(".env")
-            return .secret(variables: isEnvironment ? EnvironmentFile.names(in: content?.text ?? "") : [])
+            return .secret(variables: EnvironmentFile.names(in: content?.text ?? ""))
         }
         switch FileType(name) {
-        case .system(let limit): return identity.size > limit ? .unavailable(.tooLarge) : .quickLook
+        case .system(let limit):
+            guard identity.size <= limit else { return .unavailable(.tooLarge) }
+            guard FileType.isDocument(name), try !FileType.hasDocumentFormat(file.read(8)) else { return .quickLook }
+            // Often a web page from some service, named like a table. The system would load what it links to.
+            let page = try text(of: file, isWeb: true, isRevealed: isRevealed)
+            return page == .unavailable(.noPreview) || page == .text("", isCut: false, isWeb: true)
+                ? .unavailable(.damaged) : page
         case .archive: return .archive
         case .link: return try file.address().map(PreviewContent.address) ?? .unavailable(.damaged)
-        case .text(let isWeb):
-            guard let content = try file.text() else { return .unavailable(.noPreview) }
-            let hasKey = content.text.range(of: "-----BEGIN [A-Z ]*PRIVATE KEY", options: .regularExpression) != nil
-            if hasKey, !isRevealed { return .secret(variables: []) }
-            return .text(content.text, isCut: content.isCut, isWeb: isWeb)
+        case .text(let isWeb): return try text(of: file, isWeb: isWeb, isRevealed: isRevealed)
         case .other: return .unavailable(.noPreview)
         }
+    }
+
+    private func text(of file: OpenFile, isWeb: Bool, isRevealed: Bool) throws -> PreviewContent {
+        guard let content = try file.text() else { return .unavailable(.noPreview) }
+        let hasKey = content.text.range(of: "-----BEGIN [A-Z ]*PRIVATE KEY", options: .regularExpression) != nil
+        if hasKey, !isRevealed { return .secret(variables: []) }
+        return .text(content.text, isCut: content.isCut, isWeb: isWeb)
     }
 
     private func isSecret(_ name: String, _ file: OpenFile) throws -> Bool {

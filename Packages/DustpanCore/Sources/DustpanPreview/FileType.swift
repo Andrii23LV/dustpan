@@ -34,6 +34,16 @@ enum FileType: Hashable {
             }
     }
 
+    static func isDocument(_ name: String) -> Bool {
+        documents.contains((name as NSString).pathExtension.lowercased())
+    }
+
+    /// A zip archive, the older format of Office, or RTF. The system shows anything else in a web view.
+    static func hasDocumentFormat(_ start: Data) -> Bool {
+        [Data("PK\u{3}\u{4}".utf8), Data([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]), Data("{\\rtf".utf8)]
+            .contains { start.starts(with: $0) }
+    }
+
     static let images: Set = ["jpg", "jpeg", "png", "heic", "gif", "tiff", "tif", "webp", "bmp"]
     static let media: Set = ["mov", "mp4", "m4v", "mp3", "m4a", "wav", "aiff", "aif"]
     static let documents: Set = [

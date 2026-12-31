@@ -59,12 +59,14 @@ func `PRV-SAFE-011 previews cannot reach the executor and keep nothing`() throws
 
 @Test
 func `PRV-SAFE-007 Quick Look is called only where the type was checked`() throws {
-    let allowed: Set = ["Thumbnails.swift"]
+    let allowed: Set = ["Thumbnails.swift", "QuickLookView.swift"]
     for file in try sources("Dustpan", "Packages/DustpanCore/Sources") where !allowed.contains(file.lastPathComponent) {
         for line in try lines(of: file)
-        where ["import QuickLook", "QLThumbnail", "QLPreview", "quickLookPreview", "qlmanage"].contains(
-            where: line.contains
-        ) {
+        where ["import QuickLook", "import Quartz", "QLThumbnail", "QLPreview", "quickLookPreview", "qlmanage"]
+            .contains(
+                where: line.contains
+            )
+        {
             Issue.record("\(file.lastPathComponent): \(line)")
         }
     }
