@@ -11,6 +11,7 @@ Dustpan.xcodeproj
    ├─ DustpanModel               типи, правила захищених місць, причини
    ├─ DustpanSystem              читання: файли, процеси, Spotlight, git, docker
    ├─ DustpanScan                сканери та правила пропозицій
+   ├─ DustpanPreview             що можна показати з файла, лише читання
    └─ DustpanExecution           виконавець, журнал, повернення
 ```
 
@@ -18,6 +19,7 @@ Dustpan.xcodeproj
 
 ```
 Dustpan ──► DustpanExecution ──► DustpanScan ──► DustpanSystem ──► DustpanModel
+   └──────► DustpanPreview ─────────────────────────┘
 ```
 
 | Модуль | Що може | Чого не може |
@@ -25,6 +27,7 @@ Dustpan ──► DustpanExecution ──► DustpanScan ──► DustpanSystem
 | `DustpanModel` | Чисті типи й функції | Торкатися диска |
 | `DustpanSystem` | Читати. Команди git і docker задані переліком `ReadCommand`, довільну команду запустити не можна | Змінювати диск |
 | `DustpanScan` | Повертати потік пропозицій, наново перевіряти одну пропозицію | Змінювати диск |
+| `DustpanPreview` | Вирішувати, що показати, і читати вміст ([епік](epics/file-preview-spec.md)) | Змінювати диск, зберігати вміст, залежати від виконавця |
 | `DustpanExecution` | Єдиний змінює диск. Операції (`Mutator`, `MutatingCommand`) мають рівень доступу `internal` | Показувати UI |
 | `Dustpan` | Передавати виконавцю затверджений список | Викликати операції напряму |
 
