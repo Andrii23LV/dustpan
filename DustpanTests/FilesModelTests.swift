@@ -83,6 +83,27 @@ import Testing
         #expect(files.chosen.count == files.rows.count)
     }
 
+    @Test func `FR-010 SAFE-004 the selection cannot change under an open confirmation or during a scan`() async throws
+    {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.files)
+        let files = demo.files
+        files.toggle(files.rows[0])
+        let chosen = files.chosen
+        files.isConfirming = true
+        #expect(!files.canSelectAll && !files.canDeselectAll)
+        files.selectAll()
+        #expect(files.chosen == chosen)
+        files.deselectAll()
+        #expect(files.chosen == chosen)
+        files.isConfirming = false
+        files.scan()
+        #expect(files.isScanning && !files.canSelectAll && !files.canDeselectAll)
+        while files.isScanning { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(files.canSelectAll)
+    }
+
     @Test func `FR-010 FR-431 only what is on the screen is selected, without leftovers and blocked apps`() async throws
     {
         let demo = try Demo()

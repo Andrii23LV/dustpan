@@ -43,7 +43,13 @@ final class PreviewState {
     /// - Parameter isRevealed: the user agreed to see the content of a secret file.
     func load(scale: CGFloat, isRevealed: Bool = false) async {
         let file = FilePreview(path: item.path, identity: item.identity, copies: copies)
-        content = await file.preview(isRevealed: isRevealed)
+        var new = await file.preview(isRevealed: isRevealed)
+        if isLarge, new == .archive {
+            // Only the first time: after a download the view that runs this must stay until the end.
+            if content == nil { content = new }
+            new = await file.entries()
+        }
+        content = new
         isBroken = false
         #if DEBUG
             if let sample = DemoData.preview {
@@ -51,7 +57,6 @@ final class PreviewState {
                 return
             }
         #endif
-        if isLarge, content == .archive { content = await file.entries() }
         guard content == .quickLook else {
             picture = nil
             return
@@ -93,8 +98,8 @@ final class PreviewState {
                 isDownloadLate = true
             }
         }
-        isDownloading = false
         await load(scale: scale)
+        isDownloading = false
     }
 }
 

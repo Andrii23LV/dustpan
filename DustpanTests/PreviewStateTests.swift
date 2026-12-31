@@ -60,6 +60,26 @@ import Testing
         #expect(large.content == .entries(ArchiveContents(entries: [])))
     }
 
+    /// The button that started the download is gone as soon as the content says "archive", and the work with it.
+    @Test func `PRV-032 PRV-SAFE-003 an archive that came back keeps its view until the list is ready`() async throws {
+        let item = try item("a.zip", "")
+        defer { remove(item) }
+        let state = PreviewState(item, isLarge: true)
+        try FileManager.default.moveItem(atPath: item.path, toPath: item.path + ".away")
+        await state.load(scale: 2)
+        #expect(state.content == .unavailable(.missing))
+        try FileManager.default.moveItem(atPath: item.path + ".away", toPath: item.path)
+        var seen: [PreviewContent?] = []
+        let loading = Task { await state.load(scale: 2) }
+        while state.content != .entries(ArchiveContents(entries: [])), seen.count < 5_000 {
+            seen.append(state.content)
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        await loading.value
+        #expect(seen.allSatisfy { $0 == .unavailable(.missing) })
+        #expect(state.content == .entries(ArchiveContents(entries: [])))
+    }
+
     @Test func `PRV-SAFE-009 a broken picture is called damaged`() async throws {
         let item = try item("a.png", "not a picture")
         defer { remove(item) }

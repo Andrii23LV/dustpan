@@ -255,16 +255,18 @@ final class CleaningModel: PreviewList, CheckList {
         Set(shownRows.filter { $0.canBeRemoved && $0.owner == nil }.map(\.id))
     }
 
-    var canSelectAll: Bool { !isCleaning && !selectable.isSubset(of: selected) }
-    var canDeselectAll: Bool { !isCleaning && !chosen.isEmpty }
+    /// The confirmation must remove what the user read there, and a scan goes on selecting what it finds.
+    private var canChangeAll: Bool { !isBusy && !isConfirming }
+    var canSelectAll: Bool { canChangeAll && !selectable.isSubset(of: selected) }
+    var canDeselectAll: Bool { canChangeAll && !chosen.isEmpty }
 
     func selectAll() {
-        if !isCleaning { selected.formUnion(selectable) }
+        if canChangeAll { selected.formUnion(selectable) }
     }
 
     /// Everything the action would take, also what the filter or the search hides.
     func deselectAll() {
-        guard !isCleaning else { return }
+        guard canChangeAll else { return }
         // The other tab of Files has a selection of its own.
         if section == .files { selected.subtract(rows.map(\.id)) } else { selected = [] }
     }
