@@ -57,6 +57,13 @@
             case "noAccess": .unavailable(.noAccess)
             case "tooLarge": .unavailable(.tooLarge)
             case "damaged": .unavailable(.damaged)
+            case "web":
+                .text(
+                    "<h1>Report</h1>\n<script src=\"https://example.com/a.js\"></script>\n",
+                    isCut: false,
+                    isWeb: true
+                )
+            case "address": .address("https://example.com/report")
             case "secret": .secret(variables: ["API_KEY", "DATABASE_URL"])
             default: nil
             }
@@ -105,6 +112,28 @@
                         }
                         if let table { window.makeFirstResponder(table) }
                     }
+                case "space", "escape", "up", "down", "return":
+                    let keys: [Substring: (code: UInt16, text: String)] = [
+                        "space": (49, " "), "escape": (53, "\u{1B}"), "up": (126, "\u{F700}"),
+                        "down": (125, "\u{F701}"), "return": (36, "\r"),
+                    ]
+                    guard let key = keys[step], let window = NSApp.keyWindow else { continue }
+                    for type in [NSEvent.EventType.keyDown, .keyUp] {
+                        let event = NSEvent.keyEvent(
+                            with: type,
+                            location: .zero,
+                            modifierFlags: ["up", "down"].contains(step) ? [.function, .numericPad] : [],
+                            timestamp: ProcessInfo.processInfo.systemUptime,
+                            windowNumber: window.windowNumber,
+                            context: nil,
+                            characters: key.text,
+                            charactersIgnoringModifiers: key.text,
+                            isARepeat: false,
+                            keyCode: key.code
+                        )
+                        if let event { NSApp.postEvent(event, atStart: false) }
+                    }
+                    try? await Task.sleep(for: .milliseconds(700))
                 case "change":
                     for finding in cleaning.chosen.prefix(1) {
                         FileManager.default.createFile(atPath: finding.id + "/new.txt", contents: nil)
@@ -159,6 +188,9 @@
                 case "editRule": sorting.edited = files.preferences.sortRules.first
                 case "focusFile": files.focused = files.rows.first?.id
                 case "focusLastFile": files.focused = files.rows.last?.id
+                case "preview": files.isPreviewing = true
+                case "previewNext": files.moveFocus(by: 1)
+                case "previewProject": cleaning.isPreviewing = true
                 case "hideDetails": files.showsDetails = false
                 case "cask": apps.focused = apps.rows.first { $0.app?.cask != nil }?.id
                 case "pickFiles": files.rows.prefix(2).forEach(files.toggle)

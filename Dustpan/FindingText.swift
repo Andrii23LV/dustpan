@@ -21,6 +21,15 @@ extension Date {
 }
 
 extension String {
+    /// A name may hide what it is: "gpj.exe" can look like "exe.jpg".
+    var escaped: String {
+        let isHidden = { (scalar: Unicode.Scalar) in
+            scalar.properties.generalCategory == .control || scalar.properties.isBidiControl
+        }
+        guard unicodeScalars.contains(where: isHidden) else { return self }
+        return unicodeScalars.map { isHidden($0) ? "\\u{\(String($0.value, radix: 16))}" : String($0) }.joined()
+    }
+
     /// `~/Work/app` for a path inside the home folder.
     func shortened(home: String) -> String {
         hasPrefix(home + "/") ? "~" + dropFirst(home.count) : self
@@ -149,8 +158,10 @@ extension CleaningModel.Group {
 extension Finding {
     var title: String {
         if case .cache(let cache) = reason { return String(localized: cache.title) }
-        if let owner { return ((owner as NSString).lastPathComponent as NSString).deletingPathExtension + " / " + name }
-        return name
+        if let owner {
+            return ((owner as NSString).lastPathComponent as NSString).deletingPathExtension + " / " + name.escaped
+        }
+        return name.escaped
     }
 
     var statusText: String {

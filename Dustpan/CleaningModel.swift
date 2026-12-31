@@ -77,6 +77,10 @@ final class CleaningModel {
     var group: Group?
     var isConfirming = false
     var showsDetails = true
+    /// Only names, only in Apps.
+    var search = ""
+    /// The preview window is open for the focused row.
+    var isPreviewing = false
 
     private(set) var isCleaning = false
     /// Appears only when the work takes longer than a moment (FR-702).
@@ -145,8 +149,12 @@ final class CleaningModel {
     }
 
     func rows(of group: Group) -> [Finding] {
-        self.group == nil || self.group == group ? listed(group) : []
+        guard self.group == nil || self.group == group else { return [] }
+        return listed(group).filter { search.isEmpty || $0.name.localizedStandardContains(search) }
     }
+
+    /// Exactly what is on the screen, from top to bottom.
+    var shownRows: [Finding] { Group.allCases.flatMap(rows) }
 
     /// Everything the section lists now, whatever its filter.
     var rows: [Finding] { (section == .files ? [group ?? .oldFiles] : Group.allCases).flatMap(listed) }
@@ -195,6 +203,24 @@ final class CleaningModel {
     }
     /// Only from the open tab: the details must not describe a row that is not on the screen.
     var focusedFinding: Finding? { findings.first { $0.id == focused && (group == nil || Group($0) == group) } }
+
+    var previewed: Finding? { isPreviewing ? focusedFinding : nil }
+
+    /// Opens the preview, or closes it when it already shows this one (PRV-010).
+    func preview(_ finding: Finding) {
+        guard !isCleaning else { return }
+        isPreviewing = previewed?.id != finding.id
+        focused = finding.id
+    }
+
+    /// The arrows of the preview window.
+    func moveFocus(by step: Int) {
+        let rows = shownRows
+        guard let index = rows.firstIndex(where: { $0.id == focused }), rows.indices.contains(index + step) else {
+            return
+        }
+        focused = rows[index + step].id
+    }
 
     /// Trying again is no use: the scan itself is out of date (ERR-002).
     var needsNewScan: Bool {
@@ -283,6 +309,8 @@ final class CleaningModel {
 
     private func clean(_ chosen: [Finding], with history: HistoryModel) {
         guard !chosen.isEmpty, !isBusy else { return }
+        // Nothing may hold a file that is about to go.
+        isPreviewing = false
         isCleaning = true
         if removed.isEmpty { cleanedAt = .now }
         summary = nil

@@ -56,11 +56,7 @@ struct DevelopmentView: View {
         }
         .plainList(headerHeight: 28)
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.findings.map(\.id))
-        .onKeyPress(.space) {
-            guard let finding = model.focusedFinding else { return .ignored }
-            model.toggle(finding)
-            return .handled
-        }
+        .findingKeys(model)
     }
 }
 
@@ -126,12 +122,26 @@ struct FindingIcon: View {
     }
 }
 
+struct PreviewButton: View {
+    let finding: Finding?
+    let model: CleaningModel
+
+    var body: some View {
+        Button("Quick Look", systemImage: "eye") {
+            if let finding { model.preview(finding) }
+        }
+        .disabled(model.isCleaning)
+        .pointerStyle(.link)
+    }
+}
+
 /// The same actions in the context menu, in the details and in the menu bar (FR-008).
 struct FindingActions: View {
     let finding: Finding?
     let model: CleaningModel
 
     var body: some View {
+        PreviewButton(finding: finding, model: model).keyboardShortcut("y")
         Button("Show in Finder", systemImage: "folder") {
             guard let finding else { return }
             NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
@@ -186,13 +196,13 @@ struct FindingDetails: View {
                         .accessibilityElement(children: .combine)
                     }
                     Divider()
-                    HStack {
-                        Button("Show in Finder", systemImage: "folder") {
-                            NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
-                        }
-                        .buttonBorderShape(.roundedRectangle(radius: 7))
-                        .pointerStyle(.link)
+                    // Side by side when the language allows it.
+                    ViewThatFits {
+                        HStack { actions(for: finding) }
+                        VStack(alignment: .leading) { actions(for: finding) }
                     }
+                    .buttonBorderShape(.roundedRectangle(radius: 7))
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -206,6 +216,14 @@ struct FindingDetails: View {
                     .padding(24)
             }
         }
+    }
+
+    @ViewBuilder private func actions(for finding: Finding) -> some View {
+        PreviewButton(finding: finding, model: model)
+        Button("Show in Finder", systemImage: "folder") {
+            NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
+        }
+        .pointerStyle(.link)
     }
 
     private func facts(of finding: Finding) -> [Finding.Fact] {

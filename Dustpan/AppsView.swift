@@ -5,13 +5,12 @@ import SwiftUI
 struct AppsView: View {
     @Bindable var model: CleaningModel
     let history: HistoryModel
-    @State private var search = ""
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         VStack(spacing: 0) {
             SectionHeader(section: .apps) {
-                TextField("Search", text: $search, prompt: Text("App name"))
+                TextField("Search", text: $model.search, prompt: Text("App name"))
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 180)
             }
@@ -31,10 +30,6 @@ struct AppsView: View {
         .sheet(isPresented: $model.isConfirming) { ConfirmationSheet(model: model, history: history) }
     }
 
-    private func rows(of group: CleaningModel.Group) -> [Finding] {
-        model.rows(of: group).filter { search.isEmpty || $0.name.localizedStandardContains(search) }
-    }
-
     private var list: some View {
         List(selection: $model.focused) {
             section(.apps) {
@@ -50,20 +45,16 @@ struct AppsView: View {
         }
         .plainList(headerHeight: 50)
         .overlay {
-            if !search.isEmpty, CleaningModel.Group.allCases.allSatisfy({ rows(of: $0).isEmpty }) {
-                ContentUnavailableView.search(text: search)
+            if !model.search.isEmpty, model.shownRows.isEmpty {
+                ContentUnavailableView.search(text: model.search)
             }
         }
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.rows.map(\.id))
-        .onKeyPress(.space) {
-            guard let finding = model.focusedFinding else { return .ignored }
-            model.toggle(finding)
-            return .handled
-        }
+        .findingKeys(model)
     }
 
     @ViewBuilder private func section(_ group: CleaningModel.Group, @ViewBuilder title: () -> some View) -> some View {
-        let rows = rows(of: group)
+        let rows = model.rows(of: group)
         if !rows.isEmpty {
             Section {
                 ForEach(rows) { finding in
@@ -161,6 +152,8 @@ private struct AppDetails: View {
                     }
                     leftovers(of: finding)
                     if let cask = finding.app?.cask { homebrew(cask) }
+                    PreviewButton(finding: finding, model: model)
+                        .buttonBorderShape(.roundedRectangle(radius: 7))
                     Button("Show in Finder", systemImage: "folder") {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: finding.id)])
                     }

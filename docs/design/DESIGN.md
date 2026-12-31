@@ -176,8 +176,8 @@
 | Сканувати | Сканувати знову | Scan Again | `Cmd+R` |
 | Зупинити | Зупинити | Stop | `Cmd+.` |
 | Головна дія розділу | Перемістити вибране в Кошик… | Move Selected to Trash… | `Cmd+Delete` |
-| Позначити рядок | Вибрати або зняти | Select or Deselect | `Пробіл` |
-| Швидкий перегляд | Швидкий перегляд | Quick Look | `Cmd+Y` |
+| Позначити рядок | Вибрати або зняти | Select or Deselect | `Return` |
+| Швидкий перегляд | Переглянути | Quick Look | `Пробіл`, `Cmd+Y` |
 | Finder | Показати у Finder | Show in Finder | `Shift+Cmd+R` |
 | Шлях | Копіювати шлях | Copy Path | `Option+Cmd+C` |
 | Виняток | Додати до винятків | Add to Exclusions | |

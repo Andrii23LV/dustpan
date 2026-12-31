@@ -90,11 +90,7 @@ struct FilesView: View {
         }
         .plainList(headerHeight: 50)
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.rows.map(\.id))
-        .onKeyPress(.space) {
-            guard let finding = model.focusedFinding else { return .ignored }
-            model.toggle(finding)
-            return .handled
-        }
+        .findingKeys(model)
     }
 
     @ViewBuilder private func row(of finding: Finding) -> some View {

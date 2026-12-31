@@ -1575,6 +1575,23 @@
         }
       }
     },
+    "Address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адреса"
+          }
+        }
+      }
+    },
     "Add…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1792,6 +1809,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "На цьому місці вже є інший об’єкт із такою назвою. Dustpan нічого не перезаписав."
+          }
+        }
+      }
+    },
+    "Anyone who can see your screen will see them" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone who can see your screen will see them"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Його побачить кожен, хто бачить твій екран"
           }
         }
       }
@@ -6753,6 +6787,23 @@
         }
       }
     },
+    "Quick Look" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Look"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути"
+          }
+        }
+      }
+    },
     "Quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7214,6 +7265,40 @@
         }
       }
     },
+    "Show Contents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Contents"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати вміст"
+          }
+        }
+      }
+    },
+    "Show Contents…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Contents…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати вміст…"
+          }
+        }
+      }
+    },
     "Show Details" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7261,6 +7346,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показати у Finder"
+          }
+        }
+      }
+    },
+    "Show the contents of “%@”?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the contents of “%@”?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати вміст «%@»?"
+          }
+        }
+      }
+    },
+    "Shown as text, so that the file can't reach the network" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown as text, so that the file can't reach the network"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано як текст, щоб файл не звертався до мережі"
           }
         }
       }
@@ -8138,6 +8257,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Файл завеликий для перегляду"
+          }
+        }
+      }
+    },
+    "The first 1 MB is shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first 1 MB is shown"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано перший 1 МБ"
           }
         }
       }

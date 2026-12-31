@@ -65,6 +65,63 @@ import Testing
         #expect(demo.files.chosen.isEmpty, "The action takes only what the user sees")
     }
 
+    @Test func `PRV-011 PRV-013 PRV-015 the preview follows the list and picks nothing`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.files)
+        let files = demo.files
+        let rows = files.rows
+        files.isPreviewing = true
+        #expect(files.previewed == nil, "Nothing is focused")
+        files.preview(rows[0])
+        #expect(files.previewed?.id == rows[0].id)
+        files.moveFocus(by: -1)
+        #expect(files.focused == rows[0].id, "The first row")
+        for row in rows.dropFirst() {
+            files.moveFocus(by: 1)
+            #expect(files.focused == row.id && files.previewed?.id == row.id)
+        }
+        files.moveFocus(by: 1)
+        #expect(files.focused == rows.last?.id, "The last row")
+        // Another row from its menu is shown, the same one closes the window.
+        files.preview(rows[1])
+        #expect(files.previewed?.id == rows[1].id)
+        files.preview(rows[1])
+        #expect(files.previewed == nil && files.focused == rows[1].id)
+        #expect(files.selected.isEmpty)
+        // The other tab has no such row.
+        files.preview(rows[1])
+        files.group = .duplicates
+        #expect(files.previewed == nil)
+    }
+
+    @Test func `PRV-011 the arrows go only through what the search left`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.apps)
+        let names = demo.apps.shownRows.map(\.name)
+        try #require(names.count > 1)
+        demo.apps.search = names[1]
+        #expect(demo.apps.shownRows.map(\.name) == [names[1]])
+        demo.apps.focused = demo.apps.shownRows[0].id
+        demo.apps.moveFocus(by: -1)
+        #expect(demo.apps.focusedFinding?.name == names[1])
+    }
+
+    @Test func `PRV-SAFE-010 the preview closes before the cleaning starts`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.files)
+        let row = demo.files.rows[0]
+        demo.files.preview(row)
+        demo.files.toggle(row)
+        demo.files.clean(with: demo.history)
+        #expect(demo.files.isCleaning && !demo.files.isPreviewing && demo.exists("Desktop/poster-draft.png"))
+        demo.files.preview(row)
+        #expect(!demo.files.isPreviewing, "Not during the cleaning either")
+        while demo.files.isCleaning { try await Task.sleep(for: .milliseconds(5)) }
+    }
+
     @Test func `FR-304 the copy the user keeps stays, the others go and come back`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

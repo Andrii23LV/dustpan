@@ -144,6 +144,17 @@ struct DustpanApp: App {
             }
         }
 
+        Window("Quick Look", id: PreviewWindow.id) {
+            PreviewWindow(model: active, scan: scan) {
+                for model in [cleaning, files, apps] { model.isPreviewing = false }
+            }
+        }
+        .defaultSize(width: 760, height: 600)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        // The Item menu has it.
+        .commandsRemoved()
+
         documentWindow(.access)
         documentWindow(.terms)
 

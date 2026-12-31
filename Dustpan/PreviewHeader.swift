@@ -1,90 +1,107 @@
 import DustpanModel
 import DustpanPreview
-import DustpanSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// What the selected file looks like, or why it is not shown. Give it a new `id` for another file.
 struct PreviewHeader: View {
-    let item: Item
     let isBusy: Bool
     let scan: () -> Void
-
-    @State private var preview: PreviewContent?
-    @State private var picture: CGImage?
-    @State private var isSlow = false
-    /// How many times the user asked for the download.
-    @State private var downloads = 0
-    @State private var isDownloading = false
-    @State private var isDownloadLate = false
+    @State private var state: PreviewState
     @Environment(\.displayScale) private var scale
 
-    private static let size = CGSize(width: 238, height: 180)
+    init(item: Item, isBusy: Bool, scan: @escaping () -> Void) {
+        self.isBusy = isBusy
+        self.scan = scan
+        _state = State(initialValue: PreviewState(item))
+    }
 
     var body: some View {
         VStack(spacing: 8) {
-            if let picture {
+            if let picture = state.picture {
                 Image(decorative: picture, scale: scale)
                     .resizable()
                     .scaledToFit()
                     // A small picture stays small.
-                    .frame(maxWidth: CGFloat(picture.width) / scale, maxHeight: Self.size.height)
+                    .frame(maxWidth: CGFloat(picture.width) / scale, maxHeight: PreviewState.size.height)
                     .accessibilityHidden(false)
-                    .accessibilityLabel(Text(verbatim: item.name))
-                    .accessibilityValue(Text(verbatim: typeName))
+                    .accessibilityLabel(Text(verbatim: state.item.name))
+                    .accessibilityValue(Text(verbatim: state.item.typeName))
             } else {
-                // By the name only, so that the file itself is not touched.
-                Image(nsImage: NSWorkspace.shared.icon(for: type ?? .data))
-                    .resizable()
-                    .frame(width: 72, height: 72)
-                    .accessibilityHidden(true)
-                explanation
+                PreviewExplanation(state: state, isBusy: isBusy, scan: scan)
             }
         }
         // The rest of the panel does not jump when the picture comes (PRV-003).
-        .frame(maxWidth: .infinity, minHeight: Self.size.height)
-        .task { await load() }
-        .task(id: downloads) { if downloads > 0 { await download() } }
+        .frame(maxWidth: .infinity, minHeight: PreviewState.size.height)
+        .task { await state.load(scale: scale) }
+    }
+}
+
+/// The icon, why there is nothing else, and what can be done about it.
+struct PreviewExplanation: View {
+    let state: PreviewState
+    let isBusy: Bool
+    let scan: () -> Void
+    /// In the window: the content of a secret file can be shown there.
+    var reveal: (() -> Void)?
+    /// How many times the user asked for the download.
+    @State private var downloads = 0
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        VStack(spacing: 8) {
+            // By the name only, so that the file itself is not touched.
+            Image(nsImage: NSWorkspace.shared.icon(for: state.item.type ?? .data))
+                .resizable()
+                .frame(width: 72, height: 72)
+                .accessibilityHidden(true)
+            explanation
+        }
+        .buttonBorderShape(.roundedRectangle(radius: 7))
+        .task(id: downloads) { if downloads > 0 { await state.download(scale: scale) } }
     }
 
-    private var type: UTType? { UTType(filenameExtension: (item.name as NSString).pathExtension) }
-    private var typeName: String { type?.localizedDescription ?? "" }
-
     @ViewBuilder private var explanation: some View {
-        switch preview {
+        switch state.content {
         case .quickLook:
-            if isSlow { caption("Preparing preview…", "hourglass") }
+            if state.isSlow { caption("Preparing preview…", "hourglass") }
         case .secret(let variables):
             caption("May contain passwords or keys, so the contents are hidden", "lock")
             if !variables.isEmpty {
                 Text("Variables: \(variables.joined(separator: ", ")). Values are hidden")
                     .font(.callout).foregroundStyle(.quiet).lineLimit(3).multilineTextAlignment(.center)
             }
+            if let reveal { button("Show Contents…", "eye", reveal) }
         case .unavailable(let obstacle):
             caption(obstacle.text, obstacle.symbol)
             if obstacle == .cloudOnly {
-                if isDownloading {
+                if state.isDownloading {
                     ProgressView().controlSize(.small)
                 } else {
-                    if isDownloadLate {
+                    if state.isDownloadLate {
                         caption("Not downloaded yet. Check the internet connection", "exclamationmark.triangle")
                     }
-                    Button("Download (\(item.identity.size.sizeText))", systemImage: "icloud.and.arrow.down") {
+                    button("Download (\(state.item.identity.size.sizeText))", "icloud.and.arrow.down") {
                         downloads += 1
                     }
-                    .buttonBorderShape(.roundedRectangle(radius: 7))
-                    .pointerStyle(.link)
                 }
             } else if obstacle == .changed || obstacle == .missing {
-                Button("Scan Again", systemImage: "arrow.clockwise", action: scan)
-                    .buttonBorderShape(.roundedRectangle(radius: 7))
-                    .pointerStyle(.link)
-                    .disabled(isBusy)
+                button("Scan Again", "arrow.clockwise", scan).disabled(isBusy)
             } else if obstacle == .noAccess {
-                GrantAccessButton().buttonBorderShape(.roundedRectangle(radius: 7))
+                GrantAccessButton()
             }
-        case .text, .address, .archive, nil: EmptyView()
+        case .archive:
+            // shortcut: no list of the archive, until P4 of the epic.
+            if reveal != nil { caption("No preview for this type", "eye.slash") }
+        case .text, .address, nil: EmptyView()
         }
+    }
+
+    private func button(_ title: LocalizedStringKey, _ symbol: String, _ action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: symbol, action: action)
+            .pointerStyle(.link)
+            // The window has nothing else to press.
+            .keyboardShortcut(reveal == nil ? nil : .defaultAction)
     }
 
     private func caption(_ text: LocalizedStringResource, _ symbol: String) -> some View {
@@ -96,48 +113,6 @@ struct PreviewHeader: View {
         .font(.callout)
         .foregroundStyle(.quiet)
         .multilineTextAlignment(.center)
-    }
-
-    private func load() async {
-        let file = FilePreview(path: item.path, identity: item.identity)
-        preview = await file.preview(isRevealed: false)
-        #if DEBUG
-            if let sample = DemoData.preview {
-                preview = sample
-                return
-            }
-        #endif
-        guard preview == .quickLook else { return }
-        let slow = Task {
-            try await Task.sleep(for: .milliseconds(500))
-            isSlow = true
-        }
-        let result = await Thumbnails.shared.thumbnail(of: file, size: Self.size, scale: scale)
-        slow.cancel()
-        isSlow = false
-        switch result {
-        case .image(let image): picture = image
-        case .failed: preview = .unavailable(.damaged)
-        case .none: break
-        }
-    }
-
-    /// The system goes on with the download when another row is selected; only the waiting ends.
-    private func download() async {
-        isDownloading = true
-        isDownloadLate = false
-        let start = ContinuousClock.now
-        try? CloudFiles.download(item.path)
-        // Also after the message: a big file takes its time.
-        while (try? FileStatus(path: item.path))?.isCloudOnly == true {
-            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
-            if CloudFiles.isLate(after: start.duration(to: .now), hasError: CloudFiles.hasDownloadError(item.path)) {
-                isDownloading = false
-                isDownloadLate = true
-            }
-        }
-        isDownloading = false
-        await load()
     }
 }
 
