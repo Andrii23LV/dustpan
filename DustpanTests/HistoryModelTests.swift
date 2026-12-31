@@ -79,6 +79,17 @@ private func cleanUp(_ model: HistoryModel) async {
         await cleanUp(model)
     }
 
+    @Test func `PRV-040 a folder in the Trash is not measured again when Finder opens it`() async throws {
+        let model = try await demoModel()
+        model.expanded = Set(model.operations.map(\.id))
+        let entry = try #require(model.shownRows.first { $0.kind == .nodeModules })
+        let before = try #require(entry.finding)
+        try Data().write(to: URL(filePath: before.items[0].path + "/.DS_Store"))
+        let after = try #require(entry.finding)
+        #expect(before.items != after.items && before.lookID(isInTrash: true) == after.lookID(isInTrash: true))
+        await cleanUp(model)
+    }
+
     @Test func `PRV-SAFE-010 the preview closes before a file goes back`() async throws {
         let model = try await demoModel()
         model.expanded = Set(model.operations.map(\.id))

@@ -182,7 +182,14 @@ extension Finding {
     }
 
     /// Another copy that stays is another file to show.
-    var previewID: String { copies[0].path }
+    var previewID: String { (duplicate?.kept ?? items[0]).path }
+
+    /// When it changes, the preview window starts over.
+    func lookID(isInTrash: Bool) -> AnyHashable {
+        // Finder changes the date of a folder just by opening it, so in the Trash only the path counts.
+        if isInTrash || kind == .file { return previewID }
+        return kind == .worktree || kind == .app ? AnyHashable(self) : AnyHashable(items)
+    }
 
     /// All files of a group with the same content; otherwise the items themselves.
     /// Always in the same order, "a.pdf" before "a (1).pdf": a click must not move the rows.
@@ -195,7 +202,8 @@ extension Finding {
     func shownCopies(limit: Int = 20) -> [Item] {
         let shown = copies.prefix(limit)
         guard let kept = duplicate?.kept, !shown.contains(kept) else { return Array(shown) }
-        return [kept] + shown.dropLast()
+        // At the end: at the beginning it would move the other rows under the pointer.
+        return shown.dropLast() + [kept]
     }
 
     var statusText: String {

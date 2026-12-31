@@ -92,6 +92,14 @@ final class HistoryModel: PreviewList {
 
     var isRemoving: Bool { isWorking }
 
+    /// The names the file and its copies had before the Trash. One of them may say that the content is a secret.
+    func names(of entry: HistoryEntry) -> [String] {
+        guard case .duplicate(let kept) = entry.reason else { return [entry.name] }
+        let entries = operations.first { $0.id == entry.operationID }?.entries ?? []
+        return [entry.name, (kept as NSString).lastPathComponent]
+            + entries.filter { $0.reason == entry.reason }.map(\.name)
+    }
+
     /// Nothing is chosen in the history.
     func toggle(_ row: HistoryEntry) {}
 

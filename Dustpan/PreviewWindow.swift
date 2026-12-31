@@ -18,15 +18,18 @@ struct PreviewWindow: View {
         Group {
             if let finding = (list as? CleaningModel)?.previewed ?? (list as? HistoryModel)?.previewed?.finding {
                 let isBusy = (list as? CleaningModel)?.isBusy ?? false
-                let scan = list is HistoryModel ? nil : scan
+                let history = list as? HistoryModel
+                let scan = history == nil ? scan : nil
+                let names = history?.previewed.flatMap { history?.names(of: $0) } ?? []
                 Group {
                     switch finding.kind {
-                    case .file: FileLook(finding: finding, isBusy: isBusy, scan: scan).id(finding.previewID)
-                    case .worktree: WorktreeLook(finding: finding, isBusy: isBusy, scan: scan).id(finding)
-                    case .app: AppLook(finding: finding, isBusy: isBusy, scan: scan).id(finding)
-                    default: FolderLook(finding: finding, home: home, isBusy: isBusy, scan: scan).id(finding.items)
+                    case .file: FileLook(finding: finding, names: names, isBusy: isBusy, scan: scan)
+                    case .worktree: WorktreeLook(finding: finding, isBusy: isBusy, scan: scan)
+                    case .app: AppLook(finding: finding, isBusy: isBusy, scan: scan)
+                    default: FolderLook(finding: finding, home: home, isBusy: isBusy, scan: scan)
                     }
                 }
+                .id(finding.lookID(isInTrash: history != nil))
                 .navigationTitle(Text(verbatim: finding.title))
                 .navigationSubtitle(Text(verbatim: finding.typeAndSize))
                 .toolbar {
@@ -86,11 +89,11 @@ private struct FileLook: View {
     @State private var reveals = 0
     @Environment(\.displayScale) private var scale
 
-    init(finding: Finding, isBusy: Bool, scan: (() -> Void)?) {
+    init(finding: Finding, names: [String], isBusy: Bool, scan: (() -> Void)?) {
         facts = finding.facts
         self.isBusy = isBusy
         self.scan = scan
-        _state = State(initialValue: PreviewState(finding, isLarge: true))
+        _state = State(initialValue: PreviewState(finding, names: names, isLarge: true))
     }
 
     var body: some View {

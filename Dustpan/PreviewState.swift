@@ -30,11 +30,14 @@ final class PreviewState {
         self.copies = copies
     }
 
-    /// The copies are the same, so the first speaks for all, also when another one stays now (PRV-020).
-    convenience init(_ finding: Finding, isLarge: Bool = false) {
-        // In the Trash the file may have another name than before.
-        let names = finding.copies.map(\.name) + [finding.name]
-        self.init(finding.copies[0], copies: names, isLarge: isLarge)
+    /// The copies are the same, so the one that stays speaks for all.
+    /// - Parameter names: of copies that the finding does not know.
+    convenience init(_ finding: Finding, names: [String] = [], isLarge: Bool = false) {
+        self.init(
+            finding.duplicate?.kept ?? finding.items[0],
+            copies: finding.items.map(\.name) + names,
+            isLarge: isLarge
+        )
     }
 
     /// - Parameter isRevealed: the user agreed to see the content of a secret file.

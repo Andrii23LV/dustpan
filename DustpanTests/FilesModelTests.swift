@@ -1,5 +1,6 @@
 import DustpanExecution
 import DustpanModel
+import DustpanSystem
 import Foundation
 import Testing
 
@@ -140,10 +141,38 @@ import Testing
         #expect(group.shownCopies().count == min(count, 20))
         let other = group.keeping(group.items[count - 2])
         #expect(other.copies.map(\.path) == group.copies.map(\.path), "The rows do not change places")
-        #expect(other.previewID == group.previewID, "One picture for the group")
+        #expect(other.previewID == other.duplicate?.kept.path, "The picture is of the one that stays")
         let shown = other.shownCopies()
+        #expect(shown.map(\.path) == shown.map(\.path).sorted(), "Also with one from beyond the limit")
+        #expect(shown.dropLast() == other.keeping(group.items[0]).shownCopies().dropLast(), "A click moves nothing")
         #expect(shown.count == min(count, 20) && shown.contains(other.duplicate!.kept))
         #expect(Set(shown).count == shown.count)
+    }
+
+    @Test func `PRV-SAFE-004 PRV-040 a copy of a secret stays hidden in the Trash too`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        let downloads = demo.workspace.home + "/Downloads/"
+        func item(_ name: String, of kept: String) throws -> Item {
+            try Data("API_KEY=hidden-value".utf8).write(to: URL(filePath: downloads + name))
+            let path = try #require(ResolvedPath.resolve(downloads + name))
+            let identity = try FileStatus(path: path).identity
+            let reason = Reason.duplicate(of: try #require(ResolvedPath.resolve(downloads + kept)))
+            return Item(kind: .file, path: path, size: 1, guaranteedSize: 1, identity: identity, reason: reason)
+        }
+        for kept in ["credentials.json", "c.txt"] {
+            try Data("API_KEY=hidden-value".utf8).write(to: URL(filePath: downloads + kept))
+        }
+        // The secret name is of the copy that stays, or of another one that went away.
+        _ = await demo.history.trash([try item("a.txt", of: "credentials.json")]) { _ in }
+        _ = await demo.history.trash([try item("b.txt", of: "c.txt"), try item("id_rsa", of: "c.txt")]) { _ in }
+        demo.history.expanded = Set(demo.history.operations.map(\.id))
+        for name in ["a.txt", "b.txt"] {
+            let entry = try #require(demo.history.shownRows.first { $0.name == name })
+            let state = PreviewState(try #require(entry.finding), names: demo.history.names(of: entry), isLarge: true)
+            await state.load(scale: 2)
+            #expect(state.content == .secret(variables: []), "\(name)")
+        }
     }
 
     @Test func `FR-304 the copy the user keeps stays, the others go and come back`() async throws {
