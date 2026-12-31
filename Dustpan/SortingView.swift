@@ -49,8 +49,15 @@ struct SortingView: View {
     // MARK: Plan
 
     private var list: some View {
-        List {
-            Section {
+        VStack(spacing: 0) {
+            TableHeader {
+                HStack(spacing: 12) {
+                    Text("File").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("To").frame(width: 210, alignment: .leading)
+                    Text("Why").frame(width: 140, alignment: .leading)
+                }
+            }
+            List {
                 ForEach(sorting.moves) { move in
                     HStack(spacing: 12) {
                         HStack(spacing: 10) {
@@ -73,6 +80,7 @@ struct SortingView: View {
                             .frame(width: 140, alignment: .leading)
                     }
                     .padding(.vertical, 4)
+                    .tableRow()
                     .accessibilityElement(children: .combine)
                     .contextMenu {
                         Button("Show in Finder", systemImage: "folder") {
@@ -84,20 +92,9 @@ struct SortingView: View {
                         .disabled(sorting.isSorting)
                     }
                 }
-            } header: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("\(sorting.moves.count) files right in Downloads. Nothing is overwritten.")
-                        .font(.callout).fontWeight(.regular)
-                    HStack(spacing: 12) {
-                        Text("File").frame(maxWidth: .infinity, alignment: .leading)
-                        Text("To").frame(width: 210, alignment: .leading)
-                        Text("Why").frame(width: 140, alignment: .leading)
-                    }
-                    .font(.callout).fontWeight(.regular)
-                }
             }
+            .plainList()
         }
-        .plainList(headerHeight: 50)
     }
 
     private var bar: some View {

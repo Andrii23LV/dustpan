@@ -12,7 +12,7 @@ struct FilesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SectionHeader(section: .files) {
+            SectionHeader(section: .files, note: note) {
                 Picker("Show", selection: page) {
                     Text("Old").tag(Page.old)
                     Text("Duplicates").tag(Page.duplicates)
@@ -33,7 +33,7 @@ struct FilesView: View {
                         list
                         if model.showsDetails {
                             Divider()
-                            FindingDetails(model: model, scan: scan).frame(width: 270)
+                            FindingDetails(model: model, scan: scan).frame(width: DetailsHeader.width)
                         }
                     }
                 }
@@ -41,6 +41,17 @@ struct FilesView: View {
             }
         }
         .sheet(isPresented: $model.isConfirming) { ConfirmationSheet(model: model, history: history) }
+    }
+
+    private var note: LocalizedStringResource? {
+        if sorting.isShown {
+            return sorting.moves.isEmpty
+                ? nil : "\(sorting.moves.count) files right in Downloads. Nothing is overwritten."
+        }
+        guard !model.rows.isEmpty else { return nil }
+        return model.group == .duplicates
+            ? "Files with identical contents. One copy of each always stays."
+            : "Files not used for over \(model.preferences.thresholds.files) days. None is selected for you."
     }
 
     private var page: Binding<Page> {
@@ -58,37 +69,34 @@ struct FilesView: View {
     }
 
     private var list: some View {
-        List(selection: $model.focused) {
-            Section {
-                ForEach(model.rows) { finding in
-                    row(of: finding)
-                        .padding(.vertical, 4)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityAction(named: Text("Select or Deselect")) { model.toggle(finding) }
-                        .contextMenu { FindingActions(finding: finding, model: model) }
-                }
-            } header: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(
-                        model.group == .duplicates
-                            ? "Files with identical contents. One copy of each always stays."
-                            : "Files not used for over \(model.preferences.thresholds.files) days. None is selected for you."
-                    )
-                    .font(.callout).fontWeight(.regular)
-                    Columns(hidesThird: model.showsDetails) {
-                        Text("File").padding(.leading, 28)
-                    } second: {
-                        Text(model.group == .duplicates ? "Copies" : "Why")
-                    } third: {
-                        Text(model.group == .duplicates ? "Stays" : "Folder")
-                    } size: {
-                        Text(model.group == .duplicates ? "Extra" : "Size")
-                    }
-                    .font(.callout).fontWeight(.regular)
+        VStack(spacing: 0) {
+            TableHeader {
+                Columns(hidesThird: model.showsDetails) {
+                    Text("File")
+                } second: {
+                    Text(model.group == .duplicates ? "Copies" : "Why")
+                } third: {
+                    Text(model.group == .duplicates ? "Stays" : "Folder")
+                } size: {
+                    Text(model.group == .duplicates ? "Extra" : "Size")
                 }
             }
+            rows
         }
-        .plainList(headerHeight: 50)
+    }
+
+    private var rows: some View {
+        List(selection: $model.focused) {
+            ForEach(model.rows) { finding in
+                row(of: finding)
+                    .padding(.vertical, 4)
+                    .tableRow()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAction(named: Text("Select or Deselect")) { model.toggle(finding) }
+                    .contextMenu { FindingActions(finding: finding, model: model) }
+            }
+        }
+        .plainList()
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.rows.map(\.id))
         .findingKeys(model)
     }

@@ -21,11 +21,46 @@ struct Columns<First: View, Second: View, Third: View, Size: View>: View {
 }
 
 extension View {
-    /// A list on the background of the window. The scroll bar starts below the pinned header, not on it.
-    func plainList(headerHeight: CGFloat) -> some View {
-        listStyle(.inset)
-            .scrollContentBackground(.hidden)
-            .contentMargins(.top, headerHeight, for: .scrollIndicators)
+    /// A list on the background of the window.
+    func plainList() -> some View {
+        listStyle(.inset).scrollContentBackground(.hidden)
+    }
+
+    /// The content of a row starts under the title of the section and ends under its controls.
+    func tableRow() -> some View {
+        listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+    }
+}
+
+/// The names of the columns. Above the list and not in it, so rows never go under them.
+struct TableHeader<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .font(.callout)
+            .foregroundStyle(.quiet)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+            .overlay(alignment: .bottom) { Divider().padding(.horizontal, 20) }
+    }
+}
+
+/// The name of a group inside a list.
+struct GroupTitle: View {
+    let title: LocalizedStringResource
+    var note: LocalizedStringResource?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            if let note { Text(note).font(.callout).foregroundStyle(.quiet) }
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 2)
+        .tableRow()
+        .listRowSeparator(.hidden)
+        .selectionDisabled()
     }
 }
 

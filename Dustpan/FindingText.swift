@@ -1,5 +1,6 @@
 import DustpanModel
 import Foundation
+import UniformTypeIdentifiers
 
 extension Int64 {
     var sizeText: String { formatted(.byteCount(style: .file)) }
@@ -164,6 +165,22 @@ extension Finding {
         return name.escaped
     }
 
+    /// "PNG image · 24.7 MB"
+    var typeAndSize: String {
+        let type =
+            switch kind {
+            case .file: items[0].typeName
+            case .folder: UTType.folder.localizedDescription ?? ""
+            case .app: UTType.application.localizedDescription ?? ""
+            case .worktree: "Git worktree"
+            case .nodeModules: "Node.js"
+            default: String(localized: "Cache")
+            }
+        // The system gives "папка" but "Образ диска".
+        return [type.prefix(1).uppercased() + type.dropFirst(), size > 0 ? size.sizeText : ""].filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
     /// Another copy that stays is another file to show.
     var previewID: String { (duplicate?.kept ?? items[0]).path }
 
@@ -230,12 +247,8 @@ extension Finding {
         if let lastActivity, !lastActivity.isEmpty { add("Last change", "\(lastActivity)") }
         if items.count > 1, duplicate == nil { add("Folders", "\(items.count) folders") }
         if case .cache(let cache) = reason { add("What happens", cache.consequence) }
-        if size > 0 {
-            if freesLess {
-                add("Size", "\(size.aboutText), at least \(guaranteedSize.sizeText) will be freed")
-            } else {
-                add("Size", "\(size.aboutText)")
-            }
+        if size > 0, freesLess {
+            add("Size", "\(size.aboutText), at least \(guaranteedSize.sizeText) will be freed")
         }
         if canBeRemoved {
             switch kind {

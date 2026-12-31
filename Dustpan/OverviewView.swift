@@ -12,6 +12,9 @@ struct OverviewView: View {
     @Binding var selection: AppSection
     @State private var disk = DiskSpace.current
     @State private var hasFullAccess = FullDiskAccess.isGranted
+    /// The first moment is the start of the movement.
+    @State private var isShown = false
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,56 +25,23 @@ struct OverviewView: View {
                         docker.stop()
                     }
                     .pointerStyle(.link)
-                } else {
-                    if let date = model.scannedAt {
-                        Text("Scanned \(date.relativeText)").font(.callout).foregroundStyle(.quiet)
-                    }
-                    Button(model.scannedAt == nil ? "Scan" : "Scan Again", systemImage: "arrow.clockwise") {
-                        model.scan()
-                    }
-                    .pointerStyle(.link)
-                    .disabled(models.contains(where: \.isBusy) || docker.isWorking)
+                } else if let date = model.scannedAt {
+                    Text("Scanned \(date.relativeText)").font(.callout).foregroundStyle(.quiet)
+                    Button("Scan Again", systemImage: "arrow.clockwise") { model.scan() }
+                        .pointerStyle(.link)
+                        .disabled(isBusy)
                 }
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    headline
-                    if model.scannedAt != nil {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Panel { categories }
-                            if isScanning {
-                                Text("You can review results before the scan finishes.")
-                                    .font(.callout).foregroundStyle(.quiet)
-                            }
-                        }
-                    }
-                    if !notChecked.isEmpty || !hasFullAccess {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Not checked").font(.headline)
-                            Panel { unchecked }
-                        }
-                    }
-                    if !history.operations.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("Recent actions").font(.headline)
-                                Spacer()
-                                Button("All history") { selection = .history }
-                                    .buttonStyle(.plain)
-                                    .foregroundStyle(.symbol)
-                                    .pointerStyle(.link)
-                            }
-                            Panel { recent }
-                        }
-                    }
-                }
-                .frame(maxWidth: 700)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 20)
-                .frame(maxWidth: .infinity)
+            // Reaches the bottom of the window when it fits, scrolls when it does not.
+            ViewThatFits(in: .vertical) {
+                content.frame(maxHeight: .infinity, alignment: .top)
+                ScrollView { content }
             }
         }
-        .onChange(of: models.contains(where: \.isBusy) || docker.isWorking) { disk = .current }
+        .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: isShown)
+        .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: shares)
+        .onAppear { isShown = true }
+        .onChange(of: isBusy) { disk = .current }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             disk = .current
             hasFullAccess = FullDiskAccess.isGranted
@@ -80,28 +50,95 @@ struct OverviewView: View {
 
     // MARK: Parts
 
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if model.scannedAt == nil { start } else { headline.entrance(0, isShown) }
+            HStack(alignment: .top, spacing: 20) {
+                if model.scannedAt != nil {
+                    column("What can be cleaned up") { Panel(fills: true, spacing: 4) { categories } }
+                        .entrance(1, isShown)
+                }
+                if hasSide { side.frame(width: model.scannedAt == nil ? 420 : 300).entrance(2, isShown) }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .padding(20)
+    }
+
     private var models: [CleaningModel] { [model, files, apps] }
     private var isScanning: Bool { models.contains(where: \.isScanning) }
+    private var isBusy: Bool { models.contains(where: \.isBusy) || docker.isWorking }
     private var removableSize: Int64 { models.reduce(docker.removableSize) { $0 + $1.removableSize } }
+
+    /// What the bar, the rows and the number move by.
+    private var shares: [Int64] { [docker.removableSize] + models.map(\.removableSize) }
+    private var hasSide: Bool { !notChecked.isEmpty || !hasFullAccess || !history.operations.isEmpty }
+
+    private func column(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private var side: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if !notChecked.isEmpty || !hasFullAccess { column("Not checked") { Panel { unchecked } } }
+            if !history.operations.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Recent actions").font(.headline).accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        Button("All history") { selection = .history }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.symbol)
+                            .pointerStyle(.link)
+                    }
+                    Panel(fills: model.scannedAt != nil) { recent }
+                }
+            }
+        }
+    }
+
+    /// Before the first scan there is one thing to do.
+    private var start: some View {
+        VStack(spacing: 12) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96).accessibilityHidden(
+                true
+            )
+            Text("Nothing checked yet").font(.title.weight(.semibold))
+            Text(
+                "Dustpan finds what you no longer need and explains why. Nothing is removed without your confirmation."
+            )
+            .foregroundStyle(.quiet).multilineTextAlignment(.center).frame(maxWidth: 380)
+            Button {
+                model.scan()
+            } label: {
+                Label("Scan", systemImage: "magnifyingglass").padding(.horizontal, 12)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(isBusy)
+            .controlSize(.extraLarge)
+            .buttonBorderShape(.roundedRectangle(radius: 9))
+            .pointerStyle(.link)
+            .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+        .entrance(0, isShown)
+    }
 
     private var headline: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Group {
-                    if model.scannedAt == nil {
-                        Text("Nothing checked yet")
-                    } else if isScanning {
-                        if removableSize > 0 {
-                            Text("\(removableSize.aboutText) found so far")
-                        } else {
-                            Text("Scanning…")
-                        }
-                    } else {
-                        Text("\(removableSize.aboutText) can be cleaned up")
-                    }
+            HStack(alignment: .lastTextBaseline) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(isScanning ? "Found so far" : "Can be cleaned up").font(.title3).foregroundStyle(.quiet)
+                    Text(removableSize.aboutText)
+                        .font(.system(size: 40, weight: .bold))
+                        .monospacedDigit()
+                        .contentTransition(reducesMotion ? .identity : .numericText(value: Double(removableSize)))
                 }
-                .font(.title.weight(.semibold))
-                .monospacedDigit()
+                .accessibilityElement(children: .combine)
                 Spacer()
                 if let disk {
                     Text("\(disk.available.sizeText) of \(disk.total.sizeText) available")
@@ -109,64 +146,63 @@ struct OverviewView: View {
                 }
             }
             if let disk {
-                DiskBar(disk: disk, removable: removableSize)
-                if isScanning {
-                    Text(models.lazy.compactMap(\.checking).first?.shortened(home: model.workspace.home) ?? "")
-                        .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
-                } else if model.scannedAt != nil {
-                    HStack(spacing: 16) {
-                        legend(Color.accentColor, "Can be cleaned up")
-                        legend(Color.secondary, "Other files")
+                DiskBar(disk: disk, parts: all.map { ($0.section, isShown ? $0.size : 0) })
+                HStack(spacing: 16) {
+                    if isScanning {
+                        Text(models.lazy.compactMap(\.checking).first?.shortened(home: model.workspace.home) ?? "")
+                            .lineLimit(1).truncationMode(.middle)
+                            .transaction { $0.animation = nil }
+                        Spacer(minLength: 12)
+                        Text("You can review results before the scan finishes.").fixedSize()
+                    } else {
+                        ForEach(all.filter { $0.size > 0 }, id: \.section) {
+                            legend($0.section.color, $0.section.title)
+                        }
+                        legend(.secondary, "Other files")
                     }
                 }
+                .font(.callout)
+                .foregroundStyle(.quiet)
+                .frame(height: 16)
             }
-            if models.contains(where: { !$0.isComplete && $0.scannedAt != nil }), !isScanning {
+            if !isScanning, models.contains(where: { !$0.isComplete && $0.scannedAt != nil }) {
                 Label("Scan stopped. Showing what was found so far.", systemImage: "exclamationmark.circle")
                     .foregroundStyle(.quiet)
             }
         }
     }
 
-    private func legend(_ color: Color, _ title: LocalizedStringKey) -> some View {
+    private func legend(_ color: Color, _ title: LocalizedStringResource) -> some View {
         HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            Text(title).font(.callout).foregroundStyle(.quiet)
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(title)
         }
     }
 
     /// Largest first.
-    @ViewBuilder private var categories: some View {
+    private var all: [Category] {
         let docker = Category(
             section: .docker,
             size: docker.removableSize,
             details: dockerDetails,
             isScanning: docker.isScanning
         )
-        let all = ([docker] + zip([.development, .files, .apps], models).map(category)).sorted { $0.size > $1.size }
+        return ([docker] + zip([.development, .files, .apps], models).map(category)).sorted { $0.size > $1.size }
+    }
+
+    @ViewBuilder private var categories: some View {
+        let all = all
+        let largest = max(1, all[0].size)
         ForEach(all, id: \.section) { category in
-            Button {
-                selection = category.section
-            } label: {
-                HStack(spacing: 12) {
-                    SymbolIcon(name: category.section.symbol)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(category.section.title).fontWeight(.medium)
-                        Text(category.details).font(.callout).foregroundStyle(.quiet)
-                    }
-                    Spacer()
-                    if category.isScanning { ProgressView().controlSize(.small) }
-                    Text(category.size > 0 ? category.size.sizeText : "—").monospacedDigit()
-                    Image(systemName: "chevron.right").foregroundStyle(.quiet).accessibilityHidden(true)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .pointerStyle(.link)
+            CategoryRow(
+                category: category,
+                share: isShown ? Double(category.size) / Double(largest) : 0
+            ) { selection = category.section }
             if category.section != all.last?.section { Divider() }
         }
     }
 
-    private struct Category {
+    fileprivate struct Category {
         var section: AppSection
         var size: Int64
         var details: String
@@ -220,15 +256,16 @@ struct OverviewView: View {
 
     @ViewBuilder private var unchecked: some View {
         if !hasFullAccess {
-            HStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
                 SymbolIcon(name: "lock")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Part of ~/Library").fontWeight(.medium)
-                    Text("Without Full Disk Access, some caches and app leftovers can't be seen")
-                        .font(.callout).foregroundStyle(.quiet)
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Part of ~/Library").fontWeight(.medium)
+                        Text("Without Full Disk Access, some caches and app leftovers can't be seen")
+                            .font(.callout).foregroundStyle(.quiet)
+                    }
+                    GrantAccessButton()
                 }
-                Spacer()
-                GrantAccessButton()
             }
             if !notChecked.isEmpty { Divider() }
         }
@@ -250,13 +287,14 @@ struct OverviewView: View {
     }
 
     @ViewBuilder private var recent: some View {
-        let operations = history.operations.prefix(3)
+        let operations = history.operations.prefix(5)
         ForEach(operations) { operation in
             HStack(spacing: 12) {
                 OperationIcon(operation: operation)
-                Text(operation.title).lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 12)
-                Text(operation.startedAt.relativeText).foregroundStyle(.quiet).monospacedDigit()
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(operation.title).lineLimit(1).truncationMode(.middle)
+                    Text(operation.startedAt.relativeText).font(.callout).foregroundStyle(.quiet).monospacedDigit()
+                }
             }
             if operation.id != operations.last?.id { Divider() }
         }
@@ -278,12 +316,15 @@ struct GrantAccessButton: View {
 
 /// Rows on a common quiet background.
 struct Panel<Content: View>: View {
+    /// Takes all the height it is offered.
+    var fills = false
+    var spacing: CGFloat = 10
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) { content }
+        VStack(alignment: .leading, spacing: spacing) { content }
             .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
             .background(.quinary, in: .rect(cornerRadius: 10))
             .buttonBorderShape(.roundedRectangle(radius: 7))
     }
@@ -306,24 +347,99 @@ struct DiskSpace: Equatable {
 
 private struct DiskBar: View {
     let disk: DiskSpace
-    let removable: Int64
+    let parts: [(section: AppSection, size: Int64)]
 
     var body: some View {
         GeometryReader { geometry in
             let used = max(0, disk.total - disk.available)
-            let removable = min(removable, used)
-            let scale = geometry.size.width / CGFloat(max(1, disk.total))
-            HStack(spacing: 0) {
-                Rectangle().fill(.secondary).frame(width: CGFloat(used - removable) * scale)
-                // At least visible, however big the disk is.
-                Rectangle().fill(Color.accentColor).frame(
-                    width: removable == 0 ? 0 : max(3, CGFloat(removable) * scale)
-                )
+            let removable = parts.reduce(0) { $0 + $1.size }
+            let scale =
+                geometry.size.width / CGFloat(max(1, disk.total)) * min(1, CGFloat(used) / CGFloat(max(1, removable)))
+            HStack(spacing: 1) {
+                Rectangle().fill(.secondary)
+                    .frame(width: CGFloat(max(0, used - removable)) * geometry.size.width / CGFloat(max(1, disk.total)))
+                ForEach(parts, id: \.section) { part in
+                    // At least visible, however big the disk is.
+                    Rectangle().fill(part.section.color.gradient)
+                        .frame(width: part.size == 0 ? 0 : max(3, CGFloat(part.size) * scale))
+                }
             }
         }
-        .frame(height: 6)
+        .frame(height: 14)
         .background(.quaternary)
-        .clipShape(.rect(cornerRadius: 3))
+        .clipShape(.rect(cornerRadius: 7))
         .accessibilityHidden(true)
+    }
+}
+
+private struct CategoryRow: View {
+    let category: OverviewView.Category
+    let share: Double
+    let open: () -> Void
+    @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        let color = category.section.color
+        Button(action: open) {
+            HStack(spacing: 14) {
+                Image(systemName: category.section.symbol)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.symbol)
+                    .symbolEffect(.pulse, isActive: category.isScanning && !reducesMotion)
+                    .frame(width: 38, height: 38)
+                    .background(color.opacity(0.2), in: .rect(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(category.section.title).font(.title3.weight(.medium))
+                        Spacer(minLength: 12)
+                        if category.isScanning { ProgressView().controlSize(.mini) }
+                        Text(category.size > 0 ? category.size.sizeText : "—")
+                            .font(.title3.weight(.medium))
+                            .monospacedDigit()
+                            .contentTransition(reducesMotion ? .identity : .numericText(value: Double(category.size)))
+                    }
+                    ShareBar(share: share, color: color)
+                    Text(category.details).font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.tail)
+                        .transaction { $0.animation = nil }
+                }
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.quiet)
+                    .offset(x: isHovered && !reducesMotion ? 3 : 0)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 8)
+            .frame(maxHeight: .infinity)
+            .frame(minHeight: 60)
+            .background(isHovered ? AnyShapeStyle(.quinary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.link)
+        .onHover { isHovered = $0 }
+        .animation(reducesMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
+        // Moves as one piece when the order changes.
+        .geometryGroup()
+    }
+}
+
+extension View {
+    /// Parts of the screen come one after another. Without the movement they are just there.
+    fileprivate func entrance(_ index: Int, _ isShown: Bool) -> some View {
+        modifier(Entrance(index: index, isShown: isShown))
+    }
+}
+
+private struct Entrance: ViewModifier {
+    let index: Int
+    let isShown: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown || reducesMotion ? 1 : 0)
+            .offset(y: isShown || reducesMotion ? 0 : 12)
+            .animation(reducesMotion ? nil : .smooth(duration: 0.45).delay(Double(index) * 0.08), value: isShown)
     }
 }

@@ -51,11 +51,16 @@ struct SectionTabs: View {
 /// The name of the section with its own controls on the right.
 struct SectionHeader<Controls: View>: View {
     let section: AppSection
+    /// What the list below is.
+    var note: LocalizedStringResource?
     @ViewBuilder let controls: Controls
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(section.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(section.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                if let note { Text(note).font(.callout).foregroundStyle(.quiet).lineLimit(1) }
+            }
             Spacer(minLength: 12)
             controls
         }

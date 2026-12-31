@@ -94,6 +94,10 @@
                     while cleaning.isScanning || docker.isBusy || files.isScanning || apps.isScanning
                         || sorting.isPlanning
                     { try? await Task.sleep(for: .milliseconds(20)) }
+                case "large":
+                    for window in NSApp.windows where window.frame.height > 300 {
+                        window.setContentSize(NSSize(width: 1280, height: 860))
+                    }
                 case "pause": try? await Task.sleep(for: .seconds(1))
                 case "startScan": cleaning.scan()
                 case "welcome": cleaning.preferences.projectFolders = nil
@@ -189,6 +193,7 @@
                 case "focusFile": files.focused = files.rows.first?.id
                 case "focusLastFile": files.focused = files.rows.last?.id
                 case "preview": files.focusedFinding.map(files.preview)
+                case "focusFolder": files.focused = files.rows.first { $0.kind == .folder }?.id
                 case "previewNext": files.moveFocus(by: 1)
                 case "previewProject": cleaning.focusedFinding.map(cleaning.preview)
                 case "hideDetails": files.showsDetails = false

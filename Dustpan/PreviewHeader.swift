@@ -100,7 +100,7 @@ struct PreviewExplanation: View {
         case .archive:
             // shortcut: no list of the archive, until P4 of the epic.
             if reveal != nil { caption("No preview for this type", "eye.slash") }
-        case .text, .address, nil: EmptyView()
+        case .text, .address, .folder, nil: EmptyView()
         }
     }
 

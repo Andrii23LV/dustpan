@@ -28,3 +28,16 @@ enum AppSection: String, CaseIterable, Identifiable {
         }
     }
 }
+
+extension AppSection {
+    /// Its part of the disk bar, along the gradient of the logo. Always next to the name: the color alone says nothing.
+    var color: Color {
+        switch self {
+        case .docker: Color(.sectionPlum)
+        case .development: Color(.sectionRose)
+        case .apps: Color(.sectionCoral)
+        case .files: Color(.sectionPeach)
+        case .overview, .history: .accentColor
+        }
+    }
+}

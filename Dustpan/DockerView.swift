@@ -44,42 +44,36 @@ struct DockerView: View {
     }
 
     private var list: some View {
-        List {
-            if !model.rows.isEmpty {
-                Section {
-                    ForEach(model.rows) { DockerRow(row: $0, model: model, history: history) }
-                } header: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Images, Containers, and Cache")
-                        Columns {
-                            Text("Name").padding(.leading, 28)
-                        } second: {
-                            Text("Why")
-                        } third: {
-                            Text("How to restore")
-                        } size: {
-                            Text("Size")
-                        }
-                        .font(.callout).fontWeight(.regular)
-                    }
+        VStack(spacing: 0) {
+            TableHeader {
+                Columns {
+                    Text("Name")
+                } second: {
+                    Text("Why")
+                } third: {
+                    Text("How to restore")
+                } size: {
+                    Text("Size")
                 }
             }
-            if !model.volumes.isEmpty {
-                Section {
-                    ForEach(model.volumes) { DockerRow(row: $0, model: model, history: history) }
-                } header: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Volumes without Containers")
-                        Text("These may contain local databases. Each volume needs its own confirmation.")
-                            .font(.callout).fontWeight(.regular)
-                    }
+            List {
+                if !model.rows.isEmpty {
+                    GroupTitle(title: "Images, Containers, and Cache")
+                    ForEach(model.rows) { DockerRow(row: $0, model: model, history: history).tableRow() }
+                }
+                if !model.volumes.isEmpty {
+                    GroupTitle(
+                        title: "Volumes without Containers",
+                        note: "These may contain local databases. Each volume needs its own confirmation."
+                    )
+                    ForEach(model.volumes) { DockerRow(row: $0, model: model, history: history).tableRow() }
+                }
+                if let text = inUse {
+                    Label(text, systemImage: "lock").foregroundStyle(.quiet).tableRow().listRowSeparator(.hidden)
                 }
             }
-            if let text = inUse {
-                Label(text, systemImage: "lock").foregroundStyle(.quiet).listRowSeparator(.hidden)
-            }
+            .plainList()
         }
-        .plainList(headerHeight: 50)
     }
 
     /// What takes the rest of the space (FR-206).

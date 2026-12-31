@@ -28,7 +28,7 @@ struct DevelopmentView: View {
                     list
                     if model.showsDetails {
                         Divider()
-                        FindingDetails(model: model) { model.scan() }.frame(width: 260)
+                        FindingDetails(model: model) { model.scan() }.frame(width: DetailsHeader.width)
                     }
                 }
             }
@@ -42,19 +42,17 @@ struct DevelopmentView: View {
             ForEach(CleaningModel.Group.allCases, id: \.self) { group in
                 let rows = model.rows(of: group)
                 if !rows.isEmpty {
-                    Section {
-                        ForEach(rows) { finding in
-                            FindingRow(finding: finding, model: model)
-                                .listRowSeparator(.hidden)
-                                .contextMenu { FindingActions(finding: finding, model: model) }
-                        }
-                    } header: {
-                        Text(group.title)
+                    GroupTitle(title: group.title)
+                    ForEach(rows) { finding in
+                        FindingRow(finding: finding, model: model)
+                            .tableRow()
+                            .listRowSeparator(.hidden)
+                            .contextMenu { FindingActions(finding: finding, model: model) }
                     }
                 }
             }
         }
-        .plainList(headerHeight: 28)
+        .plainList()
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.findings.map(\.id))
         .findingKeys(model)
     }
@@ -112,12 +110,13 @@ private struct FindingRow: View {
 
 struct FindingIcon: View {
     let finding: Finding
+    var size: CGFloat = 24
 
     var body: some View {
         switch finding.kind {
-        case .app: AppIcon(path: finding.items[0].path).frame(width: 24, height: 24)
-        case .file, .folder: ItemIcon(kind: finding.kind, name: finding.items[0].name)
-        default: SymbolIcon(name: finding.reason == .cache(.derivedData) ? "hammer" : finding.kind.symbol)
+        case .app: AppIcon(path: finding.items[0].path).frame(width: size, height: size)
+        case .file, .folder: ItemIcon(kind: finding.kind, name: finding.items[0].name, size: size)
+        default: SymbolIcon(name: finding.reason == .cache(.derivedData) ? "hammer" : finding.kind.symbol, size: size)
         }
     }
 }
@@ -125,10 +124,13 @@ struct FindingIcon: View {
 struct PreviewButton: View {
     let finding: Finding?
     let model: CleaningModel
+    var isWide = false
 
     var body: some View {
-        Button("Quick Look", systemImage: "eye") {
+        Button {
             if let finding { model.preview(finding) }
+        } label: {
+            Label("Quick Look", systemImage: "eye").frame(maxWidth: isWide ? .infinity : nil)
         }
         .disabled(model.isCleaning)
         .pointerStyle(.link)
@@ -158,6 +160,40 @@ struct FindingActions: View {
     }
 }
 
+/// The same beginning of the details for everything: how it looks, what it is, what can be done.
+struct DetailsHeader: View {
+    static let width: CGFloat = 280
+
+    let finding: Finding
+    let model: CleaningModel
+    let scan: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if finding.kind == .file {
+                PreviewHeader(finding: finding, isBusy: model.isBusy, scan: scan).id(finding.previewID)
+            } else {
+                FindingIcon(finding: finding, size: 72).frame(maxWidth: .infinity).padding(.vertical, 12)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(finding.title).font(.title3.weight(.semibold))
+                Text(verbatim: finding.typeAndSize).font(.callout).foregroundStyle(.quiet).monospacedDigit()
+            }
+            HStack(spacing: 8) {
+                PreviewButton(finding: finding, model: model, isWide: true)
+                Button("Show in Finder", systemImage: "folder") {
+                    NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
+                }
+                .labelStyle(.iconOnly)
+                .help("Show in Finder")
+                .pointerStyle(.link)
+            }
+            .controlSize(.large)
+            .buttonBorderShape(.roundedRectangle(radius: 7))
+        }
+    }
+}
+
 struct FindingDetails: View {
     let model: CleaningModel
     let scan: () -> Void
@@ -166,20 +202,9 @@ struct FindingDetails: View {
         ScrollView {
             if let finding = model.focusedFinding {
                 VStack(alignment: .leading, spacing: 12) {
-                    if finding.kind == .file {
-                        PreviewHeader(finding: finding, isBusy: model.isBusy, scan: scan).id(finding.previewID)
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(finding.title).font(.headline)
-                        Text(
-                            finding.items.map { $0.path.shortened(home: model.workspace.home) }.joined(separator: "\n")
-                        )
-                        .font(.callout).foregroundStyle(.quiet)
-                    }
-                    PreviewButton(finding: finding, model: model)
-                        .buttonBorderShape(.roundedRectangle(radius: 7))
+                    DetailsHeader(finding: finding, model: model, scan: scan)
+                    Divider()
                     if let duplicate = finding.duplicate {
-                        Divider()
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Stays").font(.callout).foregroundStyle(.quiet)
                             Text(duplicate.kept.path.shortened(home: model.workspace.home))
@@ -188,19 +213,12 @@ struct FindingDetails: View {
                         }
                     }
                     ForEach(facts(of: finding)) { fact in
-                        Divider()
                         VStack(alignment: .leading, spacing: 2) {
                             Text(fact.title).font(.callout).foregroundStyle(.quiet)
                             Text(fact.value)
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    Divider()
-                    Button("Show in Finder", systemImage: "folder") {
-                        NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
-                    }
-                    .buttonBorderShape(.roundedRectangle(radius: 7))
-                    .pointerStyle(.link)
                 }
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -217,13 +235,17 @@ struct FindingDetails: View {
     }
 
     private func facts(of finding: Finding) -> [Finding.Fact] {
+        let paths = finding.items.map { $0.path.shortened(home: model.workspace.home) }.joined(separator: "\n")
+        let place = Finding.Fact(title: finding.duplicate == nil ? "Where" : "Extra copies", value: paths)
         guard let failure = model.failures[finding.id] else {
             // The column may be too narrow for the whole reason.
             let why = Finding.Fact(title: "Why", value: String(localized: finding.reason.text))
-            return (finding.kind == .file && finding.duplicate == nil ? [why] : []) + finding.facts
+            let isListed = [.file, .folder].contains(finding.kind) && finding.duplicate == nil
+            return [place] + (isListed ? [why] : []) + finding.facts
         }
         guard let problem = failure.problem else {
             return [
+                place,
                 Finding.Fact(
                     title: "What happened",
                     value: String(localized: "Dustpan can't tell whether it was moved")
@@ -232,6 +254,7 @@ struct FindingDetails: View {
             ]
         }
         return [
+            place,
             Finding.Fact(title: "What happened", value: String(localized: problem.text)),
             Finding.Fact(title: "State of the files", value: String(localized: "In place, nothing deleted")),
             Finding.Fact(title: "What to do", value: String(localized: problem.advice)),

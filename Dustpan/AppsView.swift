@@ -21,7 +21,7 @@ struct AppsView: View {
                     list
                     if model.showsDetails {
                         Divider()
-                        AppDetails(model: model).frame(width: 260)
+                        AppDetails(model: model).frame(width: DetailsHeader.width)
                     }
                 }
             }
@@ -31,19 +31,34 @@ struct AppsView: View {
     }
 
     private var list: some View {
-        List(selection: $model.focused) {
-            section(.apps) {
-                Text("Not launched for over \(model.preferences.thresholds.files) days")
+        VStack(spacing: 0) {
+            TableHeader {
+                AppColumns {
+                    Text("App")
+                } launch: {
+                    Text("Last launch")
+                } size: {
+                    Text("Size")
+                } leftovers: {
+                    Text("Leftovers")
+                }
             }
-            section(.unknownApps) {
-                Text("Last launch unknown")
-                Text("macOS has no date for these. That doesn't mean you don't need them.")
-                    .font(.callout).fontWeight(.regular)
-            }
-            // Only those that could not be moved after their app.
-            section(.leftovers) { Text("Leftovers") }
+            rows
         }
-        .plainList(headerHeight: 50)
+    }
+
+    private var rows: some View {
+        List(selection: $model.focused) {
+            group(.apps, "Not launched for over \(model.preferences.thresholds.files) days")
+            group(
+                .unknownApps,
+                "Last launch unknown",
+                note: "macOS has no date for these. That doesn't mean you don't need them."
+            )
+            // Only those that could not be moved after their app.
+            group(.leftovers, "Leftovers")
+        }
+        .plainList()
         .overlay {
             if !model.search.isEmpty, model.shownRows.isEmpty {
                 ContentUnavailableView.search(text: model.search)
@@ -53,41 +68,31 @@ struct AppsView: View {
         .findingKeys(model)
     }
 
-    @ViewBuilder private func section(_ group: CleaningModel.Group, @ViewBuilder title: () -> some View) -> some View {
+    @ViewBuilder private func group(
+        _ group: CleaningModel.Group,
+        _ title: LocalizedStringResource,
+        note: LocalizedStringResource? = nil
+    ) -> some View {
         let rows = model.rows(of: group)
         if !rows.isEmpty {
-            Section {
-                ForEach(rows) { finding in
-                    AppColumns {
-                        FindingName(finding: finding, model: model)
-                    } launch: {
-                        Text(finding.launchText)
-                    } size: {
-                        Text(finding.size.sizeText)
-                    } leftovers: {
-                        let size = model.leftovers(of: finding).totalSize
-                        Text(size > 0 ? size.sizeText : "—")
-                    }
-                    .monospacedDigit()
-                    .padding(.vertical, 4)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAction(named: Text("Select or Deselect")) { model.toggle(finding) }
-                    .contextMenu { FindingActions(finding: finding, model: model) }
+            GroupTitle(title: title, note: note)
+            ForEach(rows) { finding in
+                AppColumns {
+                    FindingName(finding: finding, model: model)
+                } launch: {
+                    Text(finding.launchText)
+                } size: {
+                    Text(finding.size.sizeText)
+                } leftovers: {
+                    let size = model.leftovers(of: finding).totalSize
+                    Text(size > 0 ? size.sizeText : "—")
                 }
-            } header: {
-                VStack(alignment: .leading, spacing: 6) {
-                    VStack(alignment: .leading, spacing: 2) { title() }
-                    AppColumns {
-                        Text("App").padding(.leading, 28)
-                    } launch: {
-                        Text("Last launch")
-                    } size: {
-                        Text("Size")
-                    } leftovers: {
-                        Text("Leftovers")
-                    }
-                    .font(.callout).fontWeight(.regular)
-                }
+                .monospacedDigit()
+                .padding(.vertical, 4)
+                .tableRow()
+                .accessibilityElement(children: .combine)
+                .accessibilityAction(named: Text("Select or Deselect")) { model.toggle(finding) }
+                .contextMenu { FindingActions(finding: finding, model: model) }
             }
         }
     }
@@ -126,14 +131,9 @@ private struct AppDetails: View {
         ScrollView {
             if let finding = model.focusedFinding {
                 VStack(alignment: .leading, spacing: 14) {
-                    AppIcon(path: finding.items[0].path).frame(width: 48, height: 48)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(finding.title).font(.headline)
-                        Text(finding.id.shortened(home: model.workspace.home))
-                            .font(.callout).foregroundStyle(.quiet)
-                    }
-                    PreviewButton(finding: finding, model: model)
-                        .buttonBorderShape(.roundedRectangle(radius: 7))
+                    DetailsHeader(finding: finding, model: model) { model.scan() }
+                    Divider()
+                    fact("Where", "\(finding.id.shortened(home: model.workspace.home))")
                     if let failure = model.failures[finding.id] {
                         fact("What happened", failure.problem?.text ?? "Dustpan can't tell whether it was moved")
                         if failure.problem == .noPermission {
@@ -154,11 +154,6 @@ private struct AppDetails: View {
                     }
                     leftovers(of: finding)
                     if let cask = finding.app?.cask { homebrew(cask) }
-                    Button("Show in Finder", systemImage: "folder") {
-                        NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: finding.id)])
-                    }
-                    .buttonBorderShape(.roundedRectangle(radius: 7))
-                    .pointerStyle(.link)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

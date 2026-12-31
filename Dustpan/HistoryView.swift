@@ -78,7 +78,7 @@ struct HistoryView: View {
 
     private var list: some View {
         List {
-            Section {
+            Group {
                 let totals = model.totals
                 Label {
                     if totals.freed > 0 {
@@ -105,16 +105,14 @@ struct HistoryView: View {
                     .foregroundStyle(.quiet)
                 }
             }
+            .tableRow()
             .listRowSeparator(.hidden)
             ForEach(model.days) { day in
-                Section {
-                    ForEach(day.operations) { OperationRow(operation: $0, model: model) }
-                } header: {
-                    Text(title(of: day.id))
-                }
+                GroupTitle(title: title(of: day.id))
+                ForEach(day.operations) { OperationRow(operation: $0, model: model).tableRow() }
             }
         }
-        .plainList(headerHeight: 28)
+        .plainList()
     }
 
     private var footer: some View {

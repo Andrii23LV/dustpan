@@ -49,11 +49,11 @@ import Testing
         #expect(demo.files.selected.isEmpty)
         #expect(
             demo.files.rows.map(\.name) == [
-                "poster-draft.png", "dataset-export.csv", "phone-backup.zip", "Blender-5.1-arm64.dmg",
+                "design-export", "poster-draft.png", "dataset-export.csv", "phone-backup.zip", "Blender-5.1-arm64.dmg",
             ]
         )
         demo.files.rows.forEach(demo.files.toggle)
-        #expect(demo.files.chosen.count == 4)
+        #expect(demo.files.chosen.count == 5)
         demo.files.group = .duplicates
         #expect(demo.files.rows.map(\.name) == ["workshop.mp4", "contract-scan.pdf"])
         // The details never describe a row of the other tab.
@@ -73,6 +73,7 @@ import Testing
         let rows = files.rows
         files.preview(rows[0])
         #expect(files.previewed?.id == rows[0].id && files.previewRequests == 1)
+        #expect(!files.canMoveFocus(by: -1) && files.canMoveFocus(by: 1))
         files.moveFocus(by: -1)
         #expect(files.focused == rows[0].id, "The first row")
         for row in rows.dropFirst() {
@@ -174,7 +175,7 @@ import Testing
         let old = Date.now - 200 * 86_400
         try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: path)
         try await demo.scan(demo.files)
-        #expect(demo.files.removable.count == 7)
+        #expect(demo.files.removable.count == 8)
         #expect(demo.files.removableSize == before)
     }
 

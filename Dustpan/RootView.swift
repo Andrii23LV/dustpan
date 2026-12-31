@@ -16,6 +16,7 @@ struct RootView: View {
         @Environment(\.openSettings) private var openSettings
     #endif
     @State private var width: CGFloat = 1100
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,11 +32,13 @@ struct RootView: View {
                         content(of: section)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .opacity(section == selection ? 1 : 0)
+                            .offset(y: section == selection || reducesMotion ? 0 : 8)
                             .allowsHitTesting(section == selection)
                             .disabled(section != selection)
                             .accessibilityHidden(section != selection)
                     }
                 }
+                .animation(reducesMotion ? nil : .easeOut(duration: 0.2), value: selection)
             }
         }
         .background { Backdrop() }

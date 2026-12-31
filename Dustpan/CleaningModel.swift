@@ -226,11 +226,17 @@ final class CleaningModel {
 
     /// The arrows of the preview window.
     func moveFocus(by step: Int) {
+        if let row = row(by: step) { focused = row.id }
+    }
+
+    func canMoveFocus(by step: Int) -> Bool { row(by: step) != nil }
+
+    private func row(by step: Int) -> Finding? {
         let rows = shownRows
         guard let index = rows.firstIndex(where: { $0.id == focused }), rows.indices.contains(index + step) else {
-            return
+            return nil
         }
-        focused = rows[index + step].id
+        return rows[index + step]
     }
 
     /// Trying again is no use: the scan itself is out of date (ERR-002).

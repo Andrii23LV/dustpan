@@ -18,40 +18,6 @@
         }
       }
     },
-    "%@ can be cleaned up" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ can be cleaned up"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Можна прибрати %@"
-          }
-        }
-      }
-    },
-    "%@ found so far" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ found so far"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уже знайдено %@"
-          }
-        }
-      }
-    },
     "%@ freed. Another %@ is in the Trash." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -499,6 +465,59 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld днів тому"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файли"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файлів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файл"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld файлів"
                 }
               }
             }
@@ -1779,6 +1798,23 @@
         }
       }
     },
+    "Another disk, it stays as it is" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another disk, it stays as it is"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інший диск, Dustpan його не чіпає"
+          }
+        }
+      }
+    },
     "Another file is at its place" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1792,6 +1828,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "На цьому місці інший файл"
+          }
+        }
+      }
+    },
+    "Another folder is here since the scan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another folder is here since the scan"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Після сканування тут уже інша папка"
           }
         }
       }
@@ -2030,6 +2083,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CSV"
+          }
+        }
+      }
+    },
+    "Cache" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кеш"
           }
         }
       }
@@ -2718,6 +2788,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Копіювати docker pull"
+          }
+        }
+      }
+    },
+    "Counting what is inside…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counting what is inside…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рахую, що всередині…"
           }
         }
       }
@@ -3563,6 +3650,23 @@
         }
       }
     },
+    "Dustpan finds what you no longer need and explains why. Nothing is removed without your confirmation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan finds what you no longer need and explains why. Nothing is removed without your confirmation."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan знайде те, що тобі більше не потрібне, і пояснить чому. Без твого підтвердження нічого не прибереться."
+          }
+        }
+      }
+    },
     "Dustpan itself sends nothing." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3780,6 +3884,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Зайве"
+          }
+        }
+      }
+    },
+    "Extra copies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra copies"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зайві копії"
           }
         }
       }
@@ -4107,6 +4228,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Завжди"
+          }
+        }
+      }
+    },
+    "Found so far" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found so far"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вже знайдено"
           }
         }
       }
@@ -5309,6 +5447,23 @@
         }
       }
     },
+    "Next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наступний"
+          }
+        }
+      }
+    },
     "No access to the file" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5322,6 +5477,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Немає доступу до файла"
+          }
+        }
+      }
+    },
+    "No access to the folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No access to the folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає доступу до папки"
           }
         }
       }
@@ -5734,6 +5906,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не все можна повернути"
+          }
+        }
+      }
+    },
+    "Not everything could be read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not everything could be read"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитати вдалося не все"
           }
         }
       }
@@ -6222,6 +6411,23 @@
         }
       }
     },
+    "Only in iCloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only in iCloud"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише в iCloud"
+          }
+        }
+      }
+    },
     "Only some tags are gone: %@. Docker refused: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6405,6 +6611,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Готуємо перегляд…"
+          }
+        }
+      }
+    },
+    "Previous" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередній"
           }
         }
       }
@@ -8108,6 +8331,23 @@
         }
       }
     },
+    "The %lld largest are shown, %lld more are not" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %1$lld largest are shown, %2$lld more are not"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показано найбільші: %1$lld, ще не показано: %2$lld"
+          }
+        }
+      }
+    },
     "The app is free and provided “as is”. To the extent the law allows, the author isn't liable for lost data or other damage caused by using it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8278,6 +8518,40 @@
         }
       }
     },
+    "The folder can't be shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder can't be shown"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папку не вдалося показати"
+          }
+        }
+      }
+    },
+    "The folder is empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is empty"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка порожня"
+          }
+        }
+      }
+    },
     "The folder is missing or can't be read" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8291,6 +8565,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Папки немає або її не вдалося прочитати"
+          }
+        }
+      }
+    },
+    "The folder is no longer there" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is no longer there"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки тут уже немає"
+          }
+        }
+      }
+    },
+    "The folder is stored in iCloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is stored in iCloud"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка зберігається в iCloud"
           }
         }
       }
@@ -9142,6 +9450,23 @@
         }
       }
     },
+    "What can be cleaned up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What can be cleaned up"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що можна прибрати"
+          }
+        }
+      }
+    },
     "What happened" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9189,6 +9514,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Що зробити"
+          }
+        }
+      }
+    },
+    "Where" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Де лежить"
           }
         }
       }

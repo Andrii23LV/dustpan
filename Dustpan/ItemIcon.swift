@@ -24,6 +24,7 @@ extension ItemKind {
 struct ItemIcon: View {
     let kind: ItemKind
     let name: String
+    var size: CGFloat = 24
 
     var body: some View {
         Group {
@@ -32,10 +33,10 @@ struct ItemIcon: View {
             case .app: Image(nsImage: finderIcon(or: .application)).resizable()
             case .folder: Image(nsImage: NSWorkspace.shared.icon(for: .folder)).resizable()
             case .nodeModules, .cache, .worktree, .dockerImage, .dockerContainer, .dockerVolume, .dockerCache:
-                SymbolIcon(name: kind.symbol)
+                SymbolIcon(name: kind.symbol, size: size)
             }
         }
-        .frame(width: 24, height: 24)
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
@@ -46,12 +47,13 @@ struct ItemIcon: View {
 
 struct SymbolIcon: View {
     let name: String
+    var size: CGFloat = 24
 
     var body: some View {
         Image(systemName: name)
-            .font(.system(size: 16))
+            .font(.system(size: size * 2 / 3))
             .foregroundStyle(.symbol)
-            .frame(width: 24, height: 24)
+            .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
 }
