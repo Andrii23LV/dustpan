@@ -7,6 +7,8 @@ struct SectionTabs: View {
     let sizes: [AppSection: Int64]
     /// Sizes go first when the window is narrow.
     let showsSizes: Bool
+    @Namespace private var tabs
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         HStack(spacing: 2) {
@@ -27,9 +29,7 @@ struct SectionTabs: View {
                     .fixedSize()
                     .padding(.horizontal, 11)
                     .frame(height: 28)
-                    .background {
-                        if section == selection { Capsule().fill(.quaternary) }
-                    }
+                    .matchedGeometryEffect(id: section, in: tabs)
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
@@ -37,6 +37,11 @@ struct SectionTabs: View {
                 .accessibilityAddTraits(section == selection ? .isSelected : [])
             }
         }
+        // One highlight for all, so it slides from tab to tab.
+        .background {
+            Capsule().fill(.quaternary).matchedGeometryEffect(id: selection, in: tabs, isSource: false)
+        }
+        .animation(reducesMotion ? nil : .snappy(duration: 0.3), value: selection)
         .padding(.horizontal, 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Sections"))

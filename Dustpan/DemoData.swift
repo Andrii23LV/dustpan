@@ -87,6 +87,7 @@
                     while cleaning.isScanning || docker.isBusy || files.isScanning || apps.isScanning
                         || sorting.isPlanning
                     { try? await Task.sleep(for: .milliseconds(20)) }
+                case "pause": try? await Task.sleep(for: .seconds(1))
                 case "startScan": cleaning.scan()
                 case "welcome": cleaning.preferences.projectFolders = nil
                 case "worktrees": cleaning.findings.filter { $0.kind == .worktree }.forEach(cleaning.toggle)
