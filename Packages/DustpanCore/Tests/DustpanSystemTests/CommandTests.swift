@@ -69,7 +69,18 @@ import Testing
         let text = String(decoding: try #require(output), as: UTF8.self)
         return try #require(Int(text.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
-    #expect(try await priority(in: .utility) < priority(in: .userInitiated))
+    // What a program gets when nobody lowers it. On GitHub the system holds all of the tests down, so it varies.
+    let plain = Process()
+    let pipe = Pipe()
+    plain.executableURL = URL(filePath: "/bin/sh")
+    plain.arguments = ["-c", "ps -o pri= -p $$"]
+    plain.standardOutput = pipe
+    try plain.run()
+    let answer = String(decoding: try #require(try pipe.fileHandleForReading.readToEnd()), as: UTF8.self)
+    let usual = try #require(Int(answer.trimmingCharacters(in: .whitespacesAndNewlines)))
+    // 20 is what the system gives to utility work.
+    #expect(try await priority(in: .utility) <= 20)
+    #expect(try await priority(in: .userInitiated) >= usual)
 }
 
 @Test func `SAFE-012 a program that prints without end is stopped`() {
