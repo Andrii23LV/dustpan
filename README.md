@@ -26,7 +26,7 @@ The periods can be changed in the settings.
 - Docker has no Trash. An image can be pulled or built again. Volumes can't be restored, so each one needs its own confirmation.
 - Every action is written to a journal before it starts. If the journal doesn't work, nothing is removed.
 - Each item is checked again right before the action. If it has changed, it is skipped and you see why.
-- You can look at a file before you remove it: press Space. Nothing is downloaded or changed by that, and files with secrets show only names until you agree.
+- You can look at a file before you remove it: press Space. Nothing is downloaded or changed by that, and a file with secrets stays hidden until you agree.
 - Passwords, SSH keys, mail, messages, and the Photos and Music libraries are never checked.
 - No network requests of its own, no telemetry, no accounts, no administrator rights.
 
