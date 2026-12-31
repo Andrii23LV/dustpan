@@ -13,6 +13,8 @@ public enum Blocker: Hashable, Codable, Sendable {
     case nestedRepository
     case unfinishedOperation
     case folderMissing
+    /// The settings of the repository name a program that git would start (SAFE-019).
+    case ownPrograms
     // Project
     case noLockfile
     case trackedByGit

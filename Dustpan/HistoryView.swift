@@ -221,6 +221,9 @@ private struct OperationRow: View {
                         Text(place)
                             .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
                             .tip(place)
+                        if operation.kind == .restore, let advice = entry.restoreAdvice {
+                            Text(advice).font(.callout).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     Spacer(minLength: 12)
                     previewButton(entry)
@@ -241,7 +244,9 @@ private struct OperationRow: View {
                                 restoreButton([entry], name: entry.displayName)
                             }
                         }
-                        if entry.state == .done, let references = entry.docker?.item.pullReferences, !references.isEmpty
+                        if entry.state == .done,
+                            let references = entry.docker?.item.pullReferences.compactMap(\.shellQuoted),
+                            !references.isEmpty
                         {
                             let commands = references.map { "docker pull " + $0 }.joined(separator: "\n")
                             Button("Copy docker pull", systemImage: "document.on.document") {

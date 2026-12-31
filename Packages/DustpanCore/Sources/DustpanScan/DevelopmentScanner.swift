@@ -132,7 +132,10 @@ public struct DevelopmentScanner: Sendable {
                 processes: processes
             )
             for repository in repositories {
-                guard let all = try? git.worktrees(of: repository) else { continue }
+                guard let all = try? git.worktrees(of: repository) else {
+                    if !Task.isCancelled { send(.unreadable(repository)) }
+                    continue
+                }
                 for record in all.dropFirst() where !settings.places.contains(record.path) {
                     add(record.path) {
                         send(.finding(try await rules.finding(for: record, all: all)))

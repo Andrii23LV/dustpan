@@ -63,6 +63,8 @@ public struct WorktreePreview: FolderSource {
                     more: max(0, ignored.count - limit)
                 )
             )
+        } catch is Git.OwnPrograms {
+            return .unavailable(.noPreview)
         } catch {
             return .unavailable(PreviewContent.Obstacle(error))
         }

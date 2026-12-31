@@ -3941,6 +3941,23 @@
         }
       }
     },
+    "Dustpan runs git without a network and without programs from the repository. If you trust it, make the worktree with git worktree add in a terminal, then put its files back here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan runs git without a network and without programs from the repository. If you trust it, make the worktree with git worktree add in a terminal, then put its files back here"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan запускає git без мережі й без програм із репозиторію. Якщо довіряєш йому, створи worktree в терміналі командою git worktree add, а потім поверни його файли тут"
+          }
+        }
+      }
+    },
     "Dustpan will no longer be able to put these items back. Files stay in the Trash." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5307,6 +5324,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Переглянь файли з позначкою assume-unchanged або skip-worktree. Git видалив би їх без попередження"
+          }
+        }
+      }
+    },
+    "Look at the filter, lfs and includeIf entries in the git config of the repository. Dustpan never starts such programs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look at the filter, lfs and includeIf entries in the git config of the repository. Dustpan never starts such programs"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянь записи filter, lfs та includeIf у налаштуваннях git цього репозиторію. Таких програм Dustpan не запускає"
           }
         }
       }
@@ -10642,6 +10676,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ці файли зберігаються в git"
+          }
+        }
+      }
+    },
+    "git would start a program from the repository's settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git would start a program from the repository's settings"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git запустив би програму з налаштувань репозиторію"
           }
         }
       }

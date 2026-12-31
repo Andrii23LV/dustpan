@@ -31,6 +31,13 @@ extension String {
         return unicodeScalars.map { isHidden($0) ? "\\u{\(String($0.value, radix: 16))}" : String($0) }.joined()
     }
 
+    /// One word for the shell, whatever is in it. `nil` with hidden characters: a terminal may take them for keys.
+    var shellQuoted: String? {
+        guard escaped == self else { return nil }
+        let isPlain = !isEmpty && wholeMatch(of: /[A-Za-z0-9@%+=:,.\/_-]+/) != nil
+        return isPlain ? self : "'" + replacing("'", with: #"'\''"#) + "'"
+    }
+
     /// `~/Work/app` for a path inside the home folder.
     func shortened(home: String) -> String {
         hasPrefix(home + "/") ? "~" + dropFirst(home.count) : self
@@ -87,6 +94,7 @@ extension Blocker {
         case .nestedRepository: "contains another repository or worktree"
         case .unfinishedOperation: "a merge or rebase isn't finished"
         case .folderMissing: "the folder is no longer there"
+        case .ownPrograms: "git would start a program from the repository's settings"
         case .noLockfile: "no lockfile"
         case .trackedByGit: "git tracks these files"
         case .active(let days): days == 0 ? "changed today" : "changed \(days) days ago"
@@ -109,6 +117,8 @@ extension Blocker {
         case .noLockfile: "Without a lockfile, the same versions can't be installed again"
         case .inUse(let name): "Quit “\(name)”, then scan again"
         case .backgroundItem: "Turn it off in System Settings › General › Login Items, then scan again"
+        case .ownPrograms:
+            "Look at the filter, lfs and includeIf entries in the git config of the repository. Dustpan never starts such programs"
         case .folderMissing: "Git still remembers it. The command git worktree prune cleans up such records"
         default: nil
         }

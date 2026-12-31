@@ -22,6 +22,7 @@ protocol Mutator: Sendable {
 
 extension Mutator {
     func removeDocker(_ kind: DockerItem.Kind, _ reference: String, context: String, docker: Docker) throws -> Bool {
+        let reference = kind == .buildCache ? reference : try Docker.checked([reference])[0]
         let arguments =
             switch kind {
             // Layers that Docker would remove along with it were never shown to the user.
@@ -39,9 +40,10 @@ extension Mutator {
     func removeWorktree(_ path: String, of repository: String, git: Git) throws -> Bool {
         // Without the setting git deletes new files silently when the user has hidden them from "git status".
         // The limit is only for a git that hangs: stopping it halfway would leave a broken worktree.
-        _ = try git.command.run(
-            ["-c", "status.showUntrackedFiles=normal"]
-                + Git.arguments(in: repository, ["worktree", "remove", "--", path]),
+        try git.run(
+            in: repository,
+            worktree: path,
+            ["-c", "status.showUntrackedFiles=normal", "worktree", "remove", "--", path],
             timeout: 3600
         )
         return true
@@ -49,10 +51,7 @@ extension Mutator {
 
     func addWorktree(_ path: String, of repository: String, target: String, isDetached: Bool, git: Git) throws {
         let mode = isDetached ? ["--detach"] : []
-        _ = try git.command.run(
-            Git.arguments(in: repository, ["worktree", "add"] + mode + ["--", path, target]),
-            timeout: 600
-        )
+        try git.run(in: repository, ["worktree", "add"] + mode + ["--", path, target], timeout: 600)
     }
 }
 
@@ -93,6 +92,10 @@ extension Problem {
     init(_ error: any Error) {
         if let problem = error as? Problem {
             self = problem
+            return
+        }
+        if let own = error as? Git.OwnPrograms {
+            self = .git("programs named in its settings: " + own.settings.joined(separator: ", "))
             return
         }
         if let failure = error as? Command.Failure {

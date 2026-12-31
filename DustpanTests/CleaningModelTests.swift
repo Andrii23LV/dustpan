@@ -181,6 +181,21 @@ private struct Demo {
         #expect(demo.cleaning.focusedFinding?.id == left.id)
     }
 
+    @Test func `FR-109 when git refuses to put a worktree back, the history says what to do`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        demo.cleaning.selected = [try demo.finding("api-gateway / feat-billing").id]
+        try await demo.clean()
+        let settings = demo.workspace.home + "/Work/api-gateway/.git/config"
+        let text = try String(contentsOfFile: settings, encoding: .utf8)
+        try (text + "[filter \"x\"]\n\tsmudge = cat\n").write(toFile: settings, atomically: true, encoding: .utf8)
+        await demo.history.restore(try #require(demo.history.lastUndoable).entries)
+        let entries = try #require(demo.history.operations.first).entries
+        #expect(entries.map { $0.restoreAdvice != nil } == entries.map { $0.kind == .worktree })
+        #expect(!demo.exists("Work/worktrees/api-gateway-feat-billing"))
+    }
+
     @Test func `FR-506 a worktree whose place is taken comes back next to it`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

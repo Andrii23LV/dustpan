@@ -51,7 +51,12 @@ package struct WorktreeRules {
         }
 
         var blockers: [Blocker] = []
-        let state = try git.status(of: path)
+        var state = (changed: 0, ignored: [String]())
+        do {
+            state = try git.status(of: path)
+            // It may have settings of its own, and git works from there.
+            try git.checkPrograms(of: repository)
+        } catch is Git.OwnPrograms { blockers.append(.ownPrograms) }
         if state.changed > 0 { blockers.append(.changedFiles(state.changed)) }
         let hidden = try git.hiddenFiles(of: path)
         if hidden > 0 { blockers.append(.hiddenChanges(hidden)) }

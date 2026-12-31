@@ -15,6 +15,9 @@ package struct Command: Sendable {
     /// `false` lets the program finish when the task is cancelled: "Stop" never cuts an action in half (FR-701).
     package var isCancellable = true
 
+    /// Far more than the list of files of a huge repository.
+    private static let largestAnswer = 64 << 20
+
     package init(_ executable: String, environment: [String: String] = [:]) {
         self.executable = executable
         self.environment = environment
@@ -27,7 +30,9 @@ package struct Command: Sendable {
         timeout: TimeInterval = 30,
         accepting: Set<Int32> = [0]
     ) throws -> (output: Data, status: Int32) {
-        let end = try start(arguments, timeout: timeout)
+        let end = try start(arguments, timeout: timeout, limit: Self.largestAnswer)
+        // The program was stopped, like one that hangs.
+        guard !end.isFull else { throw Failure(status: end.status, message: "Too much output", isTimeout: true) }
         guard !end.isTimeout, end.isExit, accepting.contains(end.status) else {
             let message = String(decoding: end.errors ?? Data(), as: UTF8.self)
             throw Failure(status: end.status, message: String(message.prefix(2000)), isTimeout: end.isTimeout)
@@ -82,7 +87,8 @@ package struct Command: Sendable {
             .merging(environment) { $1 }
         process.standardInput = input
         let output = Collector(limit: limit)
-        let errors = Collector(limit: .max)
+        // The rest is dropped: nobody reads more, and it is no reason to stop the program.
+        let errors = Collector(limit: 1 << 20)
         process.standardOutput = output.pipe
         process.standardError = errors.pipe
         let ended = DispatchSemaphore(value: 0)

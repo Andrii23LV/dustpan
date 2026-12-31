@@ -332,3 +332,34 @@ func `FR-206 a container that is not stopped cannot be chosen`(status: String) a
 extension Executor {
     fileprivate func forgetResults() throws { try journal.execute("UPDATE entry SET state='intended'") }
 }
+
+@Test func `FR-201 after a crash only the local Docker is asked`() async throws {
+    let docker = try DockerFixture()
+    let volume = DockerItem(kind: .volume, id: "data", name: "data")
+    do {
+        let journal = try Journal(path: docker.fixture.database)
+        let item = Item(
+            kind: .dockerVolume,
+            path: "data",
+            size: 0,
+            guaranteedSize: 0,
+            identity: FileIdentity(volumeID: 0, fileID: 0, size: 0, modifiedAt: .distantPast),
+            reason: .unusedInDocker
+        )
+        _ = try journal.addIntent(
+            item,
+            linkCount: 1,
+            docker: DockerRecord(context: "server", item: volume),
+            operation: try journal.addOperation(.delete, at: .now),
+            volumeUUID: "",
+            at: .now
+        )
+    }
+    let entries = try await docker.executor().history().flatMap(\.entries)
+    #expect(entries.map(\.state) == [.unknown])
+    #expect(try !docker.demo.commands().contains { $0.contains("server") })
+}
+
+@Test func `SAFE-012 a digest like an option gets no command to copy`() {
+    #expect(DockerItem(kind: .image, id: "a", digests: ["--all", "node@sha256:0"]).pullReferences == ["node@sha256:0"])
+}

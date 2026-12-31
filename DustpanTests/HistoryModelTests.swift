@@ -213,7 +213,8 @@ nonisolated private final class Broken: @unchecked Sendable { var value = true }
     ]
     let blockers: [Blocker] = [
         .changedFiles(2), .hiddenChanges(2), .unpushedCommits(2), .noRemote, .locked, .nestedRepository,
-        .unfinishedOperation, .folderMissing, .noLockfile, .trackedByGit, .active(days: 0), .active(days: 3),
+        .unfinishedOperation, .folderMissing, .ownPrograms, .noLockfile, .trackedByGit, .active(days: 0),
+        .active(days: 3),
         .unknownActivity, .inUse(by: "x"), .cloudOnly, .unreadable,
         .backgroundItem,
     ]
@@ -226,4 +227,25 @@ nonisolated private final class Broken: @unchecked Sendable { var value = true }
     var days = Reason.projectInactive(days: 2).text
     days.locale = Locale(identifier: "uk")
     #expect(String(localized: days) == "Проєкт не змінювався 2 дні")
+}
+
+@Test func `SAFE-012 a copied command is safe to paste`() throws {
+    #expect("visual-studio-code@1.2".shellQuoted == "visual-studio-code@1.2")
+    #expect("localhost:5000/a_b@sha256:0f".shellQuoted == "localhost:5000/a_b@sha256:0f")
+    for name in ["a; touch x", "$(id)", "it's `id`", "", "~", "é"] {
+        let shell = Process()
+        let pipe = Pipe()
+        shell.executableURL = URL(filePath: "/bin/zsh")
+        shell.arguments = ["-fc", "printf %s " + (try #require(name.shellQuoted))]
+        shell.standardOutput = pipe
+        try shell.run()
+        let output = try pipe.fileHandleForReading.readToEnd() ?? Data()
+        #expect(String(decoding: output, as: UTF8.self) == name)
+    }
+}
+
+/// A terminal takes control characters for keys before the shell sees the quotes.
+@Test(arguments: ["a\u{15}touch x\nb", "a\nb", "a\u{1b}[201~", "a\u{202e}b"])
+func `SAFE-012 a name with hidden characters gets no command to copy`(name: String) {
+    #expect(name.shellQuoted == nil)
 }

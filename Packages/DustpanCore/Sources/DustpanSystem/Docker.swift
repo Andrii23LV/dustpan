@@ -244,7 +244,7 @@ package struct Docker: Sendable {
         // The builder has the name of the context. Another one may be on another computer.
         let builder = ["buildx", "history"]
         let records = try lines(ask(context, builder + ["ls", "--builder", context, "--format", "{{.Ref}}"]))
-            .map { $0.split(separator: "/").last.map(String.init) ?? $0 }
+            .map { $0.split(separator: "/").last.map(String.init) ?? $0 }.filter { !$0.hasPrefix("-") }
         let found = Results<String>()
         DispatchQueue.concurrentPerform(iterations: min(6, records.count)) { worker in
             for index in stride(from: worker, to: records.count, by: 6) {
@@ -271,6 +271,14 @@ package struct Docker: Sendable {
         try command.run(["--context", context] + arguments, timeout: timeout).output
     }
 
+    /// A name that would be taken for an option never reaches Docker. It gives no such names itself.
+    package static func checked(_ names: [String]) throws -> [String] {
+        if let name = names.first(where: { $0.isEmpty || $0.hasPrefix("-") }) {
+            throw Command.Failure(status: 0, message: "Unexpected name “\(name)”")
+        }
+        return names
+    }
+
     private func lines(_ data: Data) -> [String] {
         String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
     }
@@ -278,7 +286,7 @@ package struct Docker: Sendable {
     /// Something may disappear between the list and this question. Then Docker still answers about the rest.
     private func inspect<Record: Decodable>(_ context: String, _ kind: String, _ ids: [String]) throws -> [Record] {
         guard !ids.isEmpty else { return [] }
-        let arguments = ["--context", context, kind, "inspect", "--format", "{{json .}}"] + ids
+        let arguments = ["--context", context, kind, "inspect", "--format", "{{json .}}"] + (try Self.checked(ids))
         let answer = try command.run(arguments, timeout: 60, accepting: [0, 1])
         let records = lines(answer.output)
         guard answer.status == 0 || !records.isEmpty else { return try missing(context) }
@@ -317,7 +325,7 @@ package struct Docker: Sendable {
         let unit = text.dropFirst(number.count).prefix { $0.isLetter }
         let factors: [String: Double] = ["B": 1, "kB": 1e3, "KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12]
         guard let value = Double(number), let factor = factors[String(unit)] else { return 0 }
-        return Int64((value * factor).rounded())
+        return Int64(exactly: (value * factor).rounded()) ?? 0
     }
 
     /// Three formats: "2026-12-17T11:54:16.123Z", "…+02:00" and "2026-12-16 22:05:12.055 +0000 UTC".

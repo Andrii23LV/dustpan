@@ -153,7 +153,7 @@ private struct AppDetails: View {
                         }
                     }
                     leftovers(of: finding)
-                    if let cask = finding.app?.cask { homebrew(cask) }
+                    if let cask = finding.app?.cask?.shellQuoted { homebrew(cask) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -115,6 +115,12 @@ private func day(_ days: Int) -> Date { Date.now - Double(days) * 86_400 }
         atPath: fixture.home + "/Caskroom/unity-hub/3.1/Unity Hub.app",
         withDestinationPath: fixture.home + "/Applications/Unity Hub.app"
     )
+    // Its name would be an option in the command that the user copies (SAFE-012).
+    try fixture.write("Caskroom/--force/1/readme")
+    try FileManager.default.createSymbolicLink(
+        atPath: fixture.home + "/Caskroom/--force/1/Other.app",
+        withDestinationPath: fixture.home + "/Applications/Other.app"
+    )
     let findings = await fixture.apps().all()
     #expect(findings.map(\.app?.cask) == [nil, "unity-hub"])
 }

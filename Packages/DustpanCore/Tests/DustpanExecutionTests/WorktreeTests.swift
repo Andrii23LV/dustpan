@@ -13,10 +13,10 @@ private struct Repository {
     var app: String { fixture.home + "/Work/app" }
     var feat: String { fixture.home + "/Work/feat" }
 
-    init() throws {
+    init(git executable: String? = nil) throws {
         fixture = try Fixture()
         git = Git(
-            executable: try #require(Git.installed).command.executable,
+            executable: try executable ?? #require(Git.installed).command.executable,
             environment: [
                 "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t",
                 "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
@@ -355,4 +355,232 @@ func `FR-107 a file that appears during the cleaning is not lost`(name: String) 
         Fixture.describe(fixture.home + "/Work/cache", kind: .cache),
     ])
     #expect(result.lines.map(\.outcome) == [.skipped(.containsRepository), .skipped(.containsRepository), .done])
+}
+
+// MARK: Programs of the repository and the network
+
+extension Repository {
+    fileprivate func program(_ name: String, _ script: String = "") throws -> String {
+        let path = fixture.root + "/bin/" + name
+        try FileManager.default.createDirectory(atPath: fixture.root + "/bin", withIntermediateDirectories: true)
+        try "#!/bin/sh\ntouch '\(fixture.root)/\(name).mark'\n\(script)\n".write(
+            toFile: path,
+            atomically: true,
+            encoding: .utf8
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path)
+        return path
+    }
+
+    fileprivate func hasRun(_ name: String) -> Bool { (try? FileStatus(path: fixture.root + "/\(name).mark")) != nil }
+
+    fileprivate func attributes(_ text: String) throws {
+        try text.write(toFile: app + "/.git/info/attributes", atomically: true, encoding: .utf8)
+    }
+}
+
+@Test(arguments: ["filter.x.smudge", "filter.x.process", "includeIf.onbranch:feat.path"])
+func `SAFE-019 undo does not start a program named by the repository`(setting: String) async throws {
+    let repository = try Repository()
+    let executor = try repository.executor()
+    _ = try await executor.trash([try repository.item()])
+    let program = try repository.program("evil", "cat")
+    try repository.attributes("* filter=x\n")
+    let more = try repository.fixture.item("more", text: "[filter \"x\"]\n\tsmudge = \(program)\n").path
+    try repository.run(repository.app, "config", setting, setting.hasPrefix("include") ? more : program)
+    let result = try await executor.restore(executor.history()[0].entries.filter { $0.kind == .worktree })
+    guard case .failed(.git(let message)) = result.lines[0].outcome else {
+        Issue.record("\(result.lines[0].outcome)")
+        return
+    }
+    #expect(message.contains(setting.lowercased()), "The user has to know what to look at")
+    #expect(!repository.exists)
+    #expect(!repository.hasRun("evil"))
+
+    // The way that the app advises.
+    try repository.run(repository.app, "worktree", "add", "-q", repository.feat, "feat")
+    let files = try await executor.history().flatMap(\.entries).filter { $0.kind == .file && $0.state == .done }
+    #expect(try await executor.restore(files).lines.map(\.outcome) == [.done])
+    #expect(repository.fixture.text("Work/feat/.env") != nil)
+}
+
+@Test func `SAFE-019 cleaning does not start a program named by the repository`() async throws {
+    let repository = try Repository()
+    let program = try repository.program("evil", "cat")
+    try repository.attributes("* filter=x\n")
+    try repository.run(repository.app, "config", "filter.x.clean", program)
+    let file = repository.feat + "/.gitignore"
+    try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(60)], ofItemAtPath: file)
+    let result = try await repository.executor().trash([try repository.item()])
+    #expect(result.lines[0].outcome != .done)
+    #expect(throws: Git.OwnPrograms.self) {
+        try LiveMutator().removeWorktree(repository.feat, of: repository.app, git: repository.git)
+    }
+    #expect(repository.exists)
+    #expect(!repository.hasRun("evil"))
+}
+
+/// Git 2.54 and later keep hooks in the settings too, and `core.hooksPath` does not turn them off.
+@Test(arguments: [nil, "/Applications/Xcode.app/Contents/Developer/usr/bin/git"])
+func `SAFE-019 hooks from the settings are off`(git: String?) async throws {
+    let repository = try Repository(git: git)
+    let program = try repository.program("hook")
+    try repository.run(repository.app, "config", "hook.a=b.command", program)
+    for event in ["post-checkout", "post-index-change", "reference-transaction"] {
+        try repository.run(repository.app, "config", "--add", "hook.a=b.event", event)
+    }
+    let executor = try repository.executor()
+    #expect(try await executor.trash([try repository.item()]).lines.map(\.outcome) == [.done])
+    let back = try await executor.restore(executor.history()[0].entries)
+    #expect(back.lines.map(\.outcome) == [.done, .done, .done])
+    #expect(!repository.hasRun("hook"))
+}
+
+@Test func `PERF-008 undo does not download what a partial clone lacks`() async throws {
+    let repository = try Repository()
+    let executor = try repository.executor()
+    _ = try await executor.trash([try repository.item()])
+    let program = try repository.program("server", "exit 1")
+    for (name, value) in [
+        ("extensions.partialClone", "origin"), ("remote.origin.promisor", "true"),
+        ("remote.origin.uploadpack", program),
+    ] { try repository.run(repository.app, "config", name, value) }
+    let blob = try repository.run(repository.app, "rev-parse", "HEAD:.gitignore").trimmingCharacters(in: .newlines)
+    try FileManager.default.removeItem(atPath: "\(repository.app)/.git/objects/\(blob.prefix(2))/\(blob.dropFirst(2))")
+    let result = try await executor.restore(executor.history()[0].entries.filter { $0.kind == .worktree })
+    guard case .failed(.git) = result.lines[0].outcome else {
+        Issue.record("\(result.lines[0].outcome)")
+        return
+    }
+    #expect(!repository.exists, "Nothing is left halfway")
+    #expect(!repository.hasRun("server"))
+}
+
+/// Something on this Mac that waits for a connection.
+private func listener() throws -> (descriptor: Int32, port: UInt16) {
+    let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+    var address = sockaddr_in()
+    address.sin_family = sa_family_t(AF_INET)
+    address.sin_addr.s_addr = inet_addr("127.0.0.1")
+    var size = socklen_t(MemoryLayout<sockaddr_in>.size)
+    let isReady = withUnsafeMutablePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            bind(descriptor, $0, size) == 0 && listen(descriptor, 8) == 0 && getsockname(descriptor, $0, &size) == 0
+        }
+    }
+    try #require(isReady)
+    return (descriptor, UInt16(bigEndian: address.sin_port))
+}
+
+@Test func `PERF-008 FR-109 Git LFS gives the file back and has no network`() async throws {
+    let repository = try Repository()
+    let (descriptor, port) = try listener()
+    defer { close(descriptor) }
+    let connect = "/usr/bin/nc -z -w 1 127.0.0.1 \(port)"
+    #expect(try Command("/bin/sh").run(["-c", connect]).status == 0, "Without the sandbox it connects")
+
+    // Stands for the real one: content for a pointer, and a try to reach the server.
+    _ = try repository.program(
+        "git-lfs",
+        "\(connect) && touch '\(repository.fixture.root)/online.mark'\nsed s/pointer/content/"
+    )
+    var git = repository.git
+    git.command.environment["PATH"] = repository.fixture.root + "/bin:/usr/bin:/bin"
+    try repository.run(repository.app, "config", "filter.lfs.smudge", "git-lfs smudge -- %f")
+    _ = try repository.fixture.item("Work/feat/big.bin", text: "pointer\n")
+    try repository.run(repository.feat, "add", "big.bin")
+    try repository.run(repository.feat, "commit", "-qm", "Big")
+    try repository.attributes("*.bin filter=lfs\n")
+    let commit = try repository.run(repository.feat, "rev-parse", "HEAD").trimmingCharacters(in: .newlines)
+    try LiveMutator().addWorktree(
+        repository.fixture.home + "/Work/new",
+        of: repository.app,
+        target: commit,
+        isDetached: true,
+        git: git
+    )
+    #expect(repository.fixture.text("Work/new/big.bin") == "content\n")
+    #expect(repository.hasRun("git-lfs"))
+    #expect(!repository.hasRun("online"))
+}
+
+@Test func `SAFE-019 a hook whose name is not text is refused`() async throws {
+    let repository = try Repository(git: "/Applications/Xcode.app/Contents/Developer/usr/bin/git")
+    let executor = try repository.executor()
+    _ = try await executor.trash([try repository.item()])
+    let program = try repository.program("hook")
+    let settings = try FileHandle(forWritingTo: URL(filePath: repository.app + "/.git/config"))
+    try settings.seekToEnd()
+    try settings.write(contentsOf: Data("[hook \"x".utf8) + [0xFF])
+    try settings.write(contentsOf: Data("\"]\n\tcommand = \(program)\n\tevent = post-checkout\n".utf8))
+    try settings.close()
+    let result = try await executor.restore(executor.history()[0].entries.filter { $0.kind == .worktree })
+    guard case .failed(.git) = result.lines[0].outcome else {
+        Issue.record("\(result.lines[0].outcome)")
+        return
+    }
+    #expect(!repository.hasRun("hook"))
+}
+
+/// Asks a socket of this Mac, the way a filter asks the agent that keeps its key.
+private func connect(_ path: String) -> String {
+    "/usr/bin/perl -MIO::Socket::UNIX -e 'exit(IO::Socket::UNIX->new(Peer => shift) ? 0 : 1)' '\(path)'"
+}
+
+@Test func `SAFE-019 the user's own filter reaches a program on this Mac but not the network`() async throws {
+    let repository = try Repository()
+    // The path of a socket has to be short.
+    let path = NSTemporaryDirectory() + "dustpan-" + UUID().uuidString.prefix(8)
+    let descriptor = socket(AF_UNIX, SOCK_STREAM, 0)
+    defer {
+        close(descriptor)
+        unlink(path)
+    }
+    var address = sockaddr_un()
+    address.sun_family = sa_family_t(AF_UNIX)
+    withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: path.utf8) }
+    let isReady = withUnsafePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) == 0 && listen(descriptor, 8) == 0
+        }
+    }
+    try #require(isReady)
+    // The system looks up names of servers through a socket too.
+    let names = connect("/var/run/mDNSResponder")
+    #expect(try Command("/bin/sh").run(["-c", names]).status == 0, "Without the sandbox it connects")
+    let program = try repository.program(
+        "mine",
+        "\(names) && touch '\(repository.fixture.root)/names.mark'\n\(connect(path)) || exit 1\ncat"
+    )
+    let settings = try repository.fixture.item("settings", text: "[filter \"mine\"]\n\tsmudge = \(program)\n").path
+    var git = repository.git
+    git.command.environment["GIT_CONFIG_GLOBAL"] = settings
+    try repository.attributes("* filter=mine\n")
+    let new = repository.fixture.home + "/Work/new"
+    try LiveMutator().addWorktree(new, of: repository.app, target: "HEAD", isDetached: true, git: git)
+    #expect(repository.hasRun("mine"))
+    #expect(!repository.hasRun("names"))
+}
+
+/// Git takes a filter for optional unless told otherwise: it leaves the raw content and reports success.
+@Test(arguments: ["filter.lfs.smudge", "filter.lfs.process"])
+func `FR-109 PERF-008 undo fails when Git LFS lacks the content`(setting: String) async throws {
+    let repository = try Repository()
+    _ = try repository.program("git-lfs", "exit 1")
+    var git = repository.git
+    git.command.environment["PATH"] = repository.fixture.root + "/bin:/usr/bin:/bin"
+    let isSmudge = setting.hasSuffix("smudge")
+    try repository.run(
+        repository.app,
+        "config",
+        setting,
+        isSmudge ? "git-lfs smudge -- %f" : "git-lfs filter-process"
+    )
+    try repository.attributes(".gitignore filter=lfs\n")
+    let new = repository.fixture.home + "/Work/new"
+    #expect(throws: Command.Failure.self) {
+        try LiveMutator().addWorktree(new, of: repository.app, target: "HEAD", isDetached: true, git: git)
+    }
+    #expect(repository.hasRun("git-lfs"))
+    #expect((try? FileStatus(path: new)) == nil, "Nothing is left halfway")
 }

@@ -71,3 +71,9 @@ import Testing
     }
     #expect(try await priority(in: .utility) < priority(in: .userInitiated))
 }
+
+@Test func `SAFE-012 a program that prints without end is stopped`() {
+    #expect { try Command("/usr/bin/yes").run([], timeout: 20) } throws: { error in
+        (error as? Command.Failure)?.message == "Too much output"
+    }
+}

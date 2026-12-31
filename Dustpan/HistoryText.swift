@@ -88,6 +88,13 @@ extension HistoryEntry {
         return "\(parent) / \(name)"
     }
 
+    /// Git downloads nothing and starts no programs for Dustpan, but the user may let it (FR-109).
+    var restoreAdvice: LocalizedStringResource? {
+        guard kind == .worktree, state == .failed, case .git = problem else { return nil }
+        return
+            "Dustpan runs git without a network and without programs from the repository. If you trust it, make the worktree with git worktree add in a terminal, then put its files back here"
+    }
+
     var stateText: LocalizedStringResource? {
         switch state {
         case .done: problem?.text ?? (docker == nil ? nil : "Deleted")

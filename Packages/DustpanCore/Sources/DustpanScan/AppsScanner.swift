@@ -172,7 +172,8 @@ public struct AppsScanner: Sendable {
         let files = FileManager.default
         var result: [String: String] = [:]
         for room in caskrooms {
-            for cask in (try? files.contentsOfDirectory(atPath: room)) ?? [] {
+            // Its name goes into a command that the user copies, and there it must not become an option (SAFE-012).
+            for cask in (try? files.contentsOfDirectory(atPath: room)) ?? [] where !cask.hasPrefix("-") {
                 for version in (try? files.contentsOfDirectory(atPath: "\(room)/\(cask)")) ?? []
                 where !version.hasPrefix(".") {
                     let folder = "\(room)/\(cask)/\(version)"

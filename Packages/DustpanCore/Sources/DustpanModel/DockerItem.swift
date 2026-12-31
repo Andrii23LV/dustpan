@@ -65,7 +65,10 @@ public struct DockerItem: Identifiable, Hashable, Codable, Sendable {
 
     /// What `docker pull` needs to get exactly this image again. Empty when it cannot help (FR-214, FR-215).
     /// All of them: a name given on this Mac looks the same as the one from a registry.
-    public var pullReferences: [String] { kind == .image && !isBuiltHere ? digests : [] }
+    /// The commands are copied, and there a name must not become an option (SAFE-012).
+    public var pullReferences: [String] {
+        kind == .image && !isBuiltHere ? digests.filter { !$0.hasPrefix("-") } : []
+    }
 
     /// Every name Docker knows the image by. Without them all gone the image stays (FR-210).
     public var references: [String] {

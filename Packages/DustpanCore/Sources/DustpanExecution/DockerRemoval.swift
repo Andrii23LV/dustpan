@@ -132,6 +132,8 @@ extension Executor {
     static func recoverDocker(_ journal: Journal, _ docker: Docker?) throws {
         for entry in try journal.operations().flatMap(\.entries) where entry.state == .intended {
             guard let record = entry.docker else { continue }
+            // The name may belong to another computer by now (FR-201).
+            let docker = docker?.state() == .ready(context: record.context) ? docker : nil
             switch presence(of: record.item, context: record.context, docker: docker) {
             case .there: try journal.update(entry.id, state: .skipped, problem: .interrupted, at: .now)
             case .gone: try journal.update(entry.id, state: .done, at: .now)

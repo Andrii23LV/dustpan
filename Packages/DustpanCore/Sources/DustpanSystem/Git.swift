@@ -11,6 +11,11 @@ package struct Git: Sendable {
         package var isBare = false
     }
 
+    /// The settings of the repository name programs that git would start (SAFE-019).
+    package struct OwnPrograms: Error {
+        package var settings: [String]
+    }
+
     package var command: Command
 
     /// For the executor.
@@ -44,6 +49,91 @@ package struct Git: Sendable {
             + arguments
     }
 
+    /// Git must not reach the network, not even through a program that `.git/config` names (PERF-008, SAFE-019).
+    private static let offline = [
+        // In a partial clone git would download what a question needs.
+        "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "none",
+        // Git LFS would ask these before it connects.
+        "GIT_SSH_COMMAND": "/usr/bin/false", "GIT_ASKPASS": "/usr/bin/false",
+    ]
+
+    /// What `git lfs install --local` writes, now and in older versions.
+    private static let standard: Set = [
+        "git-lfs clean -- %f", "git-lfs clean %f", "git-lfs smudge -- %f", "git-lfs smudge %f",
+        "git-lfs smudge --skip -- %f", "git-lfs smudge --skip %f", "git-lfs filter-process",
+        "git-lfs filter-process --skip",
+    ]
+
+    /// Hooks can be turned off by name. Without a filter the files would have another content, so there it is all or nothing.
+    /// A condition of `includeIf` may be false here and true in a new worktree, so it is not asked what is behind it.
+    /// - Parameter isCheckout: git writes files, and a filter that fails must not leave raw content behind.
+    /// - Returns: what else has to be in the environment of a command that works in `folder`.
+    private func withoutPrograms(_ folder: String, isCheckout: Bool = false) throws -> [String: String] {
+        let names =
+            #"^(filter\..*\.(clean|smudge|process)|includeif\..*\.path|hook\..*\.command"#
+            + #"|lfs\.(standalonetransferagent|extension\..*\.(clean|smudge)|customtransfer\..*\.(path|args)))$"#
+        let text = try ask(folder, "config", "--null", "--show-scope", "--get-regexp", names, accepting: [0, 1]).text
+        let fields = text.split(separator: "\0", omittingEmptySubsequences: false).dropLast()
+        guard fields.count.isMultiple(of: 2) else { throw Command.Failure(status: 0, message: "Unclear git config") }
+        var own: [String] = []
+        // The value comes last, so an empty one clears the list of helpers.
+        var values = [("credential.helper", "")]
+        if isCheckout { values.append(("lfs.skipdownloaderrors", "false")) }
+        for index in stride(from: 0, to: fields.count, by: 2) {
+            let setting = fields[index + 1].split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
+            let name = String(setting[0])
+            if name.unicodeScalars.contains("\u{FFFD}") {
+                // Not text, so the setting that turns the hook off would have another name.
+                own.append(name)
+            } else if name.hasPrefix("hook.") {
+                values.append((String(name.dropLast("command".count)) + "enabled", "false"))
+            } else if !["system", "global"].contains(fields[index]),
+                setting.count == 1 || !Self.standard.contains(String(setting[1])) || !name.hasPrefix("filter.lfs.")
+            {
+                own.append(name)
+            } else if isCheckout, name.hasSuffix(".smudge") || name == "filter.lfs.process" {
+                values.append((name[..<name.lastIndex(of: ".")!] + ".required", "true"))
+            }
+        }
+        guard own.isEmpty else { throw OwnPrograms(settings: own) }
+        // Not "-c": a name may contain "=".
+        var environment = Self.offline.merging(["GIT_CONFIG_COUNT": String(values.count)]) { $1 }
+        for (index, value) in values.enumerated() {
+            environment["GIT_CONFIG_KEY_\(index)"] = value.0
+            environment["GIT_CONFIG_VALUE_\(index)"] = value.1
+        }
+        return environment
+    }
+
+    /// Whether `run` would refuse to work in the repository.
+    package func checkPrograms(of repository: String) throws { _ = try withoutPrograms(repository) }
+
+    /// Programs of this Mac may be asked, for example the agent that keeps the key of a filter.
+    /// The last rule is for names of servers: the system looks them up through a socket too.
+    private static let sandbox = """
+        (version 1)(allow default)(deny network*)(allow network* (local unix-socket) (remote unix-socket))\
+        (deny network* (remote unix-socket (path-literal "/private/var/run/mDNSResponder")))
+        """
+
+    /// For the commands of the executor, which may start filters. The system keeps them and everything they start offline.
+    /// - Parameter worktree: the one the command removes; `nil` when it makes a new one.
+    package func run(
+        in repository: String,
+        worktree: String? = nil,
+        _ arguments: [String],
+        timeout: TimeInterval
+    ) throws {
+        var command = command
+        if let worktree { _ = try withoutPrograms(worktree) }
+        command.environment.merge(try withoutPrograms(repository, isCheckout: worktree == nil)) { $1 }
+        let git = command.executable
+        command.executable = "/usr/bin/sandbox-exec"
+        _ = try command.run(
+            ["-p", Self.sandbox, git] + Self.arguments(in: repository, arguments),
+            timeout: timeout
+        )
+    }
+
     private func ask(_ folder: String, _ arguments: String..., accepting: Set<Int32> = [0]) throws -> (
         text: String, status: Int32
     ) {
@@ -53,9 +143,17 @@ package struct Git: Sendable {
     private func ask(_ folder: String, _ arguments: [String], accepting: Set<Int32>) throws -> (
         text: String, status: Int32
     ) {
+        try ask(folder, arguments, environment: Self.offline, accepting: accepting)
+    }
+
+    private func ask(
+        _ folder: String,
+        _ arguments: [String],
+        environment: [String: String],
+        accepting: Set<Int32> = [0]
+    ) throws -> (text: String, status: Int32) {
         var command = command
-        // In a partial clone git would download what a question needs (PERF-008). Undo still may.
-        command.environment["GIT_NO_LAZY_FETCH"] = "1"
+        command.environment.merge(environment) { $1 }
         let result = try command.run(Self.arguments(in: folder, arguments), accepting: accepting)
         return (String(decoding: result.output, as: UTF8.self), result.status)
     }
@@ -70,11 +168,13 @@ package struct Git: Sendable {
         for field in text.split(separator: "\0", omittingEmptySubsequences: true) {
             let pair = field.split(separator: " ", maxSplits: 1).map(String.init)
             let value = pair.count > 1 ? pair[1] : ""
-            if pair[0] == "worktree" {
+            if pair[0] == "worktree", value.hasPrefix("/") {
                 records.append(WorktreeRecord(path: value))
                 continue
             }
-            guard !records.isEmpty else { continue }
+            guard !records.isEmpty, pair[0] != "HEAD" || Self.isCommit(value) else {
+                throw Command.Failure(status: 0, message: "Unclear list of worktrees")
+            }
             let last = records.count - 1
             switch pair[0] {
             case "HEAD": records[last].commit = value
@@ -87,16 +187,19 @@ package struct Git: Sendable {
         return records
     }
 
+    private static func isCommit(_ text: String) -> Bool { text.wholeMatch(of: /[0-9a-f]{40}([0-9a-f]{24})?/) != nil }
+
     /// Changed and untracked files, and the ignored ones. A folder ends with a slash.
+    /// Git reads the files through the filters of the repository, so this question comes with a check (SAFE-019).
     package func status(of worktree: String) throws -> (changed: Int, ignored: [String]) {
         let text = try ask(
             worktree,
-            "status",
-            "--porcelain",
-            "-z",
-            "--untracked-files=normal",
-            "--ignored=traditional",
-            "--no-renames"
+            [
+                "status", "--porcelain", "-z", "--untracked-files=normal", "--ignored=traditional", "--no-renames",
+                // Otherwise a second git would run inside, with the settings of the submodule.
+                "--ignore-submodules=dirty",
+            ],
+            environment: withoutPrograms(worktree)
         ).text
         var changed = 0
         var ignored: [String] = []
@@ -117,7 +220,9 @@ package struct Git: Sendable {
     /// `nil` without a remote.
     package func unpushedCommits(of worktree: String) throws -> Int? {
         guard try !line(ask(worktree, "remote").text).isEmpty else { return nil }
-        return Int(line(try ask(worktree, "rev-list", "--count", "HEAD", "--not", "--remotes").text))
+        let count = Int(line(try ask(worktree, "rev-list", "--count", "HEAD", "--not", "--remotes").text))
+        guard let count else { throw Command.Failure(status: 0, message: "Unclear number of commits") }
+        return count
     }
 
     /// The private folder of this worktree inside the repository.
@@ -206,18 +311,20 @@ package struct Git: Sendable {
             worktree,
             "symbolic-ref",
             "--quiet",
-            "--short",
             "refs/remotes/origin/HEAD",
             accepting: [0, 1, 128]
         )
         guard main.status == 0 else { return nil }
+        // The full name: a short one may look like an option.
         let name = line(main.text)
+        guard name.hasPrefix("refs/remotes/") else { return nil }
         let answer = try ask(worktree, "merge-base", "--is-ancestor", "HEAD", name, accepting: [0, 1, 128])
-        return answer.status == 0 ? name : nil
+        return answer.status == 0 ? String(name.dropFirst("refs/remotes/".count)) : nil
     }
 
     package func hasCommit(_ commit: String, in repository: String) throws -> Bool {
-        try ask(repository, "cat-file", "-e", commit + "^{commit}", accepting: [0, 1, 128]).status == 0
+        try Self.isCommit(commit)
+            && ask(repository, "cat-file", "-e", commit + "^{commit}", accepting: [0, 1, 128]).status == 0
     }
 
     /// The commit a local branch points at.

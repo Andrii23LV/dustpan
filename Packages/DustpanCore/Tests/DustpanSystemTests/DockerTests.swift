@@ -58,3 +58,18 @@ func `FR-201 another computer is never asked`(endpoint: String) throws {
     defer { try? FileManager.default.removeItem(atPath: docker.command.executable) }
     #expect(docker.state(host: nil) == .unavailable("broken config"))
 }
+
+@Test func `SAFE-012 a name like an option never reaches Docker`() throws {
+    // The script would answer with "unexpected".
+    let docker = try docker(context: ":", version: ":")
+    for name in ["--help", ""] {
+        #expect { try docker.volumes("local", names: [name]) } throws: { error in
+            (error as? Command.Failure)?.message.contains("Unexpected name") == true
+        }
+    }
+}
+
+@Test func `SAFE-012 an impossible size does not stop the app`() {
+    #expect(Docker.bytes("99999999999999999999GB") == 0)
+    #expect(Docker.bytes("2.5GB") == 2_500_000_000)
+}
