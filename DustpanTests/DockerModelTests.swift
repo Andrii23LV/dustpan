@@ -40,6 +40,17 @@ import Testing
         func remove() { try? FileManager.default.removeItem(at: workspace.folder) }
     }
 
+    @Test func `FR-010 FR-205 all rows are selected, but no volume`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        demo.docker.selectAll()
+        #expect(demo.docker.selected == Set(demo.docker.rows.map(\.id)) && !demo.docker.canSelectAll)
+        #expect(demo.docker.selected.isDisjoint(with: demo.docker.volumes.map(\.id)))
+        demo.docker.deselectAll()
+        #expect(demo.docker.selected.isEmpty && !demo.docker.canDeselectAll)
+    }
+
     @Test func `FR-208 nothing is selected after a scan`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

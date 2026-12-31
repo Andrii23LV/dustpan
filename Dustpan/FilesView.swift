@@ -88,7 +88,8 @@ struct FilesView: View {
     private var rows: some View {
         List(selection: $model.focused) {
             ForEach(model.rows) { finding in
-                row(of: finding)
+                // One view for each row: with a bare `if` the list builds all rows at once.
+                HStack(spacing: 0) { row(of: finding) }
                     .padding(.vertical, 4)
                     .tableRow()
                     .accessibilityElement(children: .contain)

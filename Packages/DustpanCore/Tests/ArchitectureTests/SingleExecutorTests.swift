@@ -72,6 +72,17 @@ func `PRV-SAFE-007 Quick Look is called only where the type was checked`() throw
     }
 }
 
+/// Names and contents of files must not get into the system log.
+@Test
+func `PRV-SAFE-006 nothing is logged`() throws {
+    let words = ["Logger(", "os_log", "NSLog", "print(", "dump("]
+    for file in try sources("Dustpan", "Packages/DustpanCore/Sources") {
+        for line in try lines(of: file) where words.contains(where: line.contains) {
+            Issue.record("\(file.lastPathComponent): \(line)")
+        }
+    }
+}
+
 /// Everything else only shows that a file is in iCloud.
 @Test
 func `PRV-SAFE-003 only one button downloads`() throws {

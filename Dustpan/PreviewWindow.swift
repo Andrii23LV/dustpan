@@ -15,6 +15,31 @@ struct PreviewWindow: View {
     @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
+        VStack(spacing: 0) {
+            // The title bar is transparent. With a line at the top nothing scrolls under it.
+            Divider()
+            look
+        }
+        .frame(minWidth: 480, maxWidth: .infinity, minHeight: 360, maxHeight: .infinity)
+        .background { Backdrop() }
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .background {
+            PreviewKeys { key in
+                switch key {
+                case .close: onClose()
+                case .up: list?.moveFocus(by: -1)
+                case .down: list?.moveFocus(by: 1)
+                }
+            }
+        }
+        // Here and not in the main window, which may be closed by now.
+        .onChange(of: list?.hasPreview, initial: true) { _, hasPreview in
+            if hasPreview != true { dismissWindow(id: Self.id) }
+        }
+        .onDisappear(perform: onClose)
+    }
+
+    private var look: some View {
         Group {
             if let finding = (list as? CleaningModel)?.previewed ?? (list as? HistoryModel)?.previewed?.finding {
                 let isBusy = (list as? CleaningModel)?.isBusy ?? false
@@ -52,23 +77,7 @@ struct PreviewWindow: View {
                 Color.clear
             }
         }
-        .frame(minWidth: 480, maxWidth: .infinity, minHeight: 360, maxHeight: .infinity)
-        .background { Backdrop() }
-        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-        .background {
-            PreviewKeys { key in
-                switch key {
-                case .close: onClose()
-                case .up: list?.moveFocus(by: -1)
-                case .down: list?.moveFocus(by: 1)
-                }
-            }
-        }
-        // Here and not in the main window, which may be closed by now.
-        .onChange(of: list?.hasPreview, initial: true) { _, hasPreview in
-            if hasPreview != true { dismissWindow(id: Self.id) }
-        }
-        .onDisappear(perform: onClose)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder private var arrows: some View {

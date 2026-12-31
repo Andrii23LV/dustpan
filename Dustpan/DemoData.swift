@@ -138,6 +138,13 @@
                         if let event { NSApp.postEvent(event, atStart: false) }
                     }
                     try? await Task.sleep(for: .milliseconds(700))
+                case "scrollDown":
+                    // What scrolls must not go under the title bar.
+                    for view in NSApp.keyWindow?.contentView?.descendants ?? [] {
+                        guard let scroll = view as? NSScrollView else { continue }
+                        scroll.contentView.scroll(to: NSPoint(x: 0, y: scroll.contentView.bounds.minY + 90))
+                        scroll.reflectScrolledClipView(scroll.contentView)
+                    }
                 case "change":
                     for finding in cleaning.chosen.prefix(1) {
                         FileManager.default.createFile(atPath: finding.id + "/new.txt", contents: nil)
@@ -168,6 +175,7 @@
                 case "focusHistory": history.focused = history.shownRows.first { $0.kind == .file }?.id
                 case "previewHistory": history.focusedRow.map(history.preview)
                 case "keepLast": files.focusedFinding.map { files.keep($0.items.last!, in: $0) }
+                case "selectAll": for list in [cleaning, files, apps, docker] as [any CheckList] { list.selectAll() }
                 case "clearHistory": await history.clear()
                 case "searchNothing": history.search = "zzz"
                 case "duplicates": files.group = .duplicates

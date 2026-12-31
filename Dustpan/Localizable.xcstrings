@@ -3397,6 +3397,23 @@
         }
       }
     },
+    "Deselect All" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deselect All"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зняти все"
+          }
+        }
+      }
+    },
     "Developer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7707,6 +7724,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вибрати %@"
+          }
+        }
+      }
+    },
+    "Select All" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select All"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибрати все"
           }
         }
       }

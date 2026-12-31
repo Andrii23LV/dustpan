@@ -262,6 +262,8 @@ struct CleaningBar: View {
             } else if let summary = model.summary {
                 SummaryText(summary: summary, failures: model.failures.count)
                 Spacer(minLength: 0)
+                // The result needs the space.
+                SelectionButtons(list: model).labelStyle(.iconOnly)
                 if !summary.moved.isEmpty, let last = history.undoable(summary.operation) {
                     Button(
                         model.failures.isEmpty ? "Put All Back" : "Put Back \(summary.moved.count)",
@@ -290,6 +292,7 @@ struct CleaningBar: View {
                 } else {
                     Text(selection(chosen)).monospacedDigit()
                 }
+                SelectionButtons(list: model)
                 Spacer(minLength: 0)
                 action
             }

@@ -9,6 +9,7 @@ macOS 26+, Swift 6, SwiftUI. No third-party dependencies.
 - `docs/spec.md`: requirements with IDs. The source of truth for behavior.
 - `docs/design/DESIGN.md`: screens, states, texts in Ukrainian and English. Mockups are a guide, not pixels to copy.
 - `docs/architecture.md`: modules, data flow, threat model.
+- `docs/epics/file-preview-spec.md`: the preview, `PRV-*` requirements. `PRV-SAFE-*` rules need a test each, like `SAFE-*`.
 - `docs/decisions/`: why things are the way they are.
 - `docs/plan.md`: milestones and tasks. Work on one task at a time.
 - `docs/local/`: private, git-ignored. Never quote it in public files, commits or tests.

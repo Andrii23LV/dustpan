@@ -63,6 +63,8 @@ struct DustpanApp: App {
         }
     }
 
+    private var checkList: (any CheckList)? { selection == .docker ? docker : active }
+
     private var showsDetails: Binding<Bool> {
         Binding {
             active?.showsDetails ?? false
@@ -147,6 +149,13 @@ struct DustpanApp: App {
                 }
                 .keyboardShortcut(.delete)
                 .disabled(!canRemove)
+                Divider()
+                Button("Select All", systemImage: "checkmark.square") { checkList?.selectAll() }
+                    .keyboardShortcut("a", modifiers: [.command, .shift])
+                    .disabled(cleaning.needsSetup || checkList?.canSelectAll != true)
+                Button("Deselect All", systemImage: "square") { checkList?.deselectAll() }
+                    .keyboardShortcut("a", modifiers: [.command, .option])
+                    .disabled(cleaning.needsSetup || checkList?.canDeselectAll != true)
                 Divider()
                 if selection == .docker {
                     PreviewButton(row: docker.focusedRow, list: docker)

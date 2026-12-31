@@ -90,3 +90,29 @@ struct PreviewButton<List: PreviewList>: View {
         .pointerStyle(.link)
     }
 }
+
+/// A list with checkboxes (FR-010).
+protocol CheckList: AnyObject {
+    var canSelectAll: Bool { get }
+    var canDeselectAll: Bool { get }
+    func selectAll()
+    func deselectAll()
+}
+
+struct SelectionButtons: View {
+    let list: any CheckList
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button("Select All", systemImage: "checkmark.square") { list.selectAll() }
+                .disabled(!list.canSelectAll)
+                .tip(String(localized: "Select All"))
+            Button("Deselect All", systemImage: "square") { list.deselectAll() }
+                .disabled(!list.canDeselectAll)
+                .tip(String(localized: "Deselect All"))
+        }
+        .fixedSize()
+        .controlSize(.regular)
+        .pointerStyle(.link)
+    }
+}

@@ -66,6 +66,43 @@ import Testing
         #expect(demo.files.chosen.isEmpty, "The action takes only what the user sees")
     }
 
+    @Test func `FR-010 all rows of the open tab are selected and deselected`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.files)
+        let files = demo.files
+        #expect(files.canSelectAll && !files.canDeselectAll)
+        files.selectAll()
+        #expect(files.chosen.count == files.rows.count && !files.canSelectAll && files.canDeselectAll)
+        files.group = .duplicates
+        #expect(files.chosen.isEmpty, "The other tab is not touched")
+        files.selectAll()
+        files.deselectAll()
+        #expect(files.chosen.isEmpty)
+        files.group = .oldFiles
+        #expect(files.chosen.count == files.rows.count)
+    }
+
+    @Test func `FR-010 FR-431 only what is on the screen is selected, without leftovers and blocked apps`() async throws
+    {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.apps)
+        let apps = demo.apps
+        let app = try #require(apps.rows.first { !apps.leftovers(of: $0).isEmpty && $0.canBeRemoved })
+        apps.search = app.name
+        apps.selectAll()
+        #expect(apps.selected == [app.id])
+        apps.search = ""
+        apps.selectAll()
+        #expect(apps.selected == Set(apps.rows.filter(\.canBeRemoved).map(\.id)))
+        // What the search hides is deselected too: the action would take it.
+        apps.toggle(apps.leftovers(of: app)[0])
+        apps.search = app.name
+        apps.deselectAll()
+        #expect(apps.selected.isEmpty)
+    }
+
     @Test func `PRV-011 PRV-013 PRV-015 the preview follows the list and picks nothing`() async throws {
         let demo = try Demo()
         defer { demo.remove() }
@@ -241,6 +278,74 @@ import Testing
         let hub = try #require(demo.apps.rows.first { $0.name == "Unity Hub" })
         #expect(hub.app?.cask == "unity-hub")
         #expect(demo.apps.leftovers(of: hub).map(\.name) == ["Application Support", "Caches"])
+    }
+
+    @Test func `FR-003 PRV-PERF-005 the known sum follows the list and what failed`() async throws {
+        let demo = try Demo()
+        try await demo.scan(demo.apps)
+        let apps = demo.apps
+        let hub = try #require(apps.rows.first { $0.name == "Unity Hub" })
+        let stuck = try #require(apps.leftovers(of: hub).first)
+        defer {
+            try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: stuck.id)
+            demo.remove()
+        }
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: stuck.id)
+        let all = apps.removableSize
+        apps.toggle(hub)
+        apps.toggle(stuck)
+        try await demo.clean(apps)
+        #expect(apps.failures.count == 1 && apps.removableSize < all)
+        #expect(apps.removableSize == apps.removable.totalSize, "What failed is still in the list")
+        // A new action forgets the failure, and without its app the leftover is not suggested.
+        apps.toggle(try #require(apps.rows.first { $0.name == "Blender" }))
+        apps.toggle(stuck)
+        try await demo.clean(apps)
+        #expect(apps.removableSize == apps.removable.totalSize)
+        // Only the list changes here.
+        let rest = try #require(apps.rows.first { $0.canBeRemoved })
+        apps.preferences.exclusions = [rest.id]
+        #expect(!apps.findings.contains(rest) && apps.removableSize == apps.removable.totalSize)
+    }
+
+    @Test func `PRV-SAFE-006 the content of a previewed file is not kept anywhere`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        let mark = "mark-\(UUID().uuidString)"
+        let path = demo.workspace.home + "/Downloads/data/dataset-export.csv"
+        let date = try #require(FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date)
+        let file = try FileHandle(forWritingTo: URL(filePath: path))
+        try file.write(contentsOf: Data((mark + "\n").utf8))
+        try file.close()
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path)
+        try await demo.scan(demo.files)
+        let row = try #require(demo.files.rows.first { $0.id == path })
+        for isLarge in [false, true] {
+            let state = PreviewState(row, isLarge: isLarge)
+            await state.load(scale: 2)
+            guard case .text(let text, _, _) = state.content else {
+                Issue.record("The file was not shown")
+                continue
+            }
+            #expect(text.contains(mark))
+        }
+        // The journal, the history and the last result are written after the preview.
+        demo.files.toggle(row)
+        try await demo.clean(demo.files)
+        #expect(!demo.exists("Downloads/data/dataset-export.csv"))
+        var checked = 0
+        // `home` has the file itself: it stands for the user's folder and the Trash.
+        for name in try FileManager.default.contentsOfDirectory(atPath: demo.workspace.folder.path) where name != "home"
+        {
+            let root = demo.workspace.folder.appending(path: name)
+            let inside = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
+            for case let url as URL in [root] + (inside?.allObjects ?? []) {
+                guard let data = try? Data(contentsOf: url) else { continue }
+                checked += 1
+                #expect(data.range(of: Data(mark.utf8)) == nil, "\(url.lastPathComponent)")
+            }
+        }
+        #expect(checked >= 2, "At least the journal and the last result")
     }
 
     @Test func `FR-401 apps without a date are not in the sum`() async throws {

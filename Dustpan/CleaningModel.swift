@@ -7,7 +7,7 @@ import Observation
 
 /// What the scan of one section found, what the user picked, and how the cleaning goes.
 @Observable
-final class CleaningModel: PreviewList {
+final class CleaningModel: PreviewList, CheckList {
     typealias Row = Finding
 
     nonisolated enum Section: String { case development, files, apps }
@@ -65,7 +65,11 @@ final class CleaningModel: PreviewList {
 
     // MARK: State
 
-    private(set) var findings: [Finding] = []
+    private(set) var findings: [Finding] = [] {
+        didSet { knownSize = nil }
+    }
+    /// The title bar needs the size on every change of the window, even when only the focus moves.
+    @ObservationIgnored private var knownSize: Int64?
     /// Folders the scan could not look into (FR-601).
     private(set) var unreadable: [String] = []
     private(set) var scannedAt: Date?
@@ -91,7 +95,9 @@ final class CleaningModel: PreviewList {
     /// Appears only when the work takes longer than a moment (FR-702).
     private(set) var progress: Progress?
     private(set) var summary: Summary?
-    private(set) var failures: [Finding.ID: Failure] = [:]
+    private(set) var failures: [Finding.ID: Failure] = [:] {
+        didSet { knownSize = nil }
+    }
 
     var preferences: Preferences {
         didSet {
@@ -189,11 +195,17 @@ final class CleaningModel: PreviewList {
     }
     /// Without anything counted twice (FR-003): an old file may be a duplicate too.
     var removableSize: Int64 {
+        // Read first, so that a view with the known size is updated too.
+        let (findings, _) = (findings, failures)
+        if let knownSize { return knownSize }
         var seen: Set<String> = []
         // Without a date an app may be picked but is not suggested, so neither is what it left (FR-401).
         let unknown = Set(findings.filter { $0.reason == .launchUnknown }.map(\.id))
         let suggested = removable.filter { !unknown.contains($0.id) && !unknown.contains($0.owner ?? "") }
-        return suggested.withoutNested.flatMap(\.items).reduce(0) { $0 + (seen.insert($1.path).inserted ? $1.size : 0) }
+        let size = suggested.withoutNested.flatMap(\.items)
+            .reduce(0) { $0 + (seen.insert($1.path).inserted ? $1.size : 0) }
+        knownSize = size
+        return size
     }
     /// Exactly what the confirmation lists and the action takes. In Files only from the open tab.
     var chosen: [Finding] {
@@ -236,6 +248,25 @@ final class CleaningModel: PreviewList {
         } else {
             selected.subtract(leftovers(of: finding).map(\.id))
         }
+    }
+
+    /// Only what is on the screen. Leftovers of apps may hold settings, so they are picked one by one (FR-010).
+    private var selectable: Set<Finding.ID> {
+        Set(shownRows.filter { $0.canBeRemoved && $0.owner == nil }.map(\.id))
+    }
+
+    var canSelectAll: Bool { !isCleaning && !selectable.isSubset(of: selected) }
+    var canDeselectAll: Bool { !isCleaning && !chosen.isEmpty }
+
+    func selectAll() {
+        if !isCleaning { selected.formUnion(selectable) }
+    }
+
+    /// Everything the action would take, also what the filter or the search hides.
+    func deselectAll() {
+        guard !isCleaning else { return }
+        // The other tab of Files has a selection of its own.
+        if section == .files { selected.subtract(rows.map(\.id)) } else { selected = [] }
     }
 
     /// What the app keeps in Library, largest first.

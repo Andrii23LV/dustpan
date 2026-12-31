@@ -267,7 +267,12 @@ private struct DockerBar: View {
                         Text("Docker actions can't be undone.").foregroundStyle(.quiet)
                     }
                 }
+                if model.summary == nil || !model.chosen.isEmpty { SelectionButtons(list: model) }
                 Spacer(minLength: 0)
+                if model.summary != nil, model.chosen.isEmpty {
+                    // The result needs the space.
+                    SelectionButtons(list: model).labelStyle(.iconOnly)
+                }
                 if !model.chosen.isEmpty { action }
             }
         }

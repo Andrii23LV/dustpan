@@ -6,7 +6,7 @@ import Observation
 
 /// What Docker keeps on this Mac and what the user wants to delete. Nothing here can be put back.
 @Observable
-final class DockerModel: PreviewList {
+final class DockerModel: PreviewList, CheckList {
     typealias Row = DockerContent.Row
 
     /// What the sheet lists and what the action takes. Volumes are never mixed with the rest (FR-205).
@@ -92,6 +92,18 @@ final class DockerModel: PreviewList {
         // A volume has no checkbox, only a button of its own (FR-205).
         guard !isDeleting, rows.contains(where: { $0.id == row.id }) else { return }
         if selected.remove(row.id) == nil { selected.insert(row.id) }
+    }
+
+    /// Without volumes: each one has a button and a confirmation of its own (FR-205).
+    var canSelectAll: Bool { !isBusy && chosen.count < rows.count }
+    var canDeselectAll: Bool { !isBusy && !chosen.isEmpty }
+
+    func selectAll() {
+        if canSelectAll { selected.formUnion(rows.map(\.id)) }
+    }
+
+    func deselectAll() {
+        if canDeselectAll { selected = [] }
     }
 
     func confirmSelection() {
