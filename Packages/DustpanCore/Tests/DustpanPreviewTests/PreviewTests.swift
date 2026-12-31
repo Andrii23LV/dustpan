@@ -1,5 +1,6 @@
 import DustpanModel
 import Foundation
+import Synchronization
 import Testing
 
 @testable import DustpanPreview
@@ -59,6 +60,7 @@ func `PRV-SAFE-004 text with a private key is a secret`(header: String) async th
 @Test func `PRV-SAFE-004 Keynote presentation is not a key`() async throws {
     let folder = try Folder()
     #expect(await (try folder.file("Talk.key", "PK\u{3}\u{4}")).preview(isRevealed: false) == .quickLook)
+    #expect(await (try folder.file("license.key", "PKA1B2C3")).preview(isRevealed: false) == .secret(variables: []))
     #expect(await (try folder.file("secrets.key", "PK\u{3}\u{4}")).preview(isRevealed: false) == .secret(variables: []))
 }
 
@@ -77,6 +79,15 @@ func `PRV-SAFE-004 ordinary file is not a secret`(name: String) {
     ("KEY=abc\\\nHIDDEN=1\nNEXT=1", ["KEY", "NEXT"]),
     ("KEY='no end\nHIDDEN=1", ["KEY"]),
     ("{\"a\": \"\(mark)\"}", []),
+    ("KEY=abc\nc2VjcmV0dmFsdWU=\nNEXT=1", ["KEY"]),
+    ("KEY=$'abc\nHIDDEN=1'\nNEXT=1", ["KEY"]),
+    ("KEY=a#'b\nHIDDEN=1'", ["KEY"]),
+    ("KEY=$(cat <<END\nHIDDEN=1\nEND\n)", ["KEY"]),
+    ("KEY=\"a\"'\nHIDDEN=1'", ["KEY"]),
+    ("KEY=\"a\" # it's a note\nNEXT=a # it's too\nLAST=1", ["KEY", "NEXT", "LAST"]),
+    // Programs do not agree on whether this quote is the last one.
+    ("DIR='C:\\data\\'\nB='first\nHIDDEN=1'", ["DIR"]),
+    ("DIR='C:\\data\\'\nB=1\nC='\nHIDDEN=1", ["DIR"]),
 ])
 func `PRV-SAFE-005 only the names of the variables are shown`(text: String, names: [String]) async throws {
     let folder = try Folder()
@@ -90,12 +101,23 @@ func `PRV-SAFE-005 only the names of the variables are shown`(text: String, name
         // Opening it would fail with "no access".
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
         #expect(await file.preview(isRevealed: true) == .unavailable(.noAccess))
-        file.status = {
-            var status = try FileStatus(path: $0)
-            status.isCloudOnly = true
-            return status
-        }
+        file.isCloudOnly = { _ in true }
         #expect(await file.preview(isRevealed: true) == .unavailable(.cloudOnly))
+    }
+}
+
+@Test func `PRV-SAFE-003 file that leaves for iCloud after the check is not shown`() async throws {
+    let folder = try Folder()
+    for name in ["a.pdf", "a.txt", "a.zip"] {
+        var file = try folder.file(name)
+        let checks = Mutex(0)
+        file.isCloudOnly = { _ in
+            checks.withLock {
+                $0 += 1
+                return $0 > 1
+            }
+        }
+        #expect(await file.preview(isRevealed: false) == .unavailable(.cloudOnly))
     }
 }
 
@@ -160,6 +182,13 @@ func `PRV-SAFE-005 only the names of the variables are shown`(text: String, name
     let text = "a" + String(repeating: "я", count: 1 << 19)
     let preview = await (try folder.file("a.txt", text)).preview(isRevealed: false)
     #expect(preview == .text(String(text.dropLast()), isCut: true, isWeb: false))
+    // Mostly English text with a few other letters looks like an old encoding once it is cut.
+    let start = String(repeating: "{\"id\": 12, \"name\": \"Олена\"}\n", count: 40_000).utf8.prefix(1 << 20 - 1)
+    let mixed = String(decoding: start, as: UTF8.self)
+    for last in ["я", "—", "😀"] {
+        let file = try folder.file("b.json", mixed + last + "tail")
+        #expect(await file.preview(isRevealed: false) == .text(mixed, isCut: true, isWeb: false), "\(last)")
+    }
 }
 
 @Test func `PRV-SAFE-009 text in other encodings, empty and binary files`() async throws {
@@ -179,6 +208,14 @@ func `PRV-SAFE-005 only the names of the variables are shown`(text: String, name
     let changed = try folder.file("a.txt")
     _ = try folder.file("a.txt", "other text")
     #expect(await changed.preview(isRevealed: false) == .unavailable(.changed))
+    // A new file offers no download: it is not the one from the list.
+    var replaced = changed
+    replaced.isCloudOnly = { _ in true }
+    #expect(await replaced.preview(isRevealed: false) == .unavailable(.changed))
+    let becameFolder = try folder.file("c.txt")
+    try FileManager.default.removeItem(atPath: becameFolder.path)
+    try FileManager.default.createDirectory(atPath: becameFolder.path, withIntermediateDirectories: false)
+    #expect(await becameFolder.preview(isRevealed: false) == .unavailable(.changed))
     let missing = try folder.file("b.txt")
     try FileManager.default.removeItem(atPath: missing.path)
     #expect(await missing.preview(isRevealed: false) == .unavailable(.missing))

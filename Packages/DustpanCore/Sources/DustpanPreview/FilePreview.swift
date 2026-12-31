@@ -8,6 +8,7 @@ public struct FilePreview: PreviewProvider {
     /// The file as the scanner saw it.
     public let identity: FileIdentity
     var status: @Sendable (String) throws -> FileStatus = { try FileStatus(path: $0) }
+    var isCloudOnly: @Sendable (FileStatus) -> Bool = { $0.isCloudOnly }
 
     public init(path: String, identity: FileIdentity) {
         self.path = path
@@ -17,19 +18,21 @@ public struct FilePreview: PreviewProvider {
     public func preview(isRevealed: Bool) async -> Preview {
         do {
             let status = try status(path)
+            guard status.identity == identity else { return .unavailable(.changed) }
             guard status.isFile else { return .unavailable(.noPreview) }
             // Even opening it could download it.
-            guard !status.isCloudOnly else { return .unavailable(.cloudOnly) }
+            guard !isCloudOnly(status) else { return .unavailable(.cloudOnly) }
             let file = try OpenFile(path)
-            // Checked on the open file, so nothing can take its place before the reading (PRV-SAFE-010).
-            guard file.identity == identity else { return .unavailable(.changed) }
+            // The same questions about the open file: its path may lead to another one by now, or macOS moved the content.
+            guard file.status.identity == identity else { return .unavailable(.changed) }
+            guard !isCloudOnly(file.status) else { return .unavailable(.cloudOnly) }
             return try preview(of: file, isRevealed: isRevealed)
         } catch let error as POSIXError {
             switch error.code {
             case .ENOENT, .ENOTDIR: return .unavailable(.missing)
             // The path became a symlink after the check.
             case .ELOOP: return .unavailable(.changed)
-            // macOS moved the content to iCloud after the check. This app never downloads by reading.
+            // The content left for iCloud during the reading. This app never downloads by reading.
             case .EDEADLK: return .unavailable(.cloudOnly)
             case .EACCES, .EPERM: return .unavailable(.noAccess)
             default: return .unavailable(.damaged)
@@ -65,7 +68,7 @@ public struct FilePreview: PreviewProvider {
     private func isSecret(_ name: String, _ file: OpenFile) throws -> Bool {
         guard SecretFile.hidesContent(name) else { return false }
         // A Keynote presentation is a zip archive. The rest of its name may still say that it is a secret.
-        guard name.lowercased().hasSuffix(".key"), try file.read(2) == Data("PK".utf8) else { return true }
+        guard name.lowercased().hasSuffix(".key"), try file.read(4) == Data("PK\u{3}\u{4}".utf8) else { return true }
         return SecretFile.hidesContent((name as NSString).deletingPathExtension)
     }
 }

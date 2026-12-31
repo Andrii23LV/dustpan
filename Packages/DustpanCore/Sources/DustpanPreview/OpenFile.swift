@@ -1,10 +1,9 @@
-import DustpanModel
 import DustpanSystem
 import Foundation
 
 /// A file open for reading. It stays the same file even when another one takes its path.
 final class OpenFile {
-    let identity: FileIdentity
+    let status: FileStatus
     private let descriptor: Int32
 
     init(_ path: String) throws {
@@ -12,7 +11,7 @@ final class OpenFile {
         descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor >= 0 else { throw POSIXError.last }
         do {
-            identity = try FileStatus(descriptor: descriptor).identity
+            status = try FileStatus(descriptor: descriptor)
         } catch {
             close(descriptor)
             throw error
@@ -23,7 +22,7 @@ final class OpenFile {
 
     /// The beginning of the file.
     func read(_ limit: Int) throws -> Data {
-        var data = Data(count: Int(min(Int64(limit), identity.size)))
+        var data = Data(count: Int(min(Int64(limit), status.identity.size)))
         var count = 0
         while count < data.count {
             try Task.checkCancellation()
@@ -39,20 +38,24 @@ final class OpenFile {
     /// - Returns: `nil` for a file that is not text.
     func text(limit: Int = 1 << 20) throws -> (text: String, isCut: Bool)? {
         let data = try read(limit)
-        let isCut = identity.size > limit
+        let isCut = status.identity.size > limit
         // The cut may go through the middle of a character.
         for extra in 0...(isCut ? 3 : 0) {
-            if let text = Self.decode(data.dropLast(extra)) { return (text, isCut) }
+            if let text = Self.unicode(data.dropLast(extra)) { return (text, isCut) }
         }
-        return nil
+        // Only now: a guess would accept a cut character as two or three wrong ones.
+        return Self.guess(data).map { ($0, isCut) }
     }
 
-    private static func decode(_ data: Data) -> String? {
+    private static func unicode(_ data: Data) -> String? {
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
             return String(data: data, encoding: .utf16)
         }
+        return data.contains(0) ? nil : String(data: data, encoding: .utf8)
+    }
+
+    private static func guess(_ data: Data) -> String? {
         guard !data.contains(0) else { return nil }
-        if let text = String(data: data, encoding: .utf8) { return text }
         var text: NSString?
         let options: [StringEncodingDetectionOptionsKey: Any] = [.allowLossyKey: false]
         NSString.stringEncoding(for: data, encodingOptions: options, convertedString: &text, usedLossyConversion: nil)
@@ -65,7 +68,7 @@ final class OpenFile {
         if let list = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
             return list["URL"] as? String
         }
-        return Self.decode(data)?.split(whereSeparator: \.isNewline)
+        return (Self.unicode(data) ?? Self.guess(data))?.split(whereSeparator: \.isNewline)
             .first { $0.lowercased().hasPrefix("url=") }
             .map { String($0.dropFirst(4)) }
     }
