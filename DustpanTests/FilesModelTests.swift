@@ -56,6 +56,12 @@ import Testing
         #expect(demo.files.chosen.count == 4)
         demo.files.group = .duplicates
         #expect(demo.files.rows.map(\.name) == ["workshop.mp4", "contract-scan.pdf"])
+        // The details never describe a row of the other tab.
+        demo.files.focused = demo.files.rows[0].id
+        #expect(demo.files.focusedFinding?.name == "workshop.mp4")
+        demo.files.group = .oldFiles
+        #expect(demo.files.focusedFinding == nil)
+        demo.files.group = .duplicates
         #expect(demo.files.chosen.isEmpty, "The action takes only what the user sees")
     }
 

@@ -67,7 +67,7 @@ On the first launch Dustpan asks you to agree to its [terms of use](Dustpan/en.l
 - Caches are looked for in their usual places. If you moved one with an environment variable or a config file, Dustpan doesn't see it.
 - Only the local Docker engine is supported. With a remote context the Docker section is off.
 - Apps that need an administrator password can't be moved. Move them to the Trash in Finder.
-- Files that are only in iCloud are never downloaded and never suggested.
+- Files that are only in iCloud are never suggested, and are downloaded only when you ask for it in the details.
 - The interface is in English and Ukrainian and follows the language of macOS.
 
 ## Development

@@ -47,7 +47,7 @@ func `CloudLive PRV-SAFE-003 a file in iCloud comes back only when asked`() asyn
 
     // The button of the user.
     try CloudFiles.download(path)
-    try await wait(60) { !CloudFiles.isWaiting(path) }
+    try await wait(60) { (try? FileStatus(path: path))?.isCloudOnly == false }
     #expect(try !FileStatus(path: path).isCloudOnly)
     #expect(await file.preview(isRevealed: false) == .quickLook, "Still the file from the scan")
     guard case .image = await Thumbnails.shared.thumbnail(of: file, size: size, scale: 2) else {

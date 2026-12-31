@@ -172,7 +172,9 @@ struct FindingDetails: View {
                         Divider()
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Stays").font(.callout).foregroundStyle(.quiet)
-                            CopyPicker(finding: finding, duplicate: duplicate, model: model, showsName: true)
+                            Text(duplicate.kept.path.shortened(home: model.workspace.home))
+                            CopyPicker(finding: finding, duplicate: duplicate, model: model, isInPanel: true)
+                                .fixedSize()
                         }
                     }
                     ForEach(facts(of: finding)) { fact in

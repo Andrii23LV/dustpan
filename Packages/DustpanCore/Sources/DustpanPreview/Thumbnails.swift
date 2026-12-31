@@ -53,6 +53,8 @@ public actor Thumbnails {
             return .image(images[images.count - 1].image)
         }
         let result = await make(URL(filePath: file.path), size, scale)
+        // Sound without a cover has no picture either, so it must not look damaged.
+        if case .failed = result, FileType(file.path) == .system(limit: .max) { return .none }
         if case .image(let image) = result { keep(image, for: key) }
         return result
     }

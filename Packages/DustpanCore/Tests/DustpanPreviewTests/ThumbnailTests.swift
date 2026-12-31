@@ -120,6 +120,14 @@ extension Thumbnails.Result {
     #expect(await broken.thumbnail(of: try folder.file("b.pdf"), size: size, scale: 2).name == "failed")
 }
 
+@Test func `PRV-SAFE-009 sound without a cover does not look damaged`() async throws {
+    let folder = try Folder()
+    let thumbnails = FakeSystem(answer: nil).thumbnails()
+    for name in ["a.mp3", "a.m4a", "a.wav", "a.mp4", "a.MOV"] {
+        #expect(await thumbnails.thumbnail(of: try folder.file(name), size: size, scale: 2).name == "none", "\(name)")
+    }
+}
+
 @Test func `PRV-PERF-003 fifty rows in a row ask for two at a time and show only the last`() async throws {
     let folder = try Folder()
     let system = FakeSystem(delay: .milliseconds(100))

@@ -2119,6 +2119,23 @@
         }
       }
     },
+    "Change…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити…"
+          }
+        }
+      }
+    },
     "Check iCloud Drive" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5653,6 +5670,23 @@
         }
       }
     },
+    "Not downloaded yet. Check the internet connection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not downloaded yet. Check the internet connection"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ще не завантажено. Перевір з'єднання з інтернетом"
+          }
+        }
+      }
+    },
     "Not everything can be undone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8036,23 +8070,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Файл не вдалося показати. Можливо, він пошкоджений"
-          }
-        }
-      }
-    },
-    "The file couldn't be downloaded" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The file couldn't be downloaded"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Файл не вдалося завантажити"
           }
         }
       }

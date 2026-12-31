@@ -129,6 +129,7 @@
 | Завеликий | Файл завеликий для перегляду | The file is too large to preview |
 | iCloud | Файл зберігається в iCloud | The file is stored in iCloud |
 | Кнопка iCloud | Завантажити (24 МБ) | Download (24 MB) |
+| Довго немає | Ще не завантажено. Перевір з'єднання з інтернетом | Not downloaded yet. Check the internet connection |
 | Секрет | Може містити паролі або ключі, тому вміст приховано | May contain passwords or keys, so the contents are hidden |
 | Кнопка секрету | Показати вміст… | Show Contents… |
 | Підтвердження | Показати вміст «{назва}»? Його побачить кожен, хто бачить твій екран | Show the contents of “{name}”? Anyone who can see your screen will see them |

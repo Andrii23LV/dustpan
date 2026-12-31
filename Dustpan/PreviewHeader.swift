@@ -13,8 +13,10 @@ struct PreviewHeader: View {
     @State private var preview: PreviewContent?
     @State private var picture: CGImage?
     @State private var isSlow = false
+    /// How many times the user asked for the download.
+    @State private var downloads = 0
     @State private var isDownloading = false
-    @State private var hasDownloadFailed = false
+    @State private var isDownloadLate = false
     @Environment(\.displayScale) private var scale
 
     private static let size = CGSize(width: 238, height: 180)
@@ -42,7 +44,7 @@ struct PreviewHeader: View {
         // The rest of the panel does not jump when the picture comes (PRV-003).
         .frame(maxWidth: .infinity, minHeight: Self.size.height)
         .task { await load() }
-        .task(id: isDownloading) { if isDownloading { await download() } }
+        .task(id: downloads) { if downloads > 0 { await download() } }
     }
 
     private var type: UTType? { UTType(filenameExtension: (item.name as NSString).pathExtension) }
@@ -64,9 +66,11 @@ struct PreviewHeader: View {
                 if isDownloading {
                     ProgressView().controlSize(.small)
                 } else {
-                    if hasDownloadFailed { caption("The file couldn't be downloaded", "exclamationmark.triangle") }
+                    if isDownloadLate {
+                        caption("Not downloaded yet. Check the internet connection", "exclamationmark.triangle")
+                    }
                     Button("Download (\(item.identity.size.sizeText))", systemImage: "icloud.and.arrow.down") {
-                        isDownloading = true
+                        downloads += 1
                     }
                     .buttonBorderShape(.roundedRectangle(radius: 7))
                     .pointerStyle(.link)
@@ -120,16 +124,20 @@ struct PreviewHeader: View {
 
     /// The system goes on with the download when another row is selected; only the waiting ends.
     private func download() async {
-        defer { isDownloading = false }
-        hasDownloadFailed = false
-        do {
-            try CloudFiles.download(item.path)
-            while CloudFiles.isWaiting(item.path) { try await Task.sleep(for: .milliseconds(300)) }
-            await load()
-            hasDownloadFailed = preview == .unavailable(.cloudOnly)
-        } catch {
-            hasDownloadFailed = !(error is CancellationError)
+        isDownloading = true
+        isDownloadLate = false
+        let start = ContinuousClock.now
+        try? CloudFiles.download(item.path)
+        // Also after the message: a big file takes its time.
+        while (try? FileStatus(path: item.path))?.isCloudOnly == true {
+            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+            if CloudFiles.isLate(after: start.duration(to: .now), hasError: CloudFiles.hasDownloadError(item.path)) {
+                isDownloading = false
+                isDownloadLate = true
+            }
         }
+        isDownloading = false
+        await load()
     }
 }
 

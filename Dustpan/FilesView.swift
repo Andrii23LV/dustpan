@@ -132,8 +132,8 @@ struct CopyPicker: View {
     let finding: Finding
     let duplicate: Finding.Duplicate
     let model: CleaningModel
-    /// In the panel, where the copies of one folder are listed too.
-    var showsName = false
+    /// In the panel the whole path is next to it.
+    var isInPanel = false
 
     var body: some View {
         let home = model.workspace.home
@@ -145,8 +145,8 @@ struct CopyPicker: View {
                 }
             }
         } label: {
-            if showsName {
-                Text(duplicate.kept.path.shortened(home: home))
+            if isInPanel {
+                Text("Change…")
             } else {
                 FolderText(path: duplicate.kept.path, home: home)
             }

@@ -193,7 +193,8 @@ final class CleaningModel {
             }
             .withoutNested
     }
-    var focusedFinding: Finding? { findings.first { $0.id == focused } }
+    /// Only from the open tab: the details must not describe a row that is not on the screen.
+    var focusedFinding: Finding? { findings.first { $0.id == focused && (group == nil || Group($0) == group) } }
 
     /// Trying again is no use: the scan itself is out of date (ERR-002).
     var needsNewScan: Bool {

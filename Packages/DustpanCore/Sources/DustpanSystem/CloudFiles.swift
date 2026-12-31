@@ -17,10 +17,13 @@ public enum CloudFiles {
         try FileManager.default.startDownloadingUbiquitousItem(at: URL(filePath: path))
     }
 
-    /// `false` when the content is here, when the file is gone and when the download has failed.
-    public static func isWaiting(_ path: String) -> Bool {
+    /// macOS keeps the error of an earlier attempt for a while.
+    public static func hasDownloadError(_ path: String) -> Bool {
         // A new URL every time: the old one remembers its answers.
         let values = try? URL(filePath: path).resourceValues(forKeys: [.ubiquitousItemDownloadingErrorKey])
-        return (try? FileStatus(path: path))?.isCloudOnly == true && values?.ubiquitousItemDownloadingError == nil
+        return values?.ubiquitousItemDownloadingError != nil
     }
+
+    /// Whether to tell the user that the file is still not here. Without a connection there may be no error at all.
+    public static func isLate(after time: Duration, hasError: Bool) -> Bool { time > .seconds(hasError ? 3 : 30) }
 }

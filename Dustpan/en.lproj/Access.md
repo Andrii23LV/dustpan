@@ -5,8 +5,8 @@ The app scans nothing until you agree to the terms. macOS asks for permission to
 ## What the app reads
 
 - **The project folders you chose.** To find worktrees, `node_modules` and build output.
-- **Downloads, Desktop and Documents.** To find old files and duplicates, and to sort Downloads. To compare copies, the app reads the contents of files.
-- **iCloud Drive.** Only if you turn it on in the settings. Files that aren't on this Mac are not downloaded.
+- **Downloads, Desktop and Documents.** To find old files and duplicates, and to sort Downloads. The app reads the contents of files to compare copies and to show the file you select.
+- **iCloud Drive.** Only if you turn it on in the settings. Files that aren't on this Mac are downloaded only when you click “Download”.
 - **Your Library folder (`~/Library`).** To find caches and what apps left behind.
 - **App folders, launch items and Homebrew.** To find apps you don't use.
 - **Spotlight dates.** To know when a file or an app was opened.
@@ -31,6 +31,8 @@ Only what you confirm:
 - removes and restores worktrees;
 - sorts files into folders;
 - deletes Docker objects.
+
+When you click “Download”, the app asks macOS to download the selected file from iCloud.
 
 ## What the app doesn't do
 
