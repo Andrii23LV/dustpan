@@ -3,6 +3,10 @@ import Foundation
 import Synchronization
 
 nonisolated struct Preferences: Equatable, Sendable {
+    /// The version the user agreed to, and when. Kept only on this Mac (TERMS-003).
+    var acceptedTerms = 0
+    var acceptedTermsAt: Date?
+    var hasAcceptedTerms: Bool { acceptedTerms >= TermsDocument.version }
     /// `nil` until the user has finished the first screen (FR-606).
     var projectFolders: [String]?
     /// Paths the app never touches, as the user added them.
@@ -54,6 +58,8 @@ nonisolated final class PreferencesStore: Sendable {
 
     static func load(from defaults: UserDefaults) -> Preferences {
         var preferences = Preferences()
+        preferences.acceptedTerms = defaults.integer(forKey: "acceptedTerms")
+        preferences.acceptedTermsAt = defaults.object(forKey: "acceptedTermsAt") as? Date
         preferences.projectFolders = defaults.stringArray(forKey: "projectFolders")
         preferences.exclusions = defaults.stringArray(forKey: "exclusions") ?? []
         preferences.includesCloudDrive = defaults.bool(forKey: "includesCloudDrive")
@@ -68,6 +74,8 @@ nonisolated final class PreferencesStore: Sendable {
     }
 
     static func save(_ preferences: Preferences, to defaults: UserDefaults) {
+        defaults.set(preferences.acceptedTerms, forKey: "acceptedTerms")
+        defaults.set(preferences.acceptedTermsAt, forKey: "acceptedTermsAt")
         defaults.set(preferences.projectFolders, forKey: "projectFolders")
         defaults.set(preferences.exclusions, forKey: "exclusions")
         defaults.set(preferences.includesCloudDrive, forKey: "includesCloudDrive")

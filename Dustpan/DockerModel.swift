@@ -95,7 +95,7 @@ final class DockerModel {
 
     /// Only the user starts it (FR-009).
     func scan() {
-        guard !isBusy else { return }
+        guard !isBusy, workspace.preferences.current.hasAcceptedTerms else { return }
         failures = [:]
         summary = nil
         isScanning = true

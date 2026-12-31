@@ -12,13 +12,16 @@ struct RootView: View {
     @Environment(\.undoManager) private var undoManager
     #if DEBUG
         @Environment(\.openSettings) private var openSettings
+        @Environment(\.openWindow) private var openWindow
     #endif
     @State private var width: CGFloat = 1100
 
     var body: some View {
         VStack(spacing: 0) {
             StatusBanners(history: history)
-            if cleaning.needsSetup {
+            if cleaning.needsConsent {
+                ConsentView(model: cleaning)
+            } else if cleaning.needsSetup {
                 WelcomeView(model: cleaning)
             } else {
                 // All of them stay alive, so each keeps its scroll position and search.
@@ -61,7 +64,9 @@ struct RootView: View {
             }
         }
         .sheet(item: $history.conflict) { ConflictSheet(conflict: $0, model: history) }
-        .task {
+        // Nothing is read or written before the consent, not even the history (TERMS-001).
+        .task(id: cleaning.needsConsent) {
+            guard !cleaning.needsConsent else { return }
             await history.load(keepingDays: keepingDays)
             #if DEBUG
                 if AppMode.isDemo {
@@ -74,6 +79,7 @@ struct RootView: View {
                         apps: apps,
                         sorting: sorting,
                         openSettings: { openSettings() },
+                        openWindow: { openWindow(id: $0) },
                         select: { selection = $0 }
                     )
                 }
@@ -81,7 +87,7 @@ struct RootView: View {
         }
         // The user may have emptied the Trash meanwhile.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await history.load() }
+            if !cleaning.needsConsent { Task { await history.load() } }
         }
         .onChange(of: history.operations) {
             for model in models { model.refresh(from: history.operations) }

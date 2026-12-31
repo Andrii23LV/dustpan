@@ -39,7 +39,7 @@ struct DustpanApp: App {
     }
 
     private var canRemove: Bool {
-        guard !history.isWorking, !history.isUnavailable else { return false }
+        guard !cleaning.needsSetup, !history.isWorking, !history.isUnavailable else { return false }
         if selection == .docker { return !docker.chosen.isEmpty && !docker.isBusy }
         return active.map { !$0.chosen.isEmpty && !$0.isBusy } ?? false
     }
@@ -67,6 +67,16 @@ struct DustpanApp: App {
         }
     }
 
+    private func documentWindow(_ document: TermsDocument) -> some Scene {
+        Window(Text(document.title), id: document.rawValue) { TermsDocumentView(document: document) }
+            .defaultSize(width: 560, height: 680)
+            .windowResizability(.contentMinSize)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+            // The Help menu has them.
+            .commandsRemoved()
+    }
+
     var body: some Scene {
         Window("Dustpan", id: "main") {
             RootView(
@@ -85,11 +95,12 @@ struct DustpanApp: App {
                 ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
                     Button(section.title) { selection = section }
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+                        .disabled(cleaning.needsSetup)
                 }
                 Divider()
                 Toggle("Show Details", isOn: selection == .apps ? $apps.showsDetails : $cleaning.showsDetails)
                     .keyboardShortcut("i", modifiers: [.command, .option])
-                    .disabled(selection != .development && selection != .apps)
+                    .disabled(cleaning.needsSetup || selection != .development && selection != .apps)
             }
             CommandGroup(after: .textEditing) {
                 Button("Find", systemImage: "magnifyingglass") {
@@ -97,7 +108,9 @@ struct DustpanApp: App {
                     history.findRequests += 1
                 }
                 .keyboardShortcut("f")
+                .disabled(cleaning.needsSetup)
             }
+            CommandGroup(replacing: .help) { TermsButtons() }
             CommandMenu("Item") {
                 Button("Scan Again", systemImage: "arrow.clockwise") { scan() }
                     .keyboardShortcut("r")
@@ -119,9 +132,12 @@ struct DustpanApp: App {
                 .disabled(!canRemove)
                 Divider()
                 FindingActions(finding: active?.focusedFinding, model: active ?? cleaning)
-                    .disabled(active?.focusedFinding == nil)
+                    .disabled(cleaning.needsSetup || active?.focusedFinding == nil)
             }
         }
+
+        documentWindow(.access)
+        documentWindow(.terms)
 
         Settings {
             SettingsView(history: history, cleaning: cleaning)

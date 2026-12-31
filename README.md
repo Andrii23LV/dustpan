@@ -57,6 +57,10 @@ build/dd.noindex/Build/Products/Debug/Dustpan.app/Contents/MacOS/Dustpan --demo
 
 `--demo` works on sample files in a temporary folder with a Trash of its own.
 
+## Terms
+
+On the first launch Dustpan asks you to agree to its [terms of use](Dustpan/en.lproj/Terms.md) and scans nothing before that. [What Dustpan can access](Dustpan/en.lproj/Access.md) lists everything the app reads, runs and changes.
+
 ## Good to know
 
 - Full Disk Access is optional. Without it some caches and app leftovers aren't visible.

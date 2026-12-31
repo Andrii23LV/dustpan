@@ -6,12 +6,20 @@ struct SettingsView: View {
     let cleaning: CleaningModel
 
     var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") { GeneralSettings(history: history, cleaning: cleaning) }
-            Tab("Exclusions", systemImage: "hand.raised") { ExclusionSettings(cleaning: cleaning) }
-            Tab("Access", systemImage: "lock.shield") { AccessSettings() }
+        if cleaning.needsConsent {
+            // These tabs look at folders and at the access to the disk.
+            ContentUnavailableView("Agree to the terms in the main window first", systemImage: "doc.text")
+                .frame(width: 520, height: 260)
+        } else {
+            TabView {
+                Tab("General", systemImage: "gearshape") { GeneralSettings(history: history, cleaning: cleaning) }
+                Tab("Exclusions", systemImage: "hand.raised") { ExclusionSettings(cleaning: cleaning) }
+                Tab("Access", systemImage: "lock.shield") {
+                    AccessSettings(acceptedAt: cleaning.preferences.acceptedTermsAt)
+                }
+            }
+            .frame(width: 520)
         }
-        .frame(width: 520)
     }
 }
 
@@ -115,6 +123,7 @@ private struct ExclusionSettings: View {
 }
 
 private struct AccessSettings: View {
+    let acceptedAt: Date?
     @State private var isGranted = FullDiskAccess.isGranted
 
     var body: some View {
@@ -131,6 +140,13 @@ private struct AccessSettings: View {
                 GrantAccessButton()
             } footer: {
                 Text("Optional. Needed to see all caches and app leftovers.")
+            }
+            Section {
+                TermsButtons()
+            } footer: {
+                if let acceptedAt {
+                    Text("You agreed to the terms on \(acceptedAt.formatted(date: .long, time: .omitted)).")
+                }
             }
         }
         .formStyle(.grouped)

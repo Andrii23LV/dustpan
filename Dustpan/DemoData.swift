@@ -16,6 +16,9 @@
             let docker = try DemoDocker(at: folder.appending(path: "docker").path)
             var preferences = Preferences()
             preferences.projectFolders = [home + "/Work"]
+            // `--terms` starts with the consent screen.
+            preferences.acceptedTerms =
+                ProcessInfo.processInfo.arguments.contains("--terms") ? 0 : TermsDocument.version
             return Workspace(
                 home: home,
                 folder: folder,
@@ -50,6 +53,7 @@
             apps: CleaningModel,
             sorting: SortingModel,
             openSettings: () -> Void,
+            openWindow: (String) -> Void,
             select: (AppSection) -> Void
         )
             async
@@ -71,6 +75,8 @@
                 case "focus": cleaning.focused = cleaning.rows(of: .worktrees).first?.id
                 case "blocked": cleaning.focused = cleaning.findings.first { !$0.canBeRemoved }?.id
                 case "settings": openSettings()
+                case "access": openWindow(TermsDocument.access.rawValue)
+                case "terms": openWindow(TermsDocument.terms.rawValue)
                 case "keyboard":
                     // The selected row looks different when the list has the keyboard focus.
                     try? await Task.sleep(for: .milliseconds(200))

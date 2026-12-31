@@ -60,6 +60,7 @@ final class SortingModel {
     }
 
     private func update() {
+        guard workspace.preferences.current.hasAcceptedTerms else { return }
         planning?.cancel()
         isPlanning = true
         planning = Task {

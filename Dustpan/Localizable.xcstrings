@@ -1592,6 +1592,40 @@
         }
       }
     },
+    "Agree and Continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agree and Continue"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прийняти й продовжити"
+          }
+        }
+      }
+    },
+    "Agree to the terms in the main window first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agree to the terms in the main window first"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу прийми умови в головному вікні"
+          }
+        }
+      }
+    },
     "All" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1860,6 +1894,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Стане %@"
+          }
+        }
+      }
+    },
+    "Before you start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you start"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перш ніж почати"
           }
         }
       }
@@ -3427,6 +3478,40 @@
         }
       }
     },
+    "Dustpan doesn't replace one." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan doesn't replace one."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan її не замінює."
+          }
+        }
+      }
+    },
+    "Dustpan itself sends nothing." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan itself sends nothing."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan сам нічого не надсилає."
+          }
+        }
+      }
+    },
     "Dustpan makes the worktree again at the same commit and puts its files back" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3474,6 +3559,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Програма лише шукає й пропонує. Без твого підтвердження нічого не видаляється й не переміщується."
+          }
+        }
+      }
+    },
+    "Dustpan only suggests. It can be wrong: a file that looks unneeded may be important. Check the list before you confirm." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan only suggests. It can be wrong: a file that looks unneeded may be important. Check the list before you confirm."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan лише пропонує. Він може помилитися: файл, який виглядає непотрібним, може бути важливим. Перевіряй список перед кожним підтвердженням."
           }
         }
       }
@@ -3712,6 +3814,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сюди переносити не можна: місце захищене, на іншому диску або це сама папка Downloads."
+          }
+        }
+      }
+    },
+    "Files go to the Trash and can be put back until you empty it. Docker containers and volumes are deleted for good." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files go to the Trash and can be put back until you empty it. Docker containers and volumes are deleted for good."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли йдуть у Кошик, і їх можна повернути, доки він не очищений. Контейнери й томи Docker видаляються назавжди."
           }
         }
       }
@@ -4285,6 +4404,23 @@
         }
       }
     },
+    "I have read the terms and agree to them" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I have read the terms and agree to them"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Умови прочитано, я погоджуюся з ними"
+          }
+        }
+      }
+    },
     "Ignored files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4451,6 +4587,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "JSON"
+          }
+        }
+      }
+    },
+    "Keep a backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep a backup"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зроби резервну копію"
           }
         }
       }
@@ -5173,6 +5326,23 @@
         }
       }
     },
+    "No warranty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No warranty"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без гарантій"
+          }
+        }
+      }
+    },
     "Node.js archives, installed versions are not affected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5411,6 +5581,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Not everything can be undone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not everything can be undone"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не все можна повернути"
           }
         }
       }
@@ -6447,6 +6634,23 @@
         }
       }
     },
+    "Quit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вийти"
+          }
+        }
+      }
+    },
     "Quit “%@”, then scan again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7473,6 +7677,23 @@
         }
       }
     },
+    "Terms of Use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Умови користування"
+          }
+        }
+      }
+    },
     "Test mode: %lld files would be moved. Nothing on the disk has changed." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7645,6 +7866,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Режим перевірки: диск не змінюється"
+          }
+        }
+      }
+    },
+    "The app is free and provided “as is”. To the extent the law allows, the author isn't liable for lost data or other damage caused by using it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app is free and provided “as is”. To the extent the law allows, the author isn't liable for lost data or other damage caused by using it."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма безкоштовна й надається «як є». Наскільки це дозволяє закон, автор не відповідає за втрату даних чи інші збитки від її використання."
           }
         }
       }
@@ -8513,6 +8751,23 @@
         }
       }
     },
+    "What Dustpan Can Access" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Dustpan Can Access"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступи Dustpan"
+          }
+        }
+      }
+    },
     "What Dustpan can check" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8836,6 +9091,23 @@
         }
       }
     },
+    "You agreed to the terms on %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You agreed to the terms on %@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Умови прийнято %@."
+          }
+        }
+      }
+    },
     "You can review results before the scan finishes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8870,6 +9142,23 @@
         }
       }
     },
+    "You decide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You decide"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рішення приймаєш ти"
+          }
+        }
+      }
+    },
     "You stopped the rest." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8900,6 +9189,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тут з’являться твої дії"
+          }
+        }
+      }
+    },
+    "Your data stays on this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your data stays on this Mac"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дані лишаються на цьому Mac"
           }
         }
       }

@@ -128,7 +128,15 @@ final class CleaningModel {
     // MARK: Lists
 
     var isBusy: Bool { isScanning || isCleaning }
-    var needsSetup: Bool { preferences.projectFolders == nil }
+    var needsSetup: Bool { needsConsent || preferences.projectFolders == nil }
+    var needsConsent: Bool { !preferences.hasAcceptedTerms }
+
+    func acceptTerms() {
+        var new = preferences
+        new.acceptedTerms = TermsDocument.version
+        new.acceptedTermsAt = .now
+        preferences = new
+    }
 
     func rows(of group: Group) -> [Finding] {
         self.group == nil || self.group == group ? listed(group) : []
@@ -230,7 +238,7 @@ final class CleaningModel {
 
     /// Only the user starts it (FR-009).
     func scan() {
-        guard !isBusy else { return }
+        guard !isBusy, !needsConsent else { return }
         isScanning = true
         findings = []
         unreadable = []
