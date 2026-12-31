@@ -42,17 +42,14 @@ public struct FolderContents: Hashable, Sendable {
     }
 }
 
-public struct FolderPreview: PreviewSource {
-    public let path: String
-    public let identity: FileIdentity
-    var limit = 100
+/// Something that is a folder on the disk: a worktree and an app too.
+public protocol FolderSource: PreviewSource {
+    var path: String { get }
+    var identity: FileIdentity { get }
+}
 
-    public init(path: String, identity: FileIdentity) {
-        self.path = path
-        self.identity = identity
-    }
-
-    /// The list is always fresh, so a changed date is no obstacle: Finder changes it just by opening the folder.
+extension FolderSource {
+    /// The preview is always fresh, so a changed date is no obstacle: Finder changes it just by opening the folder.
     public var obstacle: PreviewContent.Obstacle? {
         do {
             let status = try FileStatus(path: path)
@@ -64,6 +61,18 @@ public struct FolderPreview: PreviewSource {
         } catch {
             return PreviewContent.Obstacle(error)
         }
+    }
+
+}
+
+public struct FolderPreview: FolderSource {
+    public let path: String
+    public let identity: FileIdentity
+    var limit = 100
+
+    public init(path: String, identity: FileIdentity) {
+        self.path = path
+        self.identity = identity
     }
 
     public func preview(isRevealed: Bool) async -> PreviewContent {

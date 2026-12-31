@@ -54,7 +54,7 @@ struct DevelopmentView: View {
         }
         .plainList()
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.findings.map(\.id))
-        .findingKeys(model)
+        .previewKeys(model)
     }
 }
 
@@ -121,29 +121,13 @@ struct FindingIcon: View {
     }
 }
 
-struct PreviewButton: View {
-    let finding: Finding?
-    let model: CleaningModel
-    var isWide = false
-
-    var body: some View {
-        Button {
-            if let finding { model.preview(finding) }
-        } label: {
-            Label("Quick Look", systemImage: "eye").frame(maxWidth: isWide ? .infinity : nil)
-        }
-        .disabled(model.isCleaning)
-        .pointerStyle(.link)
-    }
-}
-
 /// The same actions in the context menu, in the details and in the menu bar (FR-008).
 struct FindingActions: View {
     let finding: Finding?
     let model: CleaningModel
 
     var body: some View {
-        PreviewButton(finding: finding, model: model).keyboardShortcut("y")
+        PreviewButton(row: finding, list: model).keyboardShortcut("y")
         Button("Show in Finder", systemImage: "folder") {
             guard let finding else { return }
             NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
@@ -180,7 +164,7 @@ struct DetailsHeader: View {
                 Text(verbatim: finding.typeAndSize).font(.callout).foregroundStyle(.quiet).monospacedDigit()
             }
             HStack(spacing: 8) {
-                PreviewButton(finding: finding, model: model, isWide: true)
+                PreviewButton(row: finding, list: model, isWide: true)
                 Button("Show in Finder", systemImage: "folder") {
                     NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
                 }

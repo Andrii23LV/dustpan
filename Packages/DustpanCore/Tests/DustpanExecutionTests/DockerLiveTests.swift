@@ -49,6 +49,7 @@ func `DockerLive FR-209 FR-210 FR-211 images, containers and volumes made by the
     #expect(own.first { $0.id == used }?.isInUse == true)
     #expect(own.first { $0.kind == .volume && $0.isAnonymous }?.isInUse == true)
     #expect(own.first { $0.id == container }?.isInUse == false)
+    #expect(own.first { $0.id == name }?.mountPoint?.hasSuffix("/\(name)/_data") == true)
     try #require(own.count == 6)
 
     let home = fixture.home

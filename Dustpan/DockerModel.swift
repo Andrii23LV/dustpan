@@ -6,7 +6,7 @@ import Observation
 
 /// What Docker keeps on this Mac and what the user wants to delete. Nothing here can be put back.
 @Observable
-final class DockerModel {
+final class DockerModel: PreviewList {
     typealias Row = DockerContent.Row
 
     /// What the sheet lists and what the action takes. Volumes are never mixed with the rest (FR-205).
@@ -48,6 +48,9 @@ final class DockerModel {
     /// Empty after every scan: nothing in Docker comes back by itself (FR-208).
     var selected: Set<Row.ID> = []
     var confirmation: Confirmation?
+    var focused: Row.ID?
+    var isPreviewing = false
+    var previewRequests = 0
 
     private struct Saved: Codable {
         var content: DockerContent?
@@ -80,11 +83,14 @@ final class DockerModel {
     var isWorking: Bool { isScanning || isDeleting }
     var rows: [Row] { content?.rows ?? [] }
     var volumes: [Row] { content?.volumes ?? [] }
+    var shownRows: [Row] { rows + volumes }
+    var isRemoving: Bool { isDeleting }
     var chosen: [Row] { rows.filter { selected.contains($0.id) } }
     var removableSize: Int64 { (rows + volumes).flatMap(\.items).totalSize }
 
     func toggle(_ row: Row) {
-        guard !isDeleting else { return }
+        // A volume has no checkbox, only a button of its own (FR-205).
+        guard !isDeleting, rows.contains(where: { $0.id == row.id }) else { return }
         if selected.remove(row.id) == nil { selected.insert(row.id) }
     }
 
@@ -159,6 +165,7 @@ final class DockerModel {
 
     func delete(_ confirmed: Confirmation, with history: HistoryModel) {
         guard !isBusy else { return }
+        isPreviewing = false
         isDeleting = true
         summary = nil
         failures = [:]

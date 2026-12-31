@@ -105,11 +105,15 @@ struct RootView: View {
         // One scan for everything, wherever it was started.
         .onChange(of: cleaning.isScanning) { if cleaning.isScanning { scanRest() } }
         .onChange(of: detailed?.previewRequests) {
-            if detailed?.previewed != nil { openWindow(id: PreviewWindow.id) }
+            if detailed?.hasPreview == true { openWindow(id: PreviewWindow.id) }
+        }
+        .onChange(of: docker.previewRequests) {
+            if docker.hasPreview { openWindow(id: PreviewWindow.id) }
         }
         // The pictures are not needed without the window (PRV-PERF-004).
         .onDisappear {
             for model in models { model.closePreview() }
+            docker.closePreview()
             Task { await Thumbnails.shared.clear() }
         }
         .onChange(of: undoManager, initial: true) { history.undoManager = undoManager }

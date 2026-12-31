@@ -38,9 +38,10 @@ package struct Git: Sendable {
         )
     }
 
-    /// Hooks and fsmonitor of a repository are other people's programs.
+    /// Hooks, fsmonitor and the program that checks signatures belong to the repository, so they are other people's.
     package static func arguments(in folder: String, _ arguments: [String]) -> [String] {
-        ["-C", folder, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"] + arguments
+        ["-C", folder, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "log.showSignature=false"]
+            + arguments
     }
 
     private func ask(_ folder: String, _ arguments: String..., accepting: Set<Int32> = [0]) throws -> (
@@ -161,6 +162,22 @@ package struct Git: Sendable {
         let fields = line(try ask(folder, arguments, accepting: [0]).text).split(separator: "\0", maxSplits: 1)
         guard let seconds = fields.first.flatMap({ Double($0) }) else { return nil }
         return (Date(timeIntervalSince1970: seconds), fields.count > 1 ? String(fields[1]) : "")
+    }
+
+    /// The newest first.
+    package func commits(of worktree: String, limit: Int) throws -> [(id: String, date: Date, subject: String)] {
+        let text = try ask(worktree, "log", "-\(limit)", "--format=%H%x00%ct%x00%s").text
+        return text.split(separator: "\n").compactMap { line in
+            let fields = line.split(separator: "\0", omittingEmptySubsequences: false).map(String.init)
+            guard fields.count == 3, let seconds = Double(fields[1]) else { return nil }
+            return (fields[0], Date(timeIntervalSince1970: seconds), fields[2])
+        }
+    }
+
+    /// `nil` for a detached HEAD.
+    package func branch(of worktree: String) throws -> String? {
+        let answer = try ask(worktree, "symbolic-ref", "--quiet", "HEAD", accepting: [0, 1])
+        return answer.status == 0 ? line(answer.text).replacing("refs/heads/", with: "", maxReplacements: 1) : nil
     }
 
     /// The last time HEAD of this worktree moved: a checkout, commit, reset or rebase.

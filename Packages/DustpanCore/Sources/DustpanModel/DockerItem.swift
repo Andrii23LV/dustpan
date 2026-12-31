@@ -26,6 +26,8 @@ public struct DockerItem: Identifiable, Hashable, Codable, Sendable {
     public var isAnonymous: Bool
     /// "PostgreSQL": a guess from the name of the volume (FR-207).
     public var purpose: String?
+    /// Where Docker keeps the volume, on the disk of its own virtual machine.
+    public var mountPoint: String?
     /// A container that runs, an image or a volume that a container needs.
     public var isInUse: Bool
 
@@ -42,6 +44,7 @@ public struct DockerItem: Identifiable, Hashable, Codable, Sendable {
         isBuiltHere: Bool = false,
         isAnonymous: Bool = false,
         purpose: String? = nil,
+        mountPoint: String? = nil,
         isInUse: Bool = false
     ) {
         self.kind = kind
@@ -56,6 +59,7 @@ public struct DockerItem: Identifiable, Hashable, Codable, Sendable {
         self.isBuiltHere = isBuiltHere
         self.isAnonymous = isAnonymous
         self.purpose = purpose
+        self.mountPoint = mountPoint
         self.isInUse = isInUse
     }
 

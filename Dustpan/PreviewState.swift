@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 final class PreviewState {
     let item: Item
     private let copies: [String]
+    /// The large view: an archive shows what is inside.
+    private let isLarge: Bool
     private(set) var content: PreviewContent?
     private(set) var picture: CGImage?
     /// The system knows the type but could not make a picture. The large view may still work.
@@ -22,14 +24,15 @@ final class PreviewState {
     /// The same in both places, so that the system makes one picture for them.
     static let size = CGSize(width: 238, height: 180)
 
-    init(_ item: Item, copies: [String] = []) {
+    init(_ item: Item, copies: [String] = [], isLarge: Bool = false) {
         self.item = item
+        self.isLarge = isLarge
         self.copies = copies
     }
 
     /// The copies are the same, so the one that stays speaks for all.
-    convenience init(_ finding: Finding) {
-        self.init(finding.duplicate?.kept ?? finding.items[0], copies: finding.items.map(\.name))
+    convenience init(_ finding: Finding, isLarge: Bool = false) {
+        self.init(finding.duplicate?.kept ?? finding.items[0], copies: finding.items.map(\.name), isLarge: isLarge)
     }
 
     /// - Parameter isRevealed: the user agreed to see the content of a secret file.
@@ -43,6 +46,7 @@ final class PreviewState {
                 return
             }
         #endif
+        if isLarge, content == .archive { content = await file.entries() }
         guard content == .quickLook else {
             picture = nil
             return

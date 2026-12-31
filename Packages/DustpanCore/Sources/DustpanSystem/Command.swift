@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Runs an external program: absolute path, argument array, no shell, own environment, time limit (SAFE-012).
 /// Not public: the app cannot run commands, only this package can.
@@ -26,6 +27,50 @@ package struct Command: Sendable {
         timeout: TimeInterval = 30,
         accepting: Set<Int32> = [0]
     ) throws -> (output: Data, status: Int32) {
+        let end = try start(arguments, timeout: timeout)
+        guard !end.isTimeout, end.isExit, accepting.contains(end.status) else {
+            let message = String(decoding: end.errors ?? Data(), as: UTF8.self)
+            throw Failure(status: end.status, message: String(message.prefix(2000)), isTimeout: end.isTimeout)
+        }
+        // Half an answer must not look like "nothing found".
+        guard let answer = end.output else {
+            throw Failure(status: end.status, message: "The output could not be read", isTimeout: true)
+        }
+        return (answer, end.status)
+    }
+
+    /// For an answer that is useful without its end: the program is stopped at the limit.
+    /// - Parameter input: what the program reads.
+    /// - Returns: what came until then, and why there is no more.
+    package func part(
+        _ arguments: [String],
+        input: FileHandle,
+        timeout: TimeInterval,
+        limit: Int
+    ) throws -> (output: Data, stop: Stop) {
+        let end = try start(arguments, input: input, timeout: timeout, limit: limit)
+        let isDone = end.isExit && end.status == 0 && end.output != nil
+        return (end.output ?? Data(), end.isFull ? .limit : end.isTimeout ? .timeout : isDone ? .done : .failure)
+    }
+
+    package enum Stop: Sendable { case done, failure, limit, timeout }
+
+    private struct End {
+        var status: Int32
+        var isExit: Bool
+        var isTimeout: Bool
+        var isFull: Bool
+        /// `nil` when it could not be read to the end.
+        var output: Data?
+        var errors: Data?
+    }
+
+    private func start(
+        _ arguments: [String],
+        input: FileHandle = .nullDevice,
+        timeout: TimeInterval,
+        limit: Int = .max
+    ) throws -> End {
         guard executable.hasPrefix("/"), access(executable, X_OK) == 0 else { throw POSIXError(.ENOENT) }
         let process = Process()
         process.executableURL = URL(filePath: executable)
@@ -35,9 +80,9 @@ package struct Command: Sendable {
         process.currentDirectoryURL = URL(filePath: "/")
         process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "C", "HOME": NSHomeDirectory()]
             .merging(environment) { $1 }
-        process.standardInput = FileHandle.nullDevice
-        let output = Collector()
-        let errors = Collector()
+        process.standardInput = input
+        let output = Collector(limit: limit)
+        let errors = Collector(limit: .max)
         process.standardOutput = output.pipe
         process.standardError = errors.pipe
         let ended = DispatchSemaphore(value: 0)
@@ -49,39 +94,44 @@ package struct Command: Sendable {
         var isTimeout = false
         while ended.wait(timeout: .now() + 0.05) == .timedOut {
             isTimeout = SuspendingClock.now > deadline
-            guard isTimeout || (isCancellable && Task.isCancelled) else { continue }
+            guard isTimeout || output.isFull || (isCancellable && Task.isCancelled) else { continue }
             process.terminate()
             if ended.wait(timeout: .now() + 2) == .timedOut { kill(process.processIdentifier, SIGKILL) }
             break
         }
         process.waitUntilExit()
         if isCancellable { try Task.checkCancellation() }
-        let status = process.terminationStatus
-        guard !isTimeout, process.terminationReason == .exit, accepting.contains(status) else {
-            let message = String(decoding: errors.finish() ?? Data(), as: UTF8.self)
-            throw Failure(status: status, message: String(message.prefix(2000)), isTimeout: isTimeout)
-        }
-        // Half an answer must not look like "nothing found".
-        guard let answer = output.finish() else {
-            throw Failure(status: status, message: "The output could not be read", isTimeout: true)
-        }
-        return (answer, status)
+        let answer = output.finish()
+        // Only now: nothing is added any more.
+        let isFull = output.isFull
+        return End(
+            status: process.terminationStatus,
+            isExit: process.terminationReason == .exit,
+            isTimeout: isTimeout,
+            isFull: isFull,
+            output: answer,
+            errors: errors.finish()
+        )
     }
 
     /// Reads while the program runs: a full pipe would stop it.
     private final class Collector: @unchecked Sendable {
         let pipe = Pipe()
-        private var data = Data()
+        private let limit: Int
+        private let data = Mutex(Data())
         private let isDone = DispatchSemaphore(value: 0)
 
-        init() {
+        var isFull: Bool { data.withLock { $0.count >= limit } }
+
+        init(limit: Int) {
+            self.limit = limit
             pipe.fileHandleForReading.readabilityHandler = { [self] handle in
                 let part = handle.availableData
                 if part.isEmpty {
                     handle.readabilityHandler = nil
                     isDone.signal()
                 } else {
-                    data += part
+                    data.withLock { $0 += part.prefix(limit - $0.count) }
                 }
             }
         }
@@ -92,7 +142,7 @@ package struct Command: Sendable {
                 pipe.fileHandleForReading.readabilityHandler = nil
                 return nil
             }
-            return data
+            return data.withLock { $0 }
         }
     }
 }

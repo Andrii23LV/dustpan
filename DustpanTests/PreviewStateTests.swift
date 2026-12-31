@@ -41,6 +41,17 @@ import Testing
         #expect(next.content == .secret(variables: ["API_KEY"]))
     }
 
+    @Test func `PRV-032 only the large view lists an archive`() async throws {
+        let item = try item("a.zip", "")
+        defer { remove(item) }
+        let small = PreviewState(item)
+        await small.load(scale: 2)
+        #expect(small.content == .archive)
+        let large = PreviewState(item, isLarge: true)
+        await large.load(scale: 2)
+        #expect(large.content == .entries(ArchiveContents(entries: [])))
+    }
+
     @Test func `PRV-SAFE-009 a broken picture is called damaged`() async throws {
         let item = try item("a.png", "not a picture")
         defer { remove(item) }

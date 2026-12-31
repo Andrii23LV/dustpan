@@ -67,7 +67,7 @@
             let poster = picture() + Data(repeating: 7, count: 24_000_000)
             try write(home + "/Desktop/poster-draft.png", poster, days: 143)
             try write(home + "/Downloads/data/dataset-export.csv", table(), days: 118)
-            try write(home + "/Documents/phone-backup.zip", megabytes: 7, days: 201)
+            try archive(home + "/Documents/phone-backup.zip", from: home + "/remotes/phone", days: 201)
             try write(home + "/Downloads/installers/Blender-5.1-arm64.dmg", megabytes: 6, days: 40)
             let export = home + "/Downloads/design-export"
             for number in 1...12 {
@@ -93,6 +93,18 @@
                 "meeting-notes.docx", "budget-2027.xlsx", "icons-export.zip",
             ] { try write(home + "/Downloads/" + name, Data(name.utf8), days: 3) }
             try write(home + "/Downloads/images/logo-final.svg", Data("Another logo".utf8), days: 12)
+        }
+
+        /// 7 MB, not compressed.
+        private static func archive(_ path: String, from source: String, days: Int) throws {
+            for number in 1...6 { try write(source + "/DCIM/photo-\(number).heic", megabytes: 1) }
+            try write(source + "/Нотатки/Список покупок.txt", megabytes: 1)
+            try write(path, Data())
+            _ = try Command("/usr/bin/bsdtar", environment: ["LC_ALL": "en_US.UTF-8"]).run([
+                "-c", "--format", "zip", "--options", "zip:compression=store", "-f", path, "-C", source, "DCIM",
+                "Нотатки",
+            ])
+            try age(path, days: days)
         }
 
         /// 12.5 MB of real rows.
@@ -155,7 +167,10 @@
                 ("Terminal Pro", "com.example.terminalpro", 4, 97, []), ("Notes Plus", "com.example.notes", 3, 2, []),
             ] {
                 let app = home + "/Applications/\(name).app"
-                let list = ["CFBundleIdentifier": id, "CFBundlePackageType": "APPL", "CFBundleName": name]
+                let list = [
+                    "CFBundleIdentifier": id, "CFBundlePackageType": "APPL", "CFBundleName": name,
+                    "CFBundleShortVersionString": "4.2.1",
+                ]
                 let data = try PropertyListSerialization.data(fromPropertyList: list, format: .xml, options: 0)
                 try write(app + "/Contents/MacOS/run", megabytes: megabytes, days: days)
                 try write(app + "/Contents/Info.plist", data, days: days)

@@ -20,19 +20,32 @@ public struct FilePreview: PreviewSource {
 
     public func preview(isRevealed: Bool) async -> PreviewContent {
         do {
-            let status = try status(path)
-            guard status.identity == identity else { return .unavailable(.changed) }
-            guard status.isFile else { return .unavailable(.noPreview) }
-            // Even opening it could download it.
-            guard !isCloudOnly(status) else { return .unavailable(.cloudOnly) }
-            let file = try OpenFile(path)
-            // The same questions about the open file: its path may lead to another one by now, or macOS moved the content.
-            guard file.status.identity == identity else { return .unavailable(.changed) }
-            guard !isCloudOnly(file.status) else { return .unavailable(.cloudOnly) }
-            return try preview(of: file, isRevealed: isRevealed)
+            return try preview(of: opened(), isRevealed: isRevealed)
         } catch {
             return .unavailable(PreviewContent.Obstacle(error))
         }
+    }
+
+    /// What is in an archive, for the large view only: it takes longer than the rest.
+    public func entries() async -> PreviewContent {
+        do {
+            return .entries(try ArchiveContents(of: opened(), name: names[0]))
+        } catch {
+            return .unavailable(PreviewContent.Obstacle(error))
+        }
+    }
+
+    private func opened() throws -> OpenFile {
+        let status = try status(path)
+        guard status.identity == identity else { throw PreviewContent.Obstacle.changed }
+        guard status.isFile else { throw PreviewContent.Obstacle.noPreview }
+        // Even opening it could download it.
+        guard !isCloudOnly(status) else { throw PreviewContent.Obstacle.cloudOnly }
+        let file = try OpenFile(path)
+        // The same questions about the open file: its path may lead to another one by now, or macOS moved the content.
+        guard file.status.identity == identity else { throw PreviewContent.Obstacle.changed }
+        guard !isCloudOnly(file.status) else { throw PreviewContent.Obstacle.cloudOnly }
+        return file
     }
 
     private func preview(of file: OpenFile, isRevealed: Bool) throws -> PreviewContent {

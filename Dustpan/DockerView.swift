@@ -56,7 +56,7 @@ struct DockerView: View {
                     Text("Size")
                 }
             }
-            List {
+            List(selection: $model.focused) {
                 if !model.rows.isEmpty {
                     GroupTitle(title: "Images, Containers, and Cache")
                     ForEach(model.rows) { DockerRow(row: $0, model: model, history: history).tableRow() }
@@ -70,9 +70,11 @@ struct DockerView: View {
                 }
                 if let text = inUse {
                     Label(text, systemImage: "lock").foregroundStyle(.quiet).tableRow().listRowSeparator(.hidden)
+                        .selectionDisabled()
                 }
             }
             .plainList()
+            .previewKeys(model)
         }
     }
 
@@ -122,20 +124,23 @@ private struct DockerRow: View {
                         Text(row.subtitle).font(.callout).foregroundStyle(.quiet).lineLimit(1)
                     }
                 }
+                // Here is no panel with details for it.
+                if model.focused == row.id {
+                    Spacer(minLength: 4)
+                    PreviewButton(row: row, list: model).labelStyle(.iconOnly).buttonStyle(.borderless)
+                        .tip(String(localized: "Quick Look"))
+                }
             }
         } second: {
             Text(row.reason).lineLimit(2)
         } third: {
             if isVolume {
-                Button(role: .destructive) {
-                    model.confirm([row])
-                } label: {
-                    Text(row.id == .unnamedVolumes ? "Delete Volumes…" : "Delete Volume…").foregroundStyle(.red)
+                // Red text is not readable on the color of a selected row.
+                if model.focused == row.id {
+                    deleteButton(.white).buttonStyle(.borderedProminent).tint(.red)
+                } else {
+                    deleteButton(.red)
                 }
-                .buttonBorderShape(.roundedRectangle(radius: 7))
-                .pointerStyle(.link)
-                .disabled(model.isBusy || history.isWorking || history.isUnavailable)
-                .accessibilityLabel(Text("Delete \(row.title)"))
             } else {
                 Text(row.recovery).lineLimit(2)
             }
@@ -144,7 +149,20 @@ private struct DockerRow: View {
         }
         .padding(.vertical, 4)
         .contentShape(.rect)
+        .contextMenu { PreviewButton(row: row, list: model) }
         .tip(row.items.count == 1 ? row.items[0].details(separator: " · ") : "")
+    }
+
+    private func deleteButton(_ color: Color) -> some View {
+        Button(role: .destructive) {
+            model.confirm([row])
+        } label: {
+            Text(row.id == .unnamedVolumes ? "Delete Volumes…" : "Delete Volume…").foregroundStyle(color)
+        }
+        .buttonBorderShape(.roundedRectangle(radius: 7))
+        .pointerStyle(.link)
+        .disabled(model.isBusy || history.isWorking || history.isUnavailable)
+        .accessibilityLabel(Text("Delete \(row.title)"))
     }
 
     /// The row of several things says how many of them stayed.

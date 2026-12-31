@@ -7,7 +7,9 @@ import Observation
 
 /// What the scan of one section found, what the user picked, and how the cleaning goes.
 @Observable
-final class CleaningModel {
+final class CleaningModel: PreviewList {
+    typealias Row = Finding
+
     nonisolated enum Section: String { case development, files, apps }
 
     /// In the order of the action: leftovers go after their apps.
@@ -82,9 +84,8 @@ final class CleaningModel {
     /// Only names, only in Apps.
     var search = ""
     /// The preview window is open for the focused row.
-    private(set) var isPreviewing = false
-    /// Grows with every request, so that a window behind others comes to the front.
-    private(set) var previewRequests = 0
+    var isPreviewing = false
+    var previewRequests = 0
 
     private(set) var isCleaning = false
     /// Appears only when the work takes longer than a moment (FR-702).
@@ -214,32 +215,8 @@ final class CleaningModel {
         findings.first { $0.id == focused && (group == nil || Group($0) == group) && matchesSearch($0) }
     }
 
-    var previewed: Finding? { isPreviewing ? focusedFinding : nil }
-
-    /// Opens the preview, or closes it when it already shows this one (PRV-010).
-    func preview(_ finding: Finding) {
-        guard !isCleaning else { return }
-        isPreviewing = previewed?.id != finding.id
-        focused = finding.id
-        if isPreviewing { previewRequests += 1 }
-    }
-
-    func closePreview() { isPreviewing = false }
-
-    /// The arrows of the preview window.
-    func moveFocus(by step: Int) {
-        if let row = row(by: step) { focused = row.id }
-    }
-
-    func canMoveFocus(by step: Int) -> Bool { row(by: step) != nil }
-
-    private func row(by step: Int) -> Finding? {
-        let rows = shownRows
-        guard let index = rows.firstIndex(where: { $0.id == focused }), rows.indices.contains(index + step) else {
-            return nil
-        }
-        return rows[index + step]
-    }
+    var focusedRow: Finding? { focusedFinding }
+    var isRemoving: Bool { isCleaning }
 
     /// Trying again is no use: the scan itself is out of date (ERR-002).
     var needsNewScan: Bool {

@@ -140,7 +140,10 @@
             try write(
                 "volume",
                 name,
-                json: ["Name": name, "CreatedAt": Self.text(created), "Labels": labels ?? NSNull() as Any],
+                json: [
+                    "Name": name, "CreatedAt": Self.text(created), "Labels": labels ?? NSNull() as Any,
+                    "Mountpoint": "/var/lib/docker/volumes/\(name)/_data",
+                ],
                 usage: ["Name": name, "Size": size, "Links": "0"]
             )
         }

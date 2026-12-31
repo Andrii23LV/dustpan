@@ -35,6 +35,9 @@ final class OpenFile {
         return data.prefix(count)
     }
 
+    /// For another program, which then cannot open anything else instead. Only while this object lives.
+    var handle: FileHandle { FileHandle(fileDescriptor: descriptor, closeOnDealloc: false) }
+
     /// - Returns: `nil` for a file that is not text.
     func text(limit: Int = 1 << 20) throws -> (text: String, isCut: Bool)? {
         let data = try read(limit)

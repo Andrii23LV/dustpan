@@ -70,6 +70,7 @@ private struct DockerFixture {
     #expect(content.rows.map(\.id) == [.item("sha256:" + DemoDocker.id(3)), .stoppedContainers])
     #expect(content.volumes.flatMap(\.items).map(\.name) == ["shop_redis"])
     #expect(content.volumes[0].items[0].purpose == "Redis")
+    #expect(content.volumes[0].items[0].mountPoint == "/var/lib/docker/volumes/shop_redis/_data")
     #expect(Set(content.inUse.map(\.name)) == ["postgres:16", "redis:7", "db", "data"])
     #expect(content.inUse.first { $0.name == "data" }?.size == 28_200_000_000)
 }

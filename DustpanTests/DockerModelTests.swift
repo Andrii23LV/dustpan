@@ -130,4 +130,38 @@ import Testing
         #expect(again.state == nil, "Docker may be off by now")
         #expect(again.scannedAt != nil)
     }
+
+    @Test func `PRV-010 PRV-013 the preview follows the rows and selects nothing`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let docker = demo.docker
+        let rows = docker.rows + docker.volumes
+        docker.preview(rows[0])
+        #expect(docker.previewed?.id == rows[0].id && docker.previewRequests == 1)
+        #expect(!docker.canMoveFocus(by: -1))
+        for _ in rows { docker.moveFocus(by: 1) }
+        #expect(docker.previewed?.id == rows.last?.id && docker.selected.isEmpty)
+        docker.preview(try #require(rows.last))
+        #expect(!docker.isPreviewing && docker.focused == rows.last?.id)
+        // Return selects a row, but never a volume (FR-205).
+        docker.toggle(try #require(rows.last))
+        #expect(docker.selected.isEmpty)
+        docker.toggle(rows[0])
+        #expect(docker.selected == [rows[0].id])
+    }
+
+    @Test func `PRV-010 the preview closes before anything is deleted`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let volume = try #require(demo.docker.volumes.first { $0.title == "uploads" })
+        demo.docker.preview(volume)
+        demo.docker.delete(DockerModel.Confirmation(context: "demo", rows: [volume]), with: demo.history)
+        #expect(demo.docker.isDeleting && !demo.docker.isPreviewing)
+        demo.docker.preview(volume)
+        #expect(!demo.docker.isPreviewing, "Not during the deletion either")
+        try await demo.wait()
+        #expect(!demo.docker.hasPreview)
+    }
 }

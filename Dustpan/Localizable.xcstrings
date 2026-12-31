@@ -790,6 +790,59 @@
         }
       }
     },
+    "%lld items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld об’єкти"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld об’єктів"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld об’єкт"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld об’єкти"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items in the Trash, %@." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1798,6 +1851,23 @@
         }
       }
     },
+    "Another app is here since the scan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app is here since the scan"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Після сканування тут уже інша програма"
+          }
+        }
+      }
+    },
     "Another disk, it stays as it is" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2134,6 +2204,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Можна прибрати"
+          }
+        }
+      }
+    },
+    "Can be made again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can be made again"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можна створити знову"
           }
         }
       }
@@ -2724,6 +2811,23 @@
         }
       }
     },
+    "Contents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contents"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вміст"
+          }
+        }
+      }
+    },
     "Copies" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2805,6 +2909,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Рахую, що всередині…"
+          }
+        }
+      }
+    },
+    "Created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створено"
           }
         }
       }
@@ -3276,6 +3397,23 @@
         }
       }
     },
+    "Developer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developer"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розробник"
+          }
+        }
+      }
+    },
     "Development" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3629,6 +3767,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dustpan не може сказати, чи його переміщено"
+          }
+        }
+      }
+    },
+    "Dustpan doesn't look inside volumes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan doesn't look inside volumes"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan не заглядає всередину томів"
           }
         }
       }
@@ -4695,6 +4850,23 @@
         }
       }
     },
+    "Installed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встановлено"
+          }
+        }
+      }
+    },
     "Installed with Homebrew" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4861,6 +5033,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Остання зміна"
+          }
+        }
+      }
+    },
+    "Last commits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last commits"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Останні коміти"
           }
         }
       }
@@ -5186,6 +5375,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Моделі завантажаться знову, а твої власні ні"
+          }
+        }
+      }
+    },
+    "Mount point in Docker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mount point in Docker"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Точка монтування в Docker"
           }
         }
       }
@@ -6097,6 +6303,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Not named, the app is from the App Store" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not named, the app is from the App Store"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вказано, програма з App Store"
           }
         }
       }
@@ -8053,6 +8276,23 @@
         }
       }
     },
+    "Stopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинено"
+          }
+        }
+      }
+    },
     "Stopped %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8117,6 +8357,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Системні файли, приховані папки й ~/Library, крім відомих кешів"
+          }
+        }
+      }
+    },
+    "Tags" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теги"
           }
         }
       }
@@ -8365,6 +8622,40 @@
         }
       }
     },
+    "The app is no longer there" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app is no longer there"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програми вже немає на місці"
+          }
+        }
+      }
+    },
+    "The archive is empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive is empty"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Архів порожній"
+          }
+        }
+      }
+    },
     "The branch has moved or is open elsewhere, so the worktree is back at its commit without a branch." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8497,6 +8788,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Файл завеликий для перегляду"
+          }
+        }
+      }
+    },
+    "The first %lld lines are shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The first %lld line is shown"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The first %lld lines are shown"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Показано перші %lld рядки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Показано перші %lld рядків"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Показано перший %lld рядок"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Показано перші %lld рядки"
+                }
+              }
+            }
           }
         }
       }
@@ -8684,6 +9028,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Репозиторію вже немає на місці"
+          }
+        }
+      }
+    },
+    "The worktree has changed since the scan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The worktree has changed since the scan"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktree змінився після сканування"
           }
         }
       }
@@ -9125,6 +9486,23 @@
         }
       }
     },
+    "To the Trash" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To the Trash"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У Кошик"
+          }
+        }
+      }
+    },
     "To the Trash: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9297,6 +9675,23 @@
         }
       }
     },
+    "Unknown: there is no signature that Apple confirms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown: there is no signature that Apple confirms"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Невідомий: немає підпису, який підтверджує Apple"
+          }
+        }
+      }
+    },
     "Unlock it with git worktree unlock if you no longer need it" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9361,6 +9756,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Змінні: %@. Значення приховано"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версія"
           }
         }
       }

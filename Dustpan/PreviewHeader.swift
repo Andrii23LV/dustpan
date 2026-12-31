@@ -97,10 +97,7 @@ struct PreviewExplanation: View {
             } else if obstacle == .noAccess {
                 GrantAccessButton().keyboardShortcut(reveal == nil ? nil : .defaultAction)
             }
-        case .archive:
-            // shortcut: no list of the archive, until P4 of the epic.
-            if reveal != nil { caption("No preview for this type", "eye.slash") }
-        case .text, .address, .folder, nil: EmptyView()
+        case .archive, .entries, .text, .address, .folder, .worktree, .app, nil: EmptyView()
         }
     }
 

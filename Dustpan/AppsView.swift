@@ -65,7 +65,7 @@ struct AppsView: View {
             }
         }
         .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.rows.map(\.id))
-        .findingKeys(model)
+        .previewKeys(model)
     }
 
     @ViewBuilder private func group(

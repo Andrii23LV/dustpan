@@ -138,6 +138,7 @@ package struct Docker: Sendable {
                     createdAt: volume.createdAt,
                     isAnonymous: volume.labels["com.docker.volume.anonymous"] != nil,
                     purpose: Self.purpose(of: volume),
+                    mountPoint: volume.mountPoint,
                     isInUse: volumesInUse.contains(volume.name)
                 )
             )
@@ -214,19 +215,21 @@ package struct Docker: Sendable {
     package struct Volume: Sendable {
         package var name: String
         package var createdAt: Date?
+        package var mountPoint: String?
         package var labels: [String: String]
     }
 
     package func volumes(_ context: String, names: [String]) throws -> [Volume] {
         struct Record: Decodable {
             var name: String
-            var createdAt: String?
+            var createdAt, mountpoint: String?
             var labels: [String: String]?
         }
         return try inspect(context, "volume", names).map { (record: Record) in
             Volume(
                 name: record.name,
                 createdAt: record.createdAt.flatMap(Self.date),
+                mountPoint: record.mountpoint,
                 labels: record.labels ?? [:]
             )
         }

@@ -54,6 +54,9 @@ struct DustpanApp: App {
         }
     }
 
+    /// The list the preview window follows.
+    private var previewList: (any PreviewList)? { selection == .docker ? docker : active }
+
     private var showsDetails: Binding<Bool> {
         Binding {
             active?.showsDetails ?? false
@@ -139,14 +142,21 @@ struct DustpanApp: App {
                 .keyboardShortcut(.delete)
                 .disabled(!canRemove)
                 Divider()
-                FindingActions(finding: active?.focusedFinding, model: active ?? cleaning)
-                    .disabled(cleaning.needsSetup || active?.focusedFinding == nil)
+                if selection == .docker {
+                    PreviewButton(row: docker.focusedRow, list: docker)
+                        .keyboardShortcut("y")
+                        .disabled(cleaning.needsSetup || docker.focusedRow == nil)
+                } else {
+                    FindingActions(finding: active?.focusedFinding, model: active ?? cleaning)
+                        .disabled(cleaning.needsSetup || active?.focusedFinding == nil)
+                }
             }
         }
 
         Window("Quick Look", id: PreviewWindow.id) {
-            PreviewWindow(model: active, scan: scan) {
+            PreviewWindow(list: previewList, scan: scan) {
                 for model in [cleaning, files, apps] { model.closePreview() }
+                docker.closePreview()
             }
         }
         .defaultSize(width: 760, height: 600)

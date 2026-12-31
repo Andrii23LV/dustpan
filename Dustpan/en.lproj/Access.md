@@ -18,9 +18,10 @@ Optional. The app works without it but doesn't see some caches and app leftovers
 
 ## Which programs it runs
 
-- `git`, to check projects and worktrees and, once you confirm, to remove or restore a worktree.
+- `git`, to check projects and worktrees, to show the last commits and, once you confirm, to remove or restore a worktree.
 - `docker`, to see images, containers and volumes and, once you confirm, to delete them. Only Docker on this Mac.
 - `pkgutil` and `launchctl`, to learn what is already installed and runs in the background.
+- `bsdtar`, to list the files in an archive you open. Nothing is unpacked.
 - Docker Desktop, if you click “Start Docker Desktop”.
 
 ## What the app changes

@@ -9,20 +9,28 @@ public enum PreviewContent: Hashable, Sendable {
     case text(String, isCut: Bool, isWeb: Bool)
     /// Where a link file leads. Never opened.
     case address(String)
+    /// `FilePreview.entries()` tells what is inside.
     case archive
+    case entries(ArchiveContents)
     case folder(FolderContents)
+    case worktree(WorktreeContents)
+    case app(AppFacts)
     /// Hidden until the user asks.
     /// - Parameter variables: the names from a `.env` file, never the values.
     case secret(variables: [String])
     case unavailable(Obstacle)
 
     /// Why there is nothing to show but the icon.
-    public enum Obstacle: Hashable, Sendable {
+    public enum Obstacle: Error, Hashable, Sendable {
         case noPreview, tooLarge, cloudOnly, changed, missing, noAccess
         /// The type is known, but the content is not what the type promises.
         case damaged
 
         init(_ error: any Error) {
+            if let obstacle = error as? Obstacle {
+                self = obstacle
+                return
+            }
             self =
                 switch (error as? POSIXError)?.code {
                 case .ENOENT, .ENOTDIR: .missing

@@ -194,6 +194,13 @@
                 case "focusLastFile": files.focused = files.rows.last?.id
                 case "preview": files.focusedFinding.map(files.preview)
                 case "focusFolder": files.focused = files.rows.first { $0.kind == .folder }?.id
+                case "focusArchive": files.focused = files.rows.first { $0.name.hasSuffix(".zip") }?.id
+                case "focusApp": apps.focused = apps.rows.first?.id
+                case "previewApp": apps.focusedFinding.map(apps.preview)
+                case "focusImage": docker.focused = docker.rows.first { $0.items[0].tags.count > 1 }?.id
+                case "focusUntagged": docker.focused = .untaggedImages
+                case "focusVolume": docker.focused = docker.volumes.first?.id
+                case "previewDocker": docker.focusedRow.map(docker.preview)
                 case "previewNext": files.moveFocus(by: 1)
                 case "previewProject": cleaning.focusedFinding.map(cleaning.preview)
                 case "hideDetails": files.showsDetails = false
