@@ -5,6 +5,8 @@ public struct FileStatus: Sendable {
     public var identity: FileIdentity
     public var isFolder: Bool
     public var isSymlink: Bool
+    /// Neither a folder nor a symlink, a device or a pipe.
+    public var isFile: Bool
     public var linkCount: Int
     /// The content is in iCloud only.
     public var isCloudOnly: Bool
@@ -13,6 +15,17 @@ public struct FileStatus: Sendable {
     public init(path: String) throws(POSIXError) {
         var info = stat()
         guard lstat(path, &info) == 0 else { throw .last }
+        self.init(info)
+    }
+
+    /// Describes the open file, whatever its path leads to by now.
+    package init(descriptor: Int32) throws(POSIXError) {
+        var info = stat()
+        guard fstat(descriptor, &info) == 0 else { throw .last }
+        self.init(info)
+    }
+
+    private init(_ info: stat) {
         identity = FileIdentity(
             volumeID: info.st_dev,
             fileID: info.st_ino,
@@ -21,6 +34,7 @@ public struct FileStatus: Sendable {
         )
         isFolder = info.st_mode & S_IFMT == S_IFDIR
         isSymlink = info.st_mode & S_IFMT == S_IFLNK
+        isFile = info.st_mode & S_IFMT == S_IFREG
         linkCount = Int(info.st_nlink)
         isCloudOnly = info.st_flags & UInt32(SF_DATALESS) != 0
     }

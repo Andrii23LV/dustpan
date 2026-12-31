@@ -90,4 +90,20 @@ public enum SecretFile {
         let name = name.lowercased()
         return name.hasPrefix(".env") || [".pem", ".key", ".p12", ".jks"].contains { name.hasSuffix($0) }
     }
+
+    /// Wider than `matches`: the content is hidden until the user asks for it (PRV-SAFE-004).
+    /// A Keynote presentation has the extension `.key` too, and only its content tells it apart.
+    public static func hidesContent(_ name: String) -> Bool {
+        let name = name.lowercased()
+        return matches(name)
+            || [".netrc", ".npmrc", ".pypirc", ".pgpass", ".htpasswd"].contains(name)
+            || ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "credentials", "secrets", "client_secret"]
+                .contains { name.hasPrefix($0) }
+            || name.contains("service-account") && name.hasSuffix(".json")
+            || hiddenTypes.contains((name as NSString).pathExtension)
+    }
+
+    private static let hiddenTypes: Set = [
+        "p8", "pfx", "cer", "crt", "der", "keystore", "ppk", "kdbx", "ovpn", "asc", "gpg",
+    ]
 }
