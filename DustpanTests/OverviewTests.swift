@@ -22,7 +22,9 @@ import Testing
             window.contentView = view
             window.orderBack(nil)
             defer { window.close() }
-            try await Task.sleep(for: .milliseconds(300))
+            // A slow Mac needs longer to draw the window.
+            let end = ContinuousClock.now + (isShown ? .seconds(10) : .milliseconds(300))
+            while view.trackingAreas.isEmpty, .now < end { try await Task.sleep(for: .milliseconds(20)) }
             return !view.trackingAreas.isEmpty
         }
         #expect(try await hasTooltip(isShown: true))
