@@ -32,9 +32,9 @@ public struct DiskUsage: Sendable {
             let volume = try FileStatus(path: path).identity.volumeID
             var pending = [path]
             while !pending.isEmpty {
-                // Four workers were the fastest (decision 0009). Each returns early to share what it found.
-                let batches = stride(from: 0, to: min(4, pending.count), by: 1).map { first in
-                    stride(from: first, to: pending.count, by: 4).map { pending[$0] }
+                // More workers mostly wait for each other (decision 0014). Each returns early to share what it found.
+                let batches = stride(from: 0, to: min(2, pending.count), by: 1).map { first in
+                    stride(from: first, to: pending.count, by: 2).map { pending[$0] }
                 }
                 pending = []
                 try await withThrowingTaskGroup(of: (DiskUsage, [String]).self) { group in

@@ -74,7 +74,7 @@ struct SortingView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(move.folder.placeText(home: home)).lineLimit(1).truncationMode(.middle)
-                            .help(move.folder)
+                            .tip(move.folder)
                             .frame(width: 210, alignment: .leading)
                         Text(move.item.reason.text).foregroundStyle(.quiet).lineLimit(1)
                             .frame(width: 140, alignment: .leading)

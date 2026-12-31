@@ -193,7 +193,7 @@ private struct AppDetails: View {
                             .toggleStyle(.checkbox)
                             .pointerStyle(.link)
                             .disabled(!app.canBeRemoved || model.isBusy)
-                            .help(leftover.id.shortened(home: model.workspace.home))
+                            .tip(leftover.id.shortened(home: model.workspace.home))
                             Spacer(minLength: 8)
                             Text(leftover.size.sizeText).monospacedDigit().foregroundStyle(.quiet)
                         }

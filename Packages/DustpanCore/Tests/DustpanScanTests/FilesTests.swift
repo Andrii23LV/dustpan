@@ -1,5 +1,6 @@
 import DustpanModel
 import Foundation
+import Synchronization
 import Testing
 
 @testable import DustpanScan
@@ -416,4 +417,20 @@ extension Fixture {
         places: .current(home: fixture.home, exclusions: [fixture.home + "/Downloads/documents"])
     )
     #expect(try await FileSorter(settings, rules: [], isUkrainian: false).plan().isEmpty)
+}
+
+@Test func `PERF-009 a scan works below what the user does`() async throws {
+    let fixture = try Fixture()
+    try fixture.write("Downloads/a.bin")
+    let priorities = Mutex<[TaskPriority]>([])
+    let scanner = FilesScanner(
+        fixture.settings(),
+        dates: { path in
+            priorities.withLock { $0.append(Task.currentPriority) }
+            return FileDates(of: path)
+        }
+    )
+    await Task(priority: .userInitiated) { for await _ in scanner.scan() {} }.value
+    let seen = priorities.withLock { $0 }
+    #expect(!seen.isEmpty && seen.allSatisfy { $0 == .utility })
 }

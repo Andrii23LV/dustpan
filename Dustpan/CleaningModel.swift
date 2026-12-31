@@ -71,6 +71,8 @@ final class CleaningModel {
     private(set) var isComplete = true
     private(set) var isScanning = false
     private(set) var checking: String?
+    /// From 0 to 1.
+    private(set) var scanProgress = 0.0
 
     var selected: Set<Finding.ID> = []
     var focused: Finding.ID?
@@ -290,6 +292,7 @@ final class CleaningModel {
     func scan() {
         guard !isBusy, !needsConsent else { return }
         isScanning = true
+        scanProgress = 0
         findings = []
         unreadable = []
         selected = []
@@ -303,6 +306,7 @@ final class CleaningModel {
             for await event in workspace.scan(section) {
                 switch event {
                 case .checking(let path): checking = path
+                case .progress(let part): scanProgress = part
                 case .unreadable(let path): unreadable.append(path)
                 case .finding(let finding):
                     findings.append(finding)

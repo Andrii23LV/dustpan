@@ -36,6 +36,7 @@ struct RootView: View {
                             .allowsHitTesting(section == selection)
                             .disabled(section != selection)
                             .accessibilityHidden(section != selection)
+                            .environment(\.isSectionShown, section == selection)
                     }
                 }
                 .animation(reducesMotion ? nil : .easeOut(duration: 0.2), value: selection)

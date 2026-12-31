@@ -19,9 +19,26 @@ public struct ScanSettings: Sendable {
 
 public enum ScanEvent: Sendable {
     case checking(String)
+    /// From 0 to 1, never back. Only the scan of projects takes long enough to need it.
+    case progress(Double)
     case finding(Finding)
     /// The app could not look inside, so the result is not complete (FR-601).
     case unreadable(String)
+}
+
+extension AsyncStream<ScanEvent> {
+    /// Below everything the user does, so that the Mac stays quick (PERF-009). Ending the loop stops the work.
+    static func scan(
+        _ run: @escaping @Sendable (_ send: @escaping @Sendable (ScanEvent) -> Void) async -> Void
+    ) -> AsyncStream {
+        AsyncStream { continuation in
+            let task = Task(priority: .utility) {
+                await run { continuation.yield($0) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
 }
 
 /// Worktrees, node_modules, build output and caches. Only reads.
@@ -40,14 +57,11 @@ public struct DevelopmentScanner: Sendable {
 
     /// Findings come as soon as they are known. Ending the loop early stops the scan (FR-004).
     public func scan() -> AsyncStream<ScanEvent> {
-        AsyncStream { continuation in
-            let task = Task {
-                await run { continuation.yield($0) }
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
+        .scan { await run($0) }
     }
+
+    /// What part of the time caches and the search for projects take (decision 0014).
+    private static let (cachesEnd, searchEnd) = (0.15, 0.35)
 
     private func run(_ send: @escaping @Sendable (ScanEvent) -> Void) async {
         let processes = RunningProcesses()
@@ -56,7 +70,7 @@ public struct DevelopmentScanner: Sendable {
                 if let finding = try await self.finding(for: cache, processes: processes) { send(.finding(finding)) }
             }
         }
-        await run(jobs, send)
+        await run(jobs, send, progress: 0...Self.cachesEnd)
         jobs = []
         func add(_ path: String, _ work: @escaping @Sendable () async throws -> Void) {
             jobs.append(
@@ -70,14 +84,20 @@ public struct DevelopmentScanner: Sendable {
         var repositories: Set<String> = []
         var seen: Set<String> = []
         var projects: [Project: [String]] = [:]
-        for folder in settings.projectFolders {
+        let part = (Self.searchEnd - Self.cachesEnd) / Double(max(1, settings.projectFolders.count))
+        for (index, folder) in settings.projectFolders.enumerated() {
             guard !Task.isCancelled else { break }
             guard let folder = ResolvedPath.follow(folder) else {
                 send(.unreadable(folder))
                 continue
             }
             send(.checking(folder))
-            guard let found = try? ProjectFinder(in: folder, places: settings.places) else {
+            let start = Self.cachesEnd + part * Double(index)
+            let search = try? ProjectFinder(in: folder, places: settings.places) { path, done in
+                send(.checking(path))
+                send(.progress(start + part * done))
+            }
+            guard let found = search else {
                 if !Task.isCancelled { send(.unreadable(folder)) }
                 continue
             }
@@ -120,7 +140,7 @@ public struct DevelopmentScanner: Sendable {
                 }
             }
         }
-        await run(jobs, send)
+        await run(jobs, send, progress: Self.searchEnd...1)
     }
 
     private struct Job: Sendable {
@@ -128,16 +148,24 @@ public struct DevelopmentScanner: Sendable {
         var work: @Sendable () async throws -> Void
     }
 
-    /// Four at a time: more only makes the disk busier (decision 0009).
+    /// Two at a time: four were 15% faster but took almost three times the processor (decision 0014).
     /// What fails is reported, so that a missing row is never taken for "nothing there" (FR-601).
-    private func run(_ jobs: [Job], _ send: @escaping @Sendable (ScanEvent) -> Void) async {
+    private func run(
+        _ jobs: [Job],
+        _ send: @escaping @Sendable (ScanEvent) -> Void,
+        progress: ClosedRange<Double>
+    ) async {
         @Sendable func perform(_ job: Job) async {
             do { try await job.work() } catch { if !Task.isCancelled { send(.unreadable(job.path)) } }
         }
         await withTaskGroup(of: Void.self) { group in
             var rest = jobs[...]
-            for _ in 0..<4 { if let job = rest.popFirst() { group.addTask { await perform(job) } } }
+            var completed = 0
+            for _ in 0..<2 { if let job = rest.popFirst() { group.addTask { await perform(job) } } }
             while await group.next() != nil {
+                completed += 1
+                let done = Double(completed) / Double(jobs.count)
+                send(.progress(progress.lowerBound + (progress.upperBound - progress.lowerBound) * done))
                 if !Task.isCancelled, let job = rest.popFirst() { group.addTask { await perform(job) } }
             }
         }

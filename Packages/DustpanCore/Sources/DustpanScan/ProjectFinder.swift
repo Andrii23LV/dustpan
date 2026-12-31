@@ -13,11 +13,15 @@ struct ProjectFinder {
 
     private static let skipped: Set = [".git", ".venv", "venv", "__pycache__"]
 
-    init(in root: String, places: ProtectedPlaces) throws {
+    /// - Parameter report: the folder it is in and the done part of the work. Nobody knows how many folders there are,
+    ///   so every folder shares its part equally between its subfolders.
+    init(in root: String, places: ProtectedPlaces, report: (String, Double) -> Void = { _, _ in }) throws {
         guard !places.contains(root + "/x") else { return }
         let volume = try FileStatus(path: root).identity.volumeID
-        var pending = [root]
-        while let folder = pending.popLast() {
+        var pending = [(path: root, part: 1.0)]
+        var (done, reported) = (0.0, 0.0)
+        while let (folder, part) = pending.popLast() {
+            var subfolders: [String] = []
             try Task.checkCancellation()
             do {
                 _ = try FolderEntry.forEach(in: folder, volume: volume) { entry in
@@ -35,11 +39,17 @@ struct ProjectFinder {
                         if (try? FileStatus(path: webpack))?.isFolder == true { buildOutput.append(webpack) }
                     default:
                         // node_modules inside a built app belong to the app (SAFE-008).
-                        if !FolderEntry.isPackage(path) { pending.append(path) }
+                        if !FolderEntry.isPackage(path) { subfolders.append(path) }
                     }
                 }
             } catch is POSIXError {
                 unreadable.append(folder)
+            }
+            pending += subfolders.map { ($0, part / Double(subfolders.count)) }
+            if subfolders.isEmpty { done += part }
+            if done - reported >= 0.01 {
+                reported = done
+                report(folder, min(1, done))
             }
         }
     }

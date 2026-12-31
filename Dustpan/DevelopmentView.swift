@@ -185,7 +185,7 @@ struct DetailsHeader: View {
                     NSWorkspace.shared.activateFileViewerSelecting(finding.items.map { URL(filePath: $0.path) })
                 }
                 .labelStyle(.iconOnly)
-                .help("Show in Finder")
+                .tip(String(localized: "Show in Finder"))
                 .pointerStyle(.link)
             }
             .controlSize(.large)

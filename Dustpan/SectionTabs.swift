@@ -70,3 +70,23 @@ struct SectionHeader<Controls: View>: View {
         .padding(.bottom, 8)
     }
 }
+
+extension EnvironmentValues {
+    /// The other sections are transparent but still there.
+    @Entry var isSectionShown = true
+}
+
+extension View {
+    /// `help` for the content of a section: a transparent view would still show it over the section in front.
+    func tip(_ text: String) -> some View { modifier(Tip(text: text)) }
+}
+
+private struct Tip: ViewModifier {
+    let text: String
+    @Environment(\.isSectionShown) private var isSectionShown
+
+    func body(content: Content) -> some View {
+        // Not an empty text: the system would still keep a place for it.
+        if isSectionShown { content.help(text).transition(.identity) } else { content.transition(.identity) }
+    }
+}

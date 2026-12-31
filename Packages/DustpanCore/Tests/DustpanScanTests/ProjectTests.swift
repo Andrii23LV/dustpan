@@ -233,3 +233,20 @@ func `SAFE-010 FR-130 every cache is found and preselected only when it restores
     #expect(finding.id == fixture.home + "/dotfiles/cache/uv")
     #expect(await fixture.scanner().isStillValid(finding.items[0]))
 }
+
+@Test func `FR-004 the progress grows up to everything there is`() async throws {
+    let fixture = try Fixture()
+    for index in 0..<5 { try project(fixture, "p\(index)", git: false) }
+    let settings = ScanSettings(
+        home: fixture.home,
+        projectFolders: [fixture.home + "/Work"],
+        thresholds: Thresholds(),
+        places: .current(home: fixture.home)
+    )
+    var steps: [Double] = []
+    for await case .progress(let part) in DevelopmentScanner(settings).scan() { steps.append(part) }
+    #expect(steps == steps.sorted())
+    #expect(steps.count { $0 > 0.16 && $0 < 0.35 } >= 4, "The search for projects moves too")
+    #expect(steps.count { $0 > 0.36 } == 5)
+    #expect(abs((steps.last ?? 0) - 1) < 0.001)
+}

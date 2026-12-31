@@ -167,7 +167,7 @@ private struct FolderText: View {
     let home: String
 
     var body: some View {
-        Text(path.folderText(home: home)).lineLimit(1).truncationMode(.middle).help(path)
+        Text(path.folderText(home: home)).lineLimit(1).truncationMode(.middle).tip(path)
     }
 }
 

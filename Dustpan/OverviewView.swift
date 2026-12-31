@@ -20,6 +20,7 @@ struct OverviewView: View {
         VStack(spacing: 0) {
             SectionHeader(section: .overview) {
                 if isScanning {
+                    Text("You can review results before the scan finishes.").font(.callout).foregroundStyle(.quiet)
                     Button("Stop", systemImage: "stop.fill") {
                         for model in models { model.stop() }
                         docker.stop()
@@ -40,6 +41,7 @@ struct OverviewView: View {
         }
         .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: isShown)
         .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: shares)
+        .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: isScanning)
         .onAppear { isShown = true }
         .onChange(of: isBusy) { disk = .current }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -136,7 +138,7 @@ struct OverviewView: View {
                     Text(removableSize.aboutText)
                         .font(.system(size: 40, weight: .bold))
                         .monospacedDigit()
-                        .contentTransition(reducesMotion ? .identity : .numericText(value: Double(removableSize)))
+                        .contentTransition(.identity)
                 }
                 .accessibilityElement(children: .combine)
                 Spacer()
@@ -147,23 +149,18 @@ struct OverviewView: View {
             }
             if let disk {
                 DiskBar(disk: disk, parts: all.map { ($0.section, isShown ? $0.size : 0) })
-                HStack(spacing: 16) {
-                    if isScanning {
-                        Text(models.lazy.compactMap(\.checking).first?.shortened(home: model.workspace.home) ?? "")
-                            .lineLimit(1).truncationMode(.middle)
-                            .transaction { $0.animation = nil }
-                        Spacer(minLength: 12)
-                        Text("You can review results before the scan finishes.").fixedSize()
-                    } else {
+                if isScanning {
+                    ScanningBar(models: models, docker: docker, home: model.workspace.home)
+                } else {
+                    HStack(spacing: 16) {
                         ForEach(all.filter { $0.size > 0 }, id: \.section) {
                             legend($0.section.color, $0.section.title)
                         }
                         legend(.secondary, "Other files")
                     }
+                    .font(.callout)
+                    .foregroundStyle(.quiet)
                 }
-                .font(.callout)
-                .foregroundStyle(.quiet)
-                .frame(height: 16)
             }
             if !isScanning, models.contains(where: { !$0.isComplete && $0.scannedAt != nil }) {
                 Label("Scan stopped. Showing what was found so far.", systemImage: "exclamationmark.circle")
@@ -372,6 +369,39 @@ private struct DiskBar: View {
     }
 }
 
+/// How far the scan is. Its own view, so that a new path does not draw the whole section again.
+struct ScanningBar: View {
+    let models: [CleaningModel]
+    let docker: DockerModel
+    let home: String
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    var body: some View {
+        let fraction = Self.fraction(
+            development: models[0].isScanning ? models[0].scanProgress : 1,
+            others: models.dropFirst().map(\.isScanning) + [docker.isScanning]
+        )
+        VStack(alignment: .leading, spacing: 6) {
+            ProgressView(value: fraction)
+                .animation(reducesMotion ? nil : .smooth(duration: 0.6), value: fraction)
+                .accessibilityLabel("Scanning…")
+            HStack(spacing: 16) {
+                Text(models.lazy.compactMap(\.checking).first?.shortened(home: home) ?? "")
+                    .lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 12)
+                // Not 100 while something is still going on.
+                Text(min(0.99, fraction).formatted(.percent.precision(.fractionLength(0)))).fontWeight(.semibold)
+            }
+            .font(.callout).foregroundStyle(.quiet).monospacedDigit()
+        }
+    }
+
+    static func fraction(development: Double, others: [Bool]) -> Double {
+        // Projects take nearly all the time: the rest needed 1 s of 40 (decision 0014).
+        development * 0.94 + 0.06 * Double(others.count { !$0 }) / Double(others.count)
+    }
+}
+
 private struct CategoryRow: View {
     let category: OverviewView.Category
     let share: Double
@@ -386,7 +416,6 @@ private struct CategoryRow: View {
                 Image(systemName: category.section.symbol)
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.symbol)
-                    .symbolEffect(.pulse, isActive: category.isScanning && !reducesMotion)
                     .frame(width: 38, height: 38)
                     .background(color.opacity(0.2), in: .rect(cornerRadius: 10))
                     .accessibilityHidden(true)
@@ -398,7 +427,7 @@ private struct CategoryRow: View {
                         Text(category.size > 0 ? category.size.sizeText : "—")
                             .font(.title3.weight(.medium))
                             .monospacedDigit()
-                            .contentTransition(reducesMotion ? .identity : .numericText(value: Double(category.size)))
+                            .contentTransition(.identity)
                     }
                     ShareBar(share: share, color: color)
                     Text(category.details).font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.tail)

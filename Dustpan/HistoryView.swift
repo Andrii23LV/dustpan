@@ -210,7 +210,7 @@ private struct OperationRow: View {
                             ?? (operation.kind == .sort ? entry.resultPath : nil) ?? entry.originalPath
                         Text(place)
                             .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
-                            .help(place)
+                            .tip(place)
                     }
                     Spacer(minLength: 12)
                     Text(size(entry.size)).monospacedDigit().foregroundStyle(.quiet)
@@ -233,7 +233,7 @@ private struct OperationRow: View {
                             }
                             .buttonBorderShape(.roundedRectangle(radius: 7))
                             .pointerStyle(.link)
-                            .help(commands)
+                            .tip(commands)
                         }
                     }
                     .frame(width: 190, alignment: .trailing)

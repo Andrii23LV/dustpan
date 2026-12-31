@@ -58,13 +58,7 @@ public struct AppsScanner: Sendable {
     }
 
     public func scan() -> AsyncStream<ScanEvent> {
-        AsyncStream { continuation in
-            let task = Task {
-                await run { continuation.yield($0) }
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
+        .scan { await run($0) }
     }
 
     private func run(_ send: @Sendable (ScanEvent) -> Void) async {

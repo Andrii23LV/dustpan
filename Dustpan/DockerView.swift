@@ -117,7 +117,7 @@ private struct DockerRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(row.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                     if let failure {
-                        Text(failure).font(.callout).foregroundStyle(.blocked).lineLimit(2).help(failure)
+                        Text(failure).font(.callout).foregroundStyle(.blocked).lineLimit(2).tip(failure)
                     } else {
                         Text(row.subtitle).font(.callout).foregroundStyle(.quiet).lineLimit(1)
                     }
@@ -144,7 +144,7 @@ private struct DockerRow: View {
         }
         .padding(.vertical, 4)
         .contentShape(.rect)
-        .help(row.items.count == 1 ? row.items[0].details(separator: " · ") : "")
+        .tip(row.items.count == 1 ? row.items[0].details(separator: " · ") : "")
     }
 
     /// The row of several things says how many of them stayed.
