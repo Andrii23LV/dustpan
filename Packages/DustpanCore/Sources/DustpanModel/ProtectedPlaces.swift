@@ -15,9 +15,7 @@ public struct ProtectedPlaces: Sendable {
         self.home = Self.parts(home)
         self.allowed = allowed.map(Self.parts)
         self.exclusions = exclusions.map {
-            let path = Self.parts($0)
-            // The same folder has this second path on every Mac.
-            return Array(path.starts(with: Self.dataVolume) ? path.dropFirst(Self.dataVolume.count) : path[...])
+            Self.withoutDataVolume(Self.parts($0))
         }
         self.includesCloudDrive = includesCloudDrive
     }
@@ -53,6 +51,19 @@ public struct ProtectedPlaces: Sendable {
         return inside[0].hasPrefix(".")
     }
 
+    /// Where even the map of the space does not look, although it removes nothing (SPC-004).
+    public func isPrivate(_ path: String) -> Bool {
+        let path = Self.isPlain(path) ? Self.withoutDataVolume(Self.parts(path)) : []
+        guard !path.isEmpty, !exclusions.contains(where: { path.starts(with: $0) }) else { return true }
+        if path.contains(where: Self.isMediaLibrary) { return true }
+        guard path.starts(with: home) else { return false }
+        let inside = Array(path.dropFirst(home.count))
+        if (Self.never + Self.personal).contains(where: { inside.starts(with: $0) }) { return true }
+        if !includesCloudDrive, inside.starts(with: ["library", "mobile documents"]) { return true }
+        return inside.count > 2 && inside[0] == "library" && inside[1] == "containers"
+            && inside[2].hasPrefix("com.apple.")
+    }
+
     /// Folders in Library where apps keep things under their bundle ID (FR-430).
     public static let leftoverFolders = [
         "Application Support", "Caches", "Preferences", "Logs", "Saved Application State", "HTTPStorages", "WebKit",
@@ -77,6 +88,13 @@ public struct ProtectedPlaces: Sendable {
         "Movies/TV", "Music/Music", "Music/iTunes",
     ].map(parts)
 
+    private static let personal: [[String]] = [
+        ".ssh", ".gnupg", "Library/Safari", "Library/Cookies", "Library/Calendars", "Library/Reminders",
+        "Library/Accounts", "Library/IdentityServices", "Library/HomeKit", "Library/Photos", "Library/Suggestions",
+        "Library/PersonalizationPortrait", "Library/Application Support/AddressBook",
+        "Library/Application Support/CallHistoryDB", "Library/CloudStorage",
+    ].map(parts)
+
     /// The folders themselves. What is inside may be suggested.
     private static let standardFolders: Set = [
         "applications", "desktop", "documents", "downloads", "library", "movies", "music", "pictures", "public",
@@ -87,6 +105,13 @@ public struct ProtectedPlaces: Sendable {
     ]
 
     private static let dataVolume = parts("/System/Volumes/Data")
+
+    /// The same folder has this second path on every Mac.
+    private static func withoutDataVolume(_ path: [String]) -> [String] {
+        let inside = path.dropFirst(path.starts(with: dataVolume) ? dataVolume.count : 0)
+        // The volume itself stays what it is.
+        return inside.isEmpty ? path : Array(inside)
+    }
 
     /// The default file system ignores letter case and Unicode composition, so the comparison does too.
     /// It also takes "ß" for "ss" and a ligature for its letters, which `lowercased` does not.

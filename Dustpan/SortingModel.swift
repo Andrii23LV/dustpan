@@ -34,6 +34,8 @@ final class SortingModel {
 
     private let workspace: Workspace
     private var planning: Task<Void, Never>?
+    /// Stops the map of the space (SPC-006).
+    @ObservationIgnored var willScan: () -> Void = {}
 
     init(_ workspace: Workspace) {
         self.workspace = workspace
@@ -61,6 +63,7 @@ final class SortingModel {
 
     private func update() {
         guard workspace.preferences.current.hasAcceptedTerms else { return }
+        willScan()
         planning?.cancel()
         isPlanning = true
         planning = Task(priority: .utility) {

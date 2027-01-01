@@ -2021,6 +2021,23 @@
         }
       }
     },
+    "Back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назад"
+          }
+        }
+      }
+    },
     "Becomes %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2828,6 +2845,74 @@
         }
       }
     },
+    "Couldn't be read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't be read"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося прочитати"
+          }
+        }
+      }
+    },
+    "Count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Порахувати"
+          }
+        }
+      }
+    },
+    "Count Again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count Again"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Порахувати знову"
+          }
+        }
+      }
+    },
+    "Counted %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counted %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пораховано %@"
+          }
+        }
+      }
+    },
     "Counting what is inside…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2841,6 +2926,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Рахую, що всередині…"
+          }
+        }
+      }
+    },
+    "Counting…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counting…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рахую…"
           }
         }
       }
@@ -3686,6 +3788,23 @@
         }
       }
     },
+    "Dustpan adds up what the folders with your projects and ~/Library take. It only reads, saves nothing, and doesn't look into private places." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan adds up what the folders with your projects and ~/Library take. It only reads, saves nothing, and doesn't look into private places."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan рахує, скільки займають папки з проєктами й ~/Library. Він лише читає, нічого не зберігає й не заглядає в приватні місця."
+          }
+        }
+      }
+    },
     "Dustpan can't look into Downloads" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4192,6 +4311,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Файли йдуть у Кошик, і їх можна повернути, доки він не очищений. Контейнери й томи Docker видаляються назавжди."
+          }
+        }
+      }
+    },
+    "Files in this folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files in this folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли в цій папці"
           }
         }
       }
@@ -6252,6 +6388,23 @@
         }
       }
     },
+    "Not everything inside was counted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not everything inside was counted"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усередині пораховано не все"
+          }
+        }
+      }
+    },
     "Not granted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6736,6 +6889,23 @@
         }
       }
     },
+    "On another disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On another disk"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На іншому диску"
+          }
+        }
+      }
+    },
     "One exception: a file from iCloud is downloaded by macOS, and only after you press the button." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6834,6 +7004,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ці файли може прочитати лише твій обліковий запис. Коротший термін почне діяти з наступного запуску Dustpan. Твої папки, винятки й правила є налаштуваннями, тому стирання їх не чіпає."
+          }
+        }
+      }
+    },
+    "Open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити"
           }
         }
       }
@@ -7059,6 +7246,23 @@
         }
       }
     },
+    "Project folders and ~/Library" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project folders and ~/Library"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки з проєктами й ~/Library"
+          }
+        }
+      }
+    },
     "Project unchanged for %lld days" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7125,6 +7329,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проєкти"
+          }
+        }
+      }
+    },
+    "Protected, not checked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protected, not checked"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Захищене, не перевіряється"
           }
         }
       }
@@ -9338,6 +9559,23 @@
         }
       }
     },
+    "This isn't what can be freed. Copies of a file can share space, so a sum may be larger than what is really taken." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This isn't what can be freed. Copies of a file can share space, so a sum may be larger than what is really taken."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це не те, що можна звільнити. Копії файла можуть ділити місце між собою, тому сума буває більшою за справді зайняте."
+          }
+        }
+      }
+    },
     "This place is protected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10185,6 +10423,23 @@
         }
       }
     },
+    "Where the space goes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where the space goes"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Куди зникає місце"
+          }
+        }
+      }
+    },
     "Why" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10470,6 +10725,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Знайдене можна переглядати, не чекаючи кінця."
+          }
+        }
+      }
+    },
+    "You can start when the scan or the cleanup is over" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can start when the scan or the cleanup is over"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почати можна, коли закінчиться сканування чи прибирання"
           }
         }
       }

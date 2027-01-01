@@ -9,6 +9,7 @@ struct RootView: View {
     @Bindable var files: CleaningModel
     @Bindable var apps: CleaningModel
     let sorting: SortingModel
+    let space: SpaceModel
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @Environment(\.undoManager) private var undoManager
     @Environment(\.openWindow) private var openWindow
@@ -83,6 +84,7 @@ struct RootView: View {
                         files: files,
                         apps: apps,
                         sorting: sorting,
+                        space: space,
                         openSettings: { openSettings() },
                         openWindow: { openWindow(id: $0) },
                         select: { selection = $0 }
@@ -132,6 +134,7 @@ struct RootView: View {
                 apps: apps,
                 docker: docker,
                 history: history,
+                space: space,
                 selection: $selection
             )
         case .development: DevelopmentView(model: cleaning, history: history)

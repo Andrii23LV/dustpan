@@ -103,6 +103,8 @@ nonisolated struct Workspace: Sendable {
         return FileSorter(settings, rules: preferences.current.sortRules, isUkrainian: isUkrainian)
     }
 
+    var spaceScanner: SpaceScanner { SpaceScanner(settings) }
+
     func scan(_ section: CleaningModel.Section) -> AsyncStream<ScanEvent> {
         switch section {
         case .development: DevelopmentScanner(settings).scan()

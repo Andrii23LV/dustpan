@@ -165,3 +165,20 @@ func `PERF-008 nothing in the code can reach the network`() throws {
         }
     }
 }
+
+/// Names of folders are private: none of them goes to a log, and the map of the space stays in memory.
+@Test
+func `SPC-007 nothing is logged, and the map is not saved`() throws {
+    let logging = ["print(", "Logger(", "os_log", "NSLog", "import OSLog", "import os\n"]
+    let saving = ["Codable", "Encodable", "UserDefaults", "atabase", "JSONEncoder"]
+    var maps = 0
+    for file in try sources("Dustpan", "Packages/DustpanCore/Sources") {
+        let isMap = file.lastPathComponent.hasPrefix("Space")
+        if isMap { maps += 1 }
+        for line in try lines(of: file) where (logging + (isMap ? saving : [])).contains(where: (line + "\n").contains)
+        {
+            Issue.record("\(file.lastPathComponent): \(line)")
+        }
+    }
+    #expect(maps == 4)
+}

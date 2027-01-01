@@ -23,7 +23,9 @@ final class HistoryModel: PreviewList {
     private(set) var operations: [HistoryOperation] = []
     /// Cleaning is off while the history does not work (ERR-007).
     private(set) var isUnavailable = false
-    var isWorking = false
+    var isWorking = false { didSet { if isWorking { willWork() } } }
+    /// Every change on the disk passes here. Stops the map of the space (SPC-006).
+    @ObservationIgnored var willWork: () -> Void = {}
     private(set) var recreatedFolders = false
     /// A worktree came back without its branch (FR-109).
     private(set) var detachedWorktrees = false

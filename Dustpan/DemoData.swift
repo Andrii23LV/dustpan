@@ -77,6 +77,7 @@
             files: CleaningModel,
             apps: CleaningModel,
             sorting: SortingModel,
+            space: SpaceModel,
             openSettings: () -> Void,
             openWindow: (String) -> Void,
             select: (AppSection) -> Void
@@ -94,6 +95,14 @@
                     while cleaning.isScanning || docker.isBusy || files.isScanning || apps.isScanning
                         || sorting.isPlanning
                     { try? await Task.sleep(for: .milliseconds(20)) }
+                case "map":
+                    space.isShown = true
+                    space.start()
+                    while space.isCounting { try? await Task.sleep(for: .milliseconds(20)) }
+                case "mapStart": space.isShown = true
+                case "mapOpen": space.open(space.rows.first { space.canOpen($0) }?.id)
+                case "mapLibrary":
+                    space.open(space.rows.first { space.path(of: $0.id)?.hasSuffix("/Library") == true }?.id)
                 case "large":
                     for window in NSApp.windows where window.frame.height > 300 {
                         window.setContentSize(NSSize(width: 1280, height: 860))

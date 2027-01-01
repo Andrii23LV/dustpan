@@ -8,6 +8,7 @@ The app scans nothing until you agree to the terms. macOS asks for permission to
 - **Downloads, Desktop and Documents.** To find old files and duplicates, and to sort Downloads. The app reads the contents of files to compare copies and to show the file you select.
 - **iCloud Drive.** Only if you turn it on in the settings. Files that aren't on this Mac are downloaded only when you click “Download”.
 - **Your Library folder (`~/Library`).** To find caches and what apps left behind.
+- **Sizes in the project folders and `~/Library`.** To show where the space goes, only when you click “Count”. Private places such as Mail and Messages aren't opened.
 - **App folders, launch items and Homebrew.** To find apps you don't use.
 - **Spotlight dates.** To know when a file or an app was opened.
 - **The list of running processes.** To leave alone what is being used now.

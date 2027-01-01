@@ -64,6 +64,14 @@ func `SAFE-005 another spelling of the same name does not get around the rule`(n
     #expect(places.contains("/System/Volumes/Data/Users/me/Documents/other"))
 }
 
+@Test func `SPC-004 a private place is private through the data volume too`() {
+    let places = ProtectedPlaces(home: home, exclusions: [home + "/Work/secret"])
+    for path in ["/Library/Mail/V10", "/Library/Keychains", "/Work/secret/a"] {
+        #expect(places.isPrivate(home + path) && places.isPrivate("/System/Volumes/Data" + home + path), "\(path)")
+    }
+    #expect(!places.isPrivate("/System/Volumes/Data" + home + "/Work") && !places.isPrivate("/System/Volumes/Data"))
+}
+
 @Test func `SAFE-005 nothing inside a git folder is touched`() {
     let places = ProtectedPlaces(home: home)
     for path in ["/Work/app/.git", "/Work/app/.git/hooks/pre-commit", "/Work/app/.Git/config"] {

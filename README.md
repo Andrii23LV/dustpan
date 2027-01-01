@@ -19,6 +19,8 @@ A native macOS app that finds what a developer no longer needs, explains why, an
 
 The periods can be changed in the settings.
 
+**Where the space goes**, under the disk bar in the overview, lists the project folders and `~/Library` by size, folder by folder. It only shows; nothing can be removed from there.
+
 ## What it looks like
 
 All screenshots show sample data.

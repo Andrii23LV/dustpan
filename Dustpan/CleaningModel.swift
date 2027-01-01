@@ -296,9 +296,13 @@ final class CleaningModel: PreviewList, CheckList {
 
     // MARK: Scan
 
+    /// Stops the map of the space: they never read the disk at the same time (SPC-006).
+    @ObservationIgnored var willScan: () -> Void = {}
+
     /// Only the user starts it (FR-009).
     func scan() {
         guard !isBusy, !needsConsent else { return }
+        willScan()
         forget()
         isScanning = true
         isComplete = false

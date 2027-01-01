@@ -10,18 +10,25 @@ struct DustpanApp: App {
     @State private var files: CleaningModel
     @State private var apps: CleaningModel
     @State private var sorting: SortingModel
+    @State private var space: SpaceModel
 
     init() {
         CloudFiles.disableDownloads()
         let workspace = Self.workspace()
-        _history = State(
-            initialValue: HistoryModel(database: workspace.database) { try workspace.makeExecutor() }
-        )
-        _cleaning = State(initialValue: CleaningModel(workspace))
+        let history = HistoryModel(database: workspace.database) { try workspace.makeExecutor() }
+        _history = State(initialValue: history)
         _docker = State(initialValue: DockerModel(workspace))
-        _files = State(initialValue: CleaningModel(workspace, section: .files))
-        _apps = State(initialValue: CleaningModel(workspace, section: .apps))
-        _sorting = State(initialValue: SortingModel(workspace))
+        let cleaning = CleaningModel(workspace)
+        let files = CleaningModel(workspace, section: .files)
+        let apps = CleaningModel(workspace, section: .apps)
+        _cleaning = State(initialValue: cleaning)
+        _files = State(initialValue: files)
+        _apps = State(initialValue: apps)
+        let sorting = SortingModel(workspace)
+        _sorting = State(initialValue: sorting)
+        _space = State(
+            initialValue: SpaceModel(workspace, scans: [cleaning, files, apps], sorting: sorting, history: history)
+        )
     }
 
     private static func workspace() -> Workspace {
@@ -105,7 +112,8 @@ struct DustpanApp: App {
                 docker: docker,
                 files: files,
                 apps: apps,
-                sorting: sorting
+                sorting: sorting,
+                space: space
             )
         }
         .defaultSize(width: 1100, height: 720)
@@ -137,9 +145,10 @@ struct DustpanApp: App {
                 Button("Stop", systemImage: "stop.fill") {
                     for model in [cleaning, files, apps] { model.stop() }
                     docker.stop()
+                    space.stop()
                 }
                 .keyboardShortcut(".")
-                .disabled(!isBusy && !docker.isStarting)
+                .disabled(!isBusy && !docker.isStarting && !space.isCounting)
                 Divider()
                 Button(
                     selection == .docker ? "Delete Selected from Docker…" : "Move Selected to Trash…",

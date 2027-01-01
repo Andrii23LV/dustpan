@@ -9,6 +9,7 @@ struct OverviewView: View {
     let apps: CleaningModel
     let docker: DockerModel
     let history: HistoryModel
+    let space: SpaceModel
     @Binding var selection: AppSection
     @State private var disk = DiskSpace.current
     @State private var hasFullAccess = FullDiskAccess.isGranted
@@ -17,6 +18,18 @@ struct OverviewView: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
+        Group {
+            if space.isShown { SpaceView(model: space, home: model.workspace.home) } else { overview }
+        }
+        // Here and not in the overview: both may change while the map is open.
+        .onChange(of: isBusy) { disk = .current }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            disk = .current
+            hasFullAccess = FullDiskAccess.isGranted
+        }
+    }
+
+    private var overview: some View {
         VStack(spacing: 0) {
             SectionHeader(section: .overview) {
                 if isScanning {
@@ -43,11 +56,6 @@ struct OverviewView: View {
         .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: shares)
         .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: isScanning)
         .onAppear { isShown = true }
-        .onChange(of: isBusy) { disk = .current }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            disk = .current
-            hasFullAccess = FullDiskAccess.isGranted
-        }
     }
 
     // MARK: Parts
@@ -161,6 +169,11 @@ struct OverviewView: View {
                             legend($0.section.color, $0.section.title)
                         }
                         legend(.secondary, "Other files")
+                        Spacer(minLength: 0)
+                        Button("Where the space goes", systemImage: "chart.bar.xaxis") { space.isShown = true }
+                            .buttonBorderShape(.roundedRectangle(radius: 7))
+                            .foregroundStyle(.primary)
+                            .pointerStyle(.link)
                     }
                     .font(.callout)
                     .foregroundStyle(.quiet)
