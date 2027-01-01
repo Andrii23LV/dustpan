@@ -80,17 +80,18 @@ struct DustpanApp: App {
         }
     }
 
+    private var isSectionBusy: Bool {
+        switch selection {
+        case .docker: docker.isBusy
+        case .overview, .history: true
+        case .development, .files, .apps: active?.isBusy ?? files.isBusy
+        }
+    }
+
     private var isBusy: Bool { cleaning.isBusy || files.isBusy || apps.isBusy || docker.isWorking }
 
-    private func scan() {
-        switch selection {
-        case .docker: docker.scan()
-        case .apps: apps.scan()
-        case .files:
-            files.scan()
-            sorting.plan()
-        case .overview, .development, .history: cleaning.scan()
-        }
+    private var scans: Scans {
+        Scans(development: cleaning, files: files, apps: apps, docker: docker, sorting: sorting)
     }
 
     private func documentWindow(_ document: TermsDocument) -> some Scene {
@@ -139,9 +140,11 @@ struct DustpanApp: App {
             }
             CommandGroup(replacing: .help) { TermsButtons() }
             CommandMenu("Item") {
-                Button("Scan Again", systemImage: "arrow.clockwise") { scan() }
+                Button("Scan Everything", systemImage: "arrow.clockwise") { scans.all() }
                     .keyboardShortcut("r")
-                    .disabled(isBusy || cleaning.needsSetup || (selection == .docker && docker.isBusy))
+                    .disabled(isBusy || cleaning.needsSetup)
+                Button("Scan This Section") { scans.only(selection) }
+                    .disabled(isSectionBusy || cleaning.needsSetup)
                 Button("Stop", systemImage: "stop.fill") {
                     for model in [cleaning, files, apps] { model.stop() }
                     docker.stop()
@@ -182,7 +185,7 @@ struct DustpanApp: App {
         }
 
         Window("Quick Look", id: PreviewWindow.id) {
-            PreviewWindow(list: previewList, home: cleaning.workspace.home, scan: scan) {
+            PreviewWindow(list: previewList, home: cleaning.workspace.home, scan: { scans.only(selection) }) {
                 for model in [cleaning, files, apps] { model.closePreview() }
                 docker.closePreview()
                 history.closePreview()

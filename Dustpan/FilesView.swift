@@ -22,6 +22,7 @@ struct FilesView: View {
                 .labelsHidden()
                 .fixedSize()
                 .pointerStyle(.link)
+                SectionScanControls(model, scan: scan)
             }
             if sorting.isShown {
                 SortingView(sorting: sorting, model: model, history: history, scan: scan)
@@ -44,6 +45,7 @@ struct FilesView: View {
     }
 
     private var note: LocalizedStringResource? {
+        if !sorting.isShown, let note = model.stopNote { return note }
         if sorting.isShown {
             return sorting.moves.isEmpty
                 ? nil : "\(sorting.moves.count) files right in Downloads. Nothing is overwritten."
@@ -120,7 +122,12 @@ struct FilesView: View {
             }
         } else {
             Columns(hidesThird: model.showsDetails) {
-                FindingName(finding: finding, model: model)
+                FindingName(
+                    finding: finding,
+                    model: model,
+                    note: model.isAppListOld && finding.isInstaller
+                        ? "Apps have changed since the scan. This may be out of date." : nil
+                )
             } second: {
                 Text(finding.reason.text).lineLimit(2)
             } third: {
@@ -228,4 +235,8 @@ extension String {
         guard hasPrefix(home + "/") else { return escaped }
         return dropFirst(home.count + 1).split(separator: "/").joined(separator: " / ").escaped
     }
+}
+
+extension Finding {
+    fileprivate var isInstaller: Bool { if case .installer = reason { true } else { false } }
 }

@@ -94,6 +94,9 @@ nonisolated struct Workspace: Sendable {
         isDemo ? .trustingChangeDates(settings, minimumSize: 1_000_000) : FilesScanner(settings)
     }
 
+    /// Files suggests an installer because its app is there.
+    func appsChanged(since date: Date) -> Bool { files.appsChanged(since: date) }
+
     private var apps: AppsScanner {
         isDemo ? .trustingChangeDates(settings) : AppsScanner(settings, isDryRun: isDryRun)
     }

@@ -86,6 +86,14 @@ public struct FilesScanner: Sendable {
         }
     }
 
+    /// An app was added to or taken from the folders with apps. An update of an app counts too.
+    /// shortcut: not the folders inside them, look there when people keep apps in folders.
+    public func appsChanged(since date: Date) -> Bool {
+        appFolders.contains { folder in
+            (try? FileStatus(path: folder)).map { $0.identity.modifiedAt > date } ?? false
+        }
+    }
+
     private func finding(for path: String, _ installers: Installers) async throws -> Finding? {
         let entry = try FolderEntry(path: path)
         let isPackage = entry.kind == .folder && FolderEntry.isPackage(path)

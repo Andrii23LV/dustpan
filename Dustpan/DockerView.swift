@@ -9,23 +9,17 @@ struct DockerView: View {
     var body: some View {
         VStack(spacing: 0) {
             SectionHeader(section: .docker) {
-                if model.isScanning {
-                    ProgressView().controlSize(.small)
-                } else if model.content != nil {
-                    Group {
-                        if model.state != nil {
-                            Text("Docker is running on this Mac")
-                        } else if let date = model.scannedAt {
-                            Text("Scanned \(date.relativeText)")
-                        }
-                    }
-                    .font(.callout).foregroundStyle(.quiet)
+                if model.content != nil, model.state != nil, !model.isScanning {
+                    Text("Docker is running on this Mac").font(.callout).foregroundStyle(.quiet)
                 }
-                if model.state != nil || model.content != nil {
-                    Button("Scan Again", systemImage: "arrow.clockwise") { model.scan() }
-                        .pointerStyle(.link)
-                        .disabled(model.isBusy)
-                }
+                SectionScanControls(
+                    wasScanned: model.state != nil || model.content != nil,
+                    scannedAt: model.content == nil ? nil : model.scannedAt,
+                    isScanning: model.isScanning,
+                    isBusy: model.isBusy,
+                    scan: model.scan,
+                    stop: model.stop
+                )
             }
             if model.content != nil {
                 if model.rows.isEmpty, model.volumes.isEmpty {

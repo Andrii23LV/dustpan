@@ -75,6 +75,10 @@ final class CleaningModel: PreviewList, CheckList {
     private(set) var scannedAt: Date?
     /// `false` when the user stopped the scan (FR-004).
     private(set) var isComplete = true
+    /// The user stopped the last scan, and what the one before it found is back.
+    private(set) var isEarlierResult = false
+    /// Apps came or went after the scan, so what it says about installers may be old.
+    private(set) var isAppListOld = false
     private(set) var isScanning = false
     private(set) var checking: String?
     /// From 0 to 1.
@@ -139,11 +143,26 @@ final class CleaningModel: PreviewList, CheckList {
         else { return }
         // An exclusion may have been added after that scan.
         let places = workspace.places
-        findings = saved.findings.filter { finding in !finding.items.contains { places.contains($0.path) } }
+        findings = saved.findings.filter { finding in
+            finding.isWhole && !finding.items.contains { places.contains($0.path) }
+        }
         unreadable = saved.unreadable
         scannedAt = saved.scannedAt
         isComplete = saved.isComplete
         selected = Set(findings.filter(\.isPreselected).map(\.id))
+        checkAppList()
+    }
+
+    func checkAppList() {
+        guard section == .files, let scannedAt else { return }
+        isAppListOld = workspace.appsChanged(since: scannedAt)
+    }
+
+    /// What a stopped scan left in the section (FR-004).
+    var stopNote: LocalizedStringResource? {
+        guard !isScanning, scannedAt != nil else { return nil }
+        if isEarlierResult { return "Scan stopped. Showing the earlier results." }
+        return isComplete ? nil : "Scan stopped. Showing what was found so far."
     }
 
     // MARK: Lists
@@ -303,6 +322,7 @@ final class CleaningModel: PreviewList, CheckList {
     func scan() {
         guard !isBusy, !needsConsent else { return }
         willScan()
+        let earlier = scannedAt.map { Earlier(self, scannedAt: $0) }
         forget()
         isScanning = true
         isComplete = false
@@ -314,15 +334,76 @@ final class CleaningModel: PreviewList, CheckList {
                 case .progress(let part): scanProgress = part
                 case .unreadable(let path): unreadable.append(path)
                 case .finding(let finding):
+                    let finding = earlier?.withChosenCopy(finding) ?? finding
                     findings.append(finding)
-                    if finding.isPreselected { selected.insert(finding.id) }
+                    if earlier?.isSelected(finding) ?? finding.isPreselected { selected.insert(finding.id) }
                 }
             }
-            isComplete = !Task.isCancelled
+            if Task.isCancelled, let earlier { show(earlier) } else { isComplete = !Task.isCancelled }
+            // Leftovers never go without their app (FR-431), and the app may have lost its mark.
+            let apps = selected
+            selected = Set(findings.filter { apps.contains($0.id) && apps.contains($0.owner ?? $0.id) }.map(\.id))
             checking = nil
             isScanning = false
+            checkAppList()
             save()
         }
+    }
+
+    /// What the section showed before a scan. A stopped scan gives it back (FR-004).
+    private struct Earlier {
+        let scannedAt: Date
+        let isComplete: Bool
+        let findings: [Finding]
+        let unreadable: [String]
+        let selected: Set<Finding.ID>
+        let focused: Finding.ID?
+        let removed: [Finding]
+        let failures: [Finding.ID: Failure]
+        let summary: Summary?
+        private let known: [Finding.ID: Finding]
+
+        init(_ model: CleaningModel, scannedAt: Date) {
+            self.scannedAt = scannedAt
+            isComplete = model.isComplete
+            findings = model.findings
+            unreadable = model.unreadable
+            selected = model.selected
+            focused = model.focused
+            removed = model.removed
+            failures = model.failures
+            summary = model.summary
+            known = Dictionary(model.findings.map { ($0.id, $0) }) { first, _ in first }
+        }
+
+        /// The scanner picks the copy that stays by its own rules, and the user may have picked another (FR-304).
+        func withChosenCopy(_ finding: Finding) -> Finding {
+            guard let kept = known[finding.id]?.duplicate?.kept,
+                let copy = finding.items.first(where: { $0.path == kept.path && $0.identity == kept.identity })
+            else { return finding }
+            return finding.keeping(copy)
+        }
+
+        /// A row that is as it was keeps its mark or stays without one. A changed one loses it, a new one gets its usual.
+        func isSelected(_ finding: Finding) -> Bool {
+            guard let old = known[finding.id] else { return finding.isPreselected }
+            return finding.canBeRemoved && old.hasSameObjects(as: finding) && selected.contains(finding.id)
+        }
+    }
+
+    private func show(_ earlier: Earlier) {
+        // An exclusion may have been added meanwhile.
+        let places = workspace.places
+        findings = earlier.findings.filter { finding in !finding.items.contains { places.contains($0.path) } }
+        unreadable = earlier.unreadable
+        selected = earlier.selected
+        focused = earlier.focused
+        removed = earlier.removed
+        failures = earlier.failures
+        summary = earlier.summary
+        scannedAt = earlier.scannedAt
+        isComplete = earlier.isComplete
+        isEarlierResult = true
     }
 
     /// Ends the scan, or the cleaning after the current item (FR-701).
@@ -339,6 +420,8 @@ final class CleaningModel: PreviewList, CheckList {
         summary = nil
         focused = nil
         isComplete = true
+        isEarlierResult = false
+        isAppListOld = false
         scannedAt = nil
     }
 
@@ -503,4 +586,19 @@ final class CleaningModel: PreviewList, CheckList {
         )
         try? workspace.save(result, of: section.rawValue)
     }
+}
+
+extension Finding {
+    /// A damaged file may still be valid JSON. Without items or with an impossible size it would stop the app.
+    fileprivate var isWhole: Bool { !items.isEmpty && items.allSatisfy { $0.hasPossibleSize } }
+
+    /// The same files and folders would go, unchanged. That also tells which copy stays.
+    fileprivate func hasSameObjects(as other: Finding) -> Bool {
+        func objects(_ items: [Item]) -> Set<[AnyHashable]> { Set(items.map { [$0.path, $0.identity] }) }
+        return objects(items) == objects(other.items)
+    }
+}
+
+extension Item {
+    fileprivate var hasPossibleSize: Bool { [size, guaranteedSize].allSatisfy((0...1 << 50).contains) }
 }

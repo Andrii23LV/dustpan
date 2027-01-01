@@ -78,6 +78,7 @@
             apps: CleaningModel,
             sorting: SortingModel,
             space: SpaceModel,
+            scans: Scans,
             openSettings: () -> Void,
             openWindow: (String) -> Void,
             select: (AppSection) -> Void
@@ -89,9 +90,7 @@
             for step in arguments[index + 1].split(separator: ",") {
                 switch step {
                 case "scan":
-                    cleaning.scan()
-                    // The other scans start with this one, a moment later.
-                    try? await Task.sleep(for: .milliseconds(50))
+                    scans.all()
                     while cleaning.isScanning || docker.isBusy || files.isScanning || apps.isScanning
                         || sorting.isPlanning
                     { try? await Task.sleep(for: .milliseconds(20)) }
@@ -107,8 +106,15 @@
                     for window in NSApp.windows where window.frame.height > 300 {
                         window.setContentSize(NSSize(width: 1280, height: 860))
                     }
+                case "small":
+                    for window in NSApp.windows where window.frame.height > 300 {
+                        window.setContentSize(NSSize(width: 860, height: 560))
+                    }
                 case "pause": try? await Task.sleep(for: .seconds(1))
-                case "startScan": cleaning.scan()
+                case "startScan": scans.all()
+                case "scanApps":
+                    apps.scan()
+                    while apps.isScanning { try? await Task.sleep(for: .milliseconds(20)) }
                 case "welcome": cleaning.preferences.projectFolders = nil
                 case "worktrees": cleaning.findings.filter { $0.kind == .worktree }.forEach(cleaning.toggle)
                 case "focus": cleaning.focused = cleaning.rows(of: .worktrees).first?.id

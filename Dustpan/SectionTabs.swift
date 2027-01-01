@@ -56,13 +56,14 @@ struct SectionHeader<Controls: View>: View {
     @ViewBuilder let controls: Controls
 
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 10) {
                 Text(section.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                if let note { Text(note).font(.callout).foregroundStyle(.quiet).lineLimit(1) }
+                Spacer(minLength: 12)
+                controls
             }
-            Spacer(minLength: 12)
-            controls
+            // Under the controls, or the date of the scan would have no room.
+            if let note { Text(note).font(.callout).foregroundStyle(.quiet).lineLimit(1) }
         }
         .buttonBorderShape(.roundedRectangle(radius: 7))
         .padding(.horizontal, 20)

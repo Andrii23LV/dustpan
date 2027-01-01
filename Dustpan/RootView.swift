@@ -25,7 +25,7 @@ struct RootView: View {
             if cleaning.needsConsent {
                 ConsentView(model: cleaning)
             } else if cleaning.needsSetup {
-                WelcomeView(model: cleaning)
+                WelcomeView(model: cleaning, scan: scans.all)
             } else {
                 // All of them stay alive, so each keeps its scroll position and search.
                 ZStack {
@@ -85,6 +85,7 @@ struct RootView: View {
                         apps: apps,
                         sorting: sorting,
                         space: space,
+                        scans: scans,
                         openSettings: { openSettings() },
                         openWindow: { openWindow(id: $0) },
                         select: { selection = $0 }
@@ -94,18 +95,23 @@ struct RootView: View {
         }
         // The user may have emptied the Trash meanwhile.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            files.checkAppList()
             if !cleaning.needsConsent { Task { await history.load() } }
         }
         .onChange(of: history.operations) {
             for model in models { model.refresh(from: history.operations) }
             sorting.refresh(from: history.operations)
+            files.checkAppList()
         }
         .onChange(of: cleaning.isCleaning) { announce(cleaning) }
         .onChange(of: files.isCleaning) { announce(files) }
         .onChange(of: apps.isCleaning) { announce(apps) }
         .onChange(of: docker.isDeleting) { announceDocker() }
-        // One scan for everything, wherever it was started.
-        .onChange(of: cleaning.isScanning) { if cleaning.isScanning { scanRest() } }
+        .onChange(of: models.map(\.isScanning)) {
+            // What came back during a stopped scan belongs to the earlier list.
+            for model in models { model.refresh(from: history.operations) }
+            files.checkAppList()
+        }
         .onChange(of: detailed?.previewRequests) {
             if detailed?.hasPreview == true { openWindow(id: PreviewWindow.id) }
         }
@@ -135,6 +141,7 @@ struct RootView: View {
                 docker: docker,
                 history: history,
                 space: space,
+                scans: scans,
                 selection: $selection
             )
         case .development: DevelopmentView(model: cleaning, history: history)
@@ -157,11 +164,8 @@ struct RootView: View {
 
     private var models: [CleaningModel] { [cleaning, files, apps] }
 
-    private func scanRest() {
-        docker.scan()
-        files.scan()
-        apps.scan()
-        sorting.plan()
+    private var scans: Scans {
+        Scans(development: cleaning, files: files, apps: apps, docker: docker, sorting: sorting)
     }
 
     private func announceDocker() {

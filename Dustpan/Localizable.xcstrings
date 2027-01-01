@@ -2021,6 +2021,23 @@
         }
       }
     },
+    "Apps have changed since the scan. This may be out of date." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps have changed since the scan. This may be out of date."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програми змінилися після сканування. Дані могли застаріти."
+          }
+        }
+      }
+    },
     "At least %@ will be freed: other folders share some of the files." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6923,6 +6940,23 @@
         }
       }
     },
+    "Oldest results: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oldest results: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найстаріші дані: %@"
+          }
+        }
+      }
+    },
     "On another disk" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8034,6 +8068,40 @@
         }
       }
     },
+    "Scan Everything" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan Everything"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сканувати все"
+          }
+        }
+      }
+    },
+    "Scan This Section" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan This Section"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сканувати цей розділ"
+          }
+        }
+      }
+    },
     "Scan again to see the current state" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8047,6 +8115,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скануй знову, щоб побачити поточний стан"
+          }
+        }
+      }
+    },
+    "Scan stopped. Showing the earlier results." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan stopped. Showing the earlier results."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сканування зупинено. Показано попередні результати."
           }
         }
       }

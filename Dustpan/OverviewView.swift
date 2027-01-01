@@ -10,6 +10,7 @@ struct OverviewView: View {
     let docker: DockerModel
     let history: HistoryModel
     let space: SpaceModel
+    let scans: Scans
     @Binding var selection: AppSection
     @State private var disk = DiskSpace.current
     @State private var hasFullAccess = FullDiskAccess.isGranted
@@ -39,9 +40,16 @@ struct OverviewView: View {
                         docker.stop()
                     }
                     .pointerStyle(.link)
-                } else if let date = model.scannedAt {
-                    Text("Scanned \(date.relativeText)").font(.callout).foregroundStyle(.quiet)
-                    Button("Scan Again", systemImage: "arrow.clockwise") { model.scan() }
+                } else if let date = scans.oldest {
+                    Group {
+                        if scans.differentDates.isEmpty {
+                            Text("Scanned \(date.relativeText)")
+                        } else {
+                            Text("Oldest results: \(date.relativeText)")
+                        }
+                    }
+                    .font(.callout).foregroundStyle(.quiet)
+                    Button("Scan Again", systemImage: "arrow.clockwise") { scans.all() }
                         .pointerStyle(.link)
                         .disabled(isBusy)
                 }
@@ -62,13 +70,13 @@ struct OverviewView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
-            if model.scannedAt == nil { start } else { headline.entrance(0, isShown) }
+            if !hasResults { start } else { headline.entrance(0, isShown) }
             HStack(alignment: .top, spacing: 20) {
-                if model.scannedAt != nil {
+                if hasResults {
                     column("What can be cleaned up") { Panel(fills: true, spacing: 4) { categories } }
                         .entrance(1, isShown)
                 }
-                if hasSide { side.frame(width: model.scannedAt == nil ? 420 : 300).entrance(2, isShown) }
+                if hasSide { side.frame(width: hasResults ? 300 : 420).entrance(2, isShown) }
             }
             .frame(maxWidth: .infinity)
         }
@@ -76,6 +84,7 @@ struct OverviewView: View {
     }
 
     private var models: [CleaningModel] { [model, files, apps] }
+    private var hasResults: Bool { scans.oldest != nil }
     private var isScanning: Bool { models.contains(where: \.isScanning) }
     private var isBusy: Bool { models.contains(where: \.isBusy) || docker.isWorking }
     private var removableSize: Int64 { models.reduce(docker.removableSize) { $0 + $1.removableSize } }
@@ -104,7 +113,7 @@ struct OverviewView: View {
                             .foregroundStyle(.symbol)
                             .pointerStyle(.link)
                     }
-                    Panel(fills: model.scannedAt != nil) { recent }
+                    Panel(fills: hasResults) { recent }
                 }
             }
         }
@@ -122,7 +131,7 @@ struct OverviewView: View {
             )
             .foregroundStyle(.quiet).multilineTextAlignment(.center).frame(maxWidth: 380)
             Button {
-                model.scan()
+                scans.all()
             } label: {
                 Label("Scan", systemImage: "magnifyingglass").padding(.horizontal, 12)
             }
@@ -180,6 +189,10 @@ struct OverviewView: View {
                     .foregroundStyle(.quiet)
                 }
             }
+            if !isScanning, models.contains(where: \.isEarlierResult) {
+                Label("Scan stopped. Showing the earlier results.", systemImage: "exclamationmark.circle")
+                    .foregroundStyle(.quiet)
+            }
             if !isScanning, models.contains(where: { !$0.isComplete && $0.scannedAt != nil }) {
                 Label("Scan stopped. Showing what was found so far.", systemImage: "exclamationmark.circle")
                     .foregroundStyle(.quiet)
@@ -207,11 +220,13 @@ struct OverviewView: View {
 
     @ViewBuilder private var categories: some View {
         let all = all
+        let dates = scans.differentDates
         let largest = max(1, all[0].size)
         ForEach(all, id: \.section) { category in
             CategoryRow(
                 category: category,
-                share: isShown ? Double(category.size) / Double(largest) : 0
+                share: isShown ? Double(category.size) / Double(largest) : 0,
+                date: dates[category.section]
             ) { selection = category.section }
             if category.section != all.last?.section { Divider() }
         }
@@ -422,6 +437,8 @@ struct ScanningBar: View {
 private struct CategoryRow: View {
     let category: OverviewView.Category
     let share: Double
+    /// Only when the sections were scanned at different times.
+    let date: Date?
     let open: () -> Void
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -447,8 +464,13 @@ private struct CategoryRow: View {
                             .contentTransition(.identity)
                     }
                     ShareBar(share: share, color: color)
-                    Text(category.details).font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.tail)
-                        .transaction { $0.animation = nil }
+                    HStack(spacing: 12) {
+                        Text(category.details).truncationMode(.tail)
+                        Spacer(minLength: 0)
+                        if let date { Text(date.relativeText).fixedSize() }
+                    }
+                    .font(.callout).foregroundStyle(.quiet).lineLimit(1)
+                    .transaction { $0.animation = nil }
                 }
                 Image(systemName: "chevron.right")
                     .foregroundStyle(.quiet)

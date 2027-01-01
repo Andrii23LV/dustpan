@@ -9,7 +9,7 @@ struct DevelopmentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SectionHeader(section: .development) {
+            SectionHeader(section: .development, note: model.stopNote) {
                 Picker("Show", selection: $model.group) {
                     Text("All").tag(CleaningModel.Group?.none)
                     ForEach([CleaningModel.Group.worktrees, .nodeModules, .caches], id: \.self) {
@@ -20,6 +20,7 @@ struct DevelopmentView: View {
                 .labelsHidden()
                 .fixedSize()
                 .pointerStyle(.link)
+                SectionScanControls(model) { model.scan() }
             }
             if model.findings.isEmpty, model.summary == nil {
                 NothingFound(model: model, section: .development) { model.scan() }

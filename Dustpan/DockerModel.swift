@@ -45,7 +45,7 @@ final class DockerModel: PreviewList, CheckList {
     private(set) var progress: OperationProgress?
     private(set) var summary: Summary?
     private(set) var failures: [DockerItem.ID: Failure] = [:]
-    /// Empty after every scan: nothing in Docker comes back by itself (FR-208).
+    /// Nothing is selected by the app: nothing in Docker comes back by itself (FR-208).
     var selected: Set<Row.ID> = []
     var confirmation: Confirmation?
     var focused: Row.ID?
@@ -68,10 +68,12 @@ final class DockerModel: PreviewList, CheckList {
 
     /// Before the consent nothing is read (TERMS-001).
     private func loadSaved(_ preferences: Preferences) {
-        guard preferences.hasAcceptedTerms, scannedAt == nil, !isScanning else { return }
+        guard preferences.hasAcceptedTerms, scannedAt == nil, state == nil, !isScanning else { return }
         // Shown at once after a restart. Every object is checked again before it goes.
         guard let data = try? Data(contentsOf: workspace.saved("docker")),
-            let saved = try? JSONDecoder().decode(Saved.self, from: data), let content = saved.content
+            let saved = try? JSONDecoder().decode(Saved.self, from: data), let content = saved.content,
+            // A damaged file may still be valid JSON, and sums of impossible sizes would stop the app.
+            content.items.allSatisfy({ [$0.size, $0.guaranteedSize].allSatisfy((0...1 << 50).contains) })
         else { return }
         // The state stays unknown: Docker may be off by now.
         self.content = content
@@ -131,14 +133,22 @@ final class DockerModel: PreviewList, CheckList {
     }
 
     private func reload() async {
+        let (start, earlier) = (Date.now, rows)
         let result = await workspace.dockerScanner.scan()
         guard !Task.isCancelled else { return }
         state = result.state
         content = result.content
-        scannedAt = .now
-        selected.formIntersection(rows.map(\.id))
-        // Without content the old one must not come back after a restart. When it fails, the next launch starts empty.
-        try? workspace.save(Saved(content: content, scannedAt: .now), of: "docker")
+        // A group may have other objects now, and the user did not choose those.
+        let unchanged = rows.filter { row in earlier.first { $0.id == row.id }?.objects == row.objects }
+        selected.formIntersection(unchanged.map(\.id))
+        switch result.state {
+        // It may be back tomorrow. The last list stays in its file, and every object is checked before it goes.
+        case .notRunning, .unavailable: return
+        default: break
+        }
+        scannedAt = start
+        // When it fails, the next launch has the older one.
+        try? workspace.save(Saved(content: content, scannedAt: start), of: "docker")
     }
 
     /// Only after the user's click: containers may start with it (FR-200).
@@ -217,5 +227,12 @@ final class DockerModel: PreviewList, CheckList {
         selected = []
         summary.reason = result.lines.lazy.compactMap { self.failures[$0.subject.id] }.first
         self.summary = summary
+    }
+}
+
+extension DockerContent.Row {
+    /// What the row stands for, without the sizes: they depend on other objects too.
+    fileprivate var objects: Set<[AnyHashable]> {
+        Set(items.map { [$0.id, $0.createdAt, $0.stoppedAt, $0.tags, $0.digests] })
     }
 }

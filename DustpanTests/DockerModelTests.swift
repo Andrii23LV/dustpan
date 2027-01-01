@@ -116,7 +116,9 @@ import Testing
         #expect(demo.docker.content == nil)
         #expect(demo.docker.summary?.isUnavailable == true)
         #expect(demo.history.operations.isEmpty && !demo.history.isUnavailable)
-        #expect(DockerModel(demo.workspace).content == nil)
+        // The last list was true an hour ago and may be again. Nothing goes without a new check.
+        let later = DockerModel(demo.workspace)
+        #expect(later.content != nil && later.state == nil && later.scannedAt == demo.docker.scannedAt)
     }
 
     @Test func `FR-201 what was confirmed for one Docker is not deleted from another`() async throws {
@@ -140,6 +142,44 @@ import Testing
         #expect(again.selected.isEmpty)
         #expect(again.state == nil, "Docker may be off by now")
         #expect(again.scannedAt != nil)
+    }
+
+    @Test func `FR-012 a group with other objects in it loses its mark, and a stopped scan changes nothing`()
+        async throws
+    {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let docker = demo.docker
+        docker.selectAll()
+        let all = docker.selected
+        try await demo.scan()
+        #expect(docker.selected == all)
+
+        let untagged = try #require(docker.rows.first { $0.id == .untaggedImages }?.items.first)
+        let file = "docker/image/\(untagged.id.dropFirst("sha256:".count)).json"
+        try FileManager.default.removeItem(at: demo.workspace.folder.appending(path: file))
+        let date = docker.scannedAt
+        docker.scan()
+        docker.stop()
+        try await demo.wait()
+        #expect(docker.scannedAt == date && docker.selected == all && docker.state != nil)
+
+        try await demo.scan()
+        #expect(docker.selected == all.subtracting([.untaggedImages]))
+    }
+
+    @Test func `FR-012 what was deleted does not come back when Docker goes off`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let volume = try #require(demo.docker.volumes.first { $0.title == "uploads" })
+        try await demo.delete([volume])
+        demo.set("off")
+        try await demo.scan()
+        #expect(demo.docker.content == nil && demo.docker.state == .notRunning)
+        let later = DockerModel(demo.workspace)
+        #expect(later.content != nil && !later.volumes.contains { $0.id == volume.id })
     }
 
     @Test func `PRV-010 PRV-013 the preview follows the rows and selects nothing`() async throws {

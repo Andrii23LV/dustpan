@@ -9,10 +9,11 @@ struct AppsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SectionHeader(section: .apps) {
+            SectionHeader(section: .apps, note: model.stopNote) {
                 TextField("Search", text: $model.search, prompt: Text("App name"))
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 180)
+                SectionScanControls(model) { model.scan() }
             }
             if model.rows.isEmpty, model.summary == nil {
                 NothingFound(model: model, section: .apps) { model.scan() }

@@ -4,10 +4,12 @@ import SwiftUI
 /// The first launch: what will be checked and what never is (FR-603, FR-606).
 struct WelcomeView: View {
     let model: CleaningModel
+    let scan: () -> Void
     @State private var folders: [String]
 
-    init(model: CleaningModel) {
+    init(model: CleaningModel, scan: @escaping () -> Void) {
         self.model = model
+        self.scan = scan
         _folders = State(initialValue: Preferences.suggestedFolders(home: model.workspace.home))
     }
 
@@ -52,7 +54,7 @@ struct WelcomeView: View {
                     Spacer()
                     Button("Start Scan", systemImage: "magnifyingglass") {
                         model.preferences.projectFolders = folders
-                        model.scan()
+                        scan()
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.roundedRectangle(radius: 7))
