@@ -59,28 +59,26 @@ body{margin:0}
 <sc-if value="{{conflict}}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: center; padding: 20px">
 <div role="alertdialog" aria-modal="true" aria-labelledby="c-title" style="box-sizing: border-box; width: 100%; max-width: 460px; padding: 22px; border-radius: 20px; background: var(--sheet); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 14px">
-<div><h2 id="c-title" style="margin: 0; display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 2.2l7 12.6H2zM9 7v3.6M9 12.7v.1"></path></svg>Повернуто 13 із 14 файлів</h2><p style="margin: 6px 0 0; color: var(--ink2)">У Downloads уже є інший файл із такою назвою. Програма нічого не перезаписала.</p></div>
+<div><h2 id="c-title" style="margin: 0; display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" style="flex: none"><path d="M9 2.2l7 12.6H2z" fill="#ffcc00" stroke="#ffcc00" stroke-width="1.8" stroke-linejoin="round"></path><path d="M9 6.8v4M9 13v.1" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round"></path></svg>Повернуто 13 із 14 файлів</h2><p style="margin: 6px 0 0; color: var(--ink2)">У Downloads уже є інший файл із такою назвою. Програма нічого не перезаписала.</p></div>
 <div style="border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px"><span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="pdf" theme="{{theme}}" hint-size="24px,24px"></dc-import></span><span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 500">report.pdf</span><span style="display: block; font-size: 12px; color: var(--ink2)">Зараз у Downloads / Документи</span></span></div>
 <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px">
 <button type="button" onClick="{{keep}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--fill); color: var(--ink); font: inherit; font-weight: 500">Лишити де є</button>
-<button type="button" onClick="{{rename}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; font: inherit; font-weight: 600">Повернути як report 2.pdf</button>
+<button type="button" onClick="{{rename}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #1d1d1f; font: inherit; font-weight: 600">Повернути як report 2.pdf</button>
 </div>
 </div>
 </div>
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"conflict":{"editor":"boolean","default":false},"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"conflict":{"editor":"boolean","default":false},"accent":{"editor":null},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
 const ACC = {
-plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
-moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
-ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+orange: { light: ['#b84a00', '#ff8a1f', 'rgba(255,138,31,0.16)'], dark: ['#ffb070', '#ff9433', 'rgba(255,148,51,0.2)'] }
 };
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = props.conflict === true ? { m: true, conflict: true, part: true } : {}; }
 renderVals() {
 const dark = this.props.theme === 'dark';
-const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const acc = ACC[this.props.accent] ? this.props.accent : 'orange';
 const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
 const t = dark
 ? { scheme: 'dark', win: '#1e1e20', group: '#29292c', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', sheet: '#2b2b2e', warn: '#ffb765', fill: 'rgba(255,255,255,0.1)' }

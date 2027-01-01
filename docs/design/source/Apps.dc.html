@@ -72,22 +72,20 @@ body{margin:0}
 </div>
 <footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px 6px 24px; border-top: 1px solid var(--line)">
 <span style="flex: 1 1 240px; color: var(--ink2)">{{sum}}</span>
-<button type="button" disabled="{{none}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; opacity: {{op}}; font: inherit; font-weight: 600">{{cta}}</button>
+<button type="button" disabled="{{none}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #1d1d1f; opacity: {{op}}; font: inherit; font-weight: 600">{{cta}}</button>
 </footer>
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"picked":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":null},"picked":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
 const ACC = {
-plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
-moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
-ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+orange: { light: ['#b84a00', '#ff8a1f', 'rgba(255,138,31,0.16)'], dark: ['#ffb070', '#ff9433', 'rgba(255,148,51,0.2)'] }
 };
 class Component extends DCLogic {
 constructor(props) { super(props); const p = props.picked === true; this.state = { a: p, b: p, c: false, d: false, e: false }; }
 renderVals() {
 const dark = this.props.theme === 'dark';
-const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const acc = ACC[this.props.accent] ? this.props.accent : 'orange';
 const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
 const t = dark
 ? { scheme: 'dark', win: '#1e1e20', group: '#29292c', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', fill: 'rgba(255,255,255,0.1)' }

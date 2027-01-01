@@ -23,25 +23,23 @@ body{margin:0}
 <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px 24px 90px; text-align: center">
 <dc-import name="FileIcon" kind="container" size="{{ 56 }}" theme="{{theme}}" hint-size="56px,56px"></dc-import>
 <div role="status" style="max-width: 380px"><h2 style="margin: 0; font-size: 18px; font-weight: 600">{{title}}</h2><p style="margin: 6px 0 0; color: var(--ink2)">{{text}}</p></div>
-<sc-if value="{{off}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{launch}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; font: inherit; font-weight: 600">Запустити Docker Desktop</button></sc-if>
+<sc-if value="{{off}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{launch}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #1d1d1f; font: inherit; font-weight: 600">Запустити Docker Desktop</button></sc-if>
 <sc-if value="{{wait}}" hint-placeholder-val="{{ false }}"><svg class="sw-spin" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="var(--ink2)" stroke-width="1.7" stroke-linecap="round" style="flex: none; animation: sw-spin 0.8s steps(8) infinite"><path d="M8 1.6v2.9" transform="rotate(0 8 8)" opacity="0.2"></path><path d="M8 1.6v2.9" transform="rotate(45 8 8)" opacity="0.3"></path><path d="M8 1.6v2.9" transform="rotate(90 8 8)" opacity="0.4"></path><path d="M8 1.6v2.9" transform="rotate(135 8 8)" opacity="0.5"></path><path d="M8 1.6v2.9" transform="rotate(180 8 8)" opacity="0.6"></path><path d="M8 1.6v2.9" transform="rotate(225 8 8)" opacity="0.7"></path><path d="M8 1.6v2.9" transform="rotate(270 8 8)" opacity="0.8"></path><path d="M8 1.6v2.9" transform="rotate(315 8 8)" opacity="0.9"></path></svg></sc-if>
-<sc-if value="{{up}}" hint-placeholder-val="{{ false }}"><a href="Docker.dc.html" style="display: flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 7px; background: var(--btn); color: #ffffff; text-decoration: none; font-weight: 600">Переглянути</a></sc-if>
+<sc-if value="{{up}}" hint-placeholder-val="{{ false }}"><a href="Docker.dc.html" style="display: flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 7px; background: var(--btn); color: #1d1d1f; text-decoration: none; font-weight: 600">Переглянути</a></sc-if>
 </div>
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":null},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1160,"height":780}}'>
 const ACC = {
-plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
-moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
-ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+orange: { light: ['#b84a00', '#ff8a1f', 'rgba(255,138,31,0.16)'], dark: ['#ffb070', '#ff9433', 'rgba(255,148,51,0.2)'] }
 };
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { s: 'off' }; }
 componentWillUnmount() { clearTimeout(this.timer); }
 renderVals() {
 const dark = this.props.theme === 'dark';
-const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const acc = ACC[this.props.accent] ? this.props.accent : 'orange';
 const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
 const t = Object.assign({ accent, btn, tint }, dark
 ? { scheme: 'dark', win: '#1e1e20', group: '#29292c', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', fill: 'rgba(255,255,255,0.1)', used: '#77777f' }

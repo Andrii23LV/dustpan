@@ -33,16 +33,14 @@ body{margin:0}
 <div aria-hidden="true" style="flex: 0 0 60px"></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"active":{"editor":"enum","options":["Main","Dev","Docker","Files","Apps","History"],"default":"Main"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"devSize":{"editor":null},"sizes":{"editor":null},"$preview":{"width":1144,"height":52}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":null},"active":{"editor":"enum","options":["Main","Dev","Docker","Files","Apps","History"],"default":"Main"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"devSize":{"editor":null},"sizes":{"editor":null},"$preview":{"width":1144,"height":52}}'>
 const ACC = {
-plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
-moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
-ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+orange: { light: ['#b84a00', '#ff8a1f', 'rgba(255,138,31,0.16)'], dark: ['#ffb070', '#ff9433', 'rgba(255,148,51,0.2)'] }
 };
 class Component extends DCLogic {
 renderVals() {
 const dark = this.props.theme === 'dark';
-const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const acc = ACC[this.props.accent] ? this.props.accent : 'orange';
 const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
 const active = this.props.active ?? 'Main';
 const t = dark

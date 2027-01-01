@@ -39,7 +39,7 @@ body{margin:0}
 <span style="flex: 0 0 24px; width: 24px; height: 24px"><dc-import name="FileIcon" kind="{{r.kind}}" theme="{{theme}}" hint-size="24px,24px"></dc-import></span>
 <button type="button" onClick="{{r.focus}}" style="flex: 1; min-width: 0; padding: 5px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left">
 <span style="display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</span>
-<span style="display: block; font-size: 12px; color: {{r.whyColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.why}}</span>
+<span style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: {{r.whyColor}}"><sc-if value="{{r.alert}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 18 18" style="flex: none"><path d="M9 2.2l7 12.6H2z" fill="#ffcc00" stroke="#ffcc00" stroke-width="1.8" stroke-linejoin="round"></path><path d="M9 6.8v4M9 13v.1" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round"></path></svg></sc-if><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.why}}</span></span>
 </button>
 <span style="font-variant-numeric: tabular-nums; white-space: nowrap">{{r.size}}</span>
 </div>
@@ -66,17 +66,17 @@ body{margin:0}
 <button type="button" onClick="{{stop}}" style="height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 600">Зупинити</button>
 </sc-if>
 <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
-<div role="status" style="flex: 1 1 240px; display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="9" cy="9" r="8" fill="var(--btn)"></circle><path class="sw-draw" d="M5.4 9.3l2.4 2.4 4.8-5" stroke="#ffffff" stroke-width="1.7" stroke-dasharray="12" style="animation: sw-draw 0.35s ease-out"></path></svg><span><span style="font-weight: 600">{{doneTitle}}</span> <span style="color: var(--ink2)">Місце звільниться, коли очистиш Кошик.</span></span></div>
+<div role="status" style="flex: 1 1 240px; display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="9" cy="9" r="8" fill="var(--btn)"></circle><path class="sw-draw" d="M5.4 9.3l2.4 2.4 4.8-5" stroke="#1d1d1f" stroke-width="1.7" stroke-dasharray="12" style="animation: sw-draw 0.35s ease-out"></path></svg><span><span style="font-weight: 600">{{doneTitle}}</span> <span style="color: var(--ink2)">Місце звільниться, коли очистиш Кошик.</span></span></div>
 <button type="button" onClick="{{undo}}" style="height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 600">Повернути все&ensp;⌘Z</button>
 </sc-if>
 <sc-if value="{{isPartial}}" hint-placeholder-val="{{ false }}">
-<div role="alert" style="flex: 1 1 240px; display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 2.2l7 12.6H2zM9 7v3.6M9 12.7v.1"></path></svg><span><span style="font-weight: 600">Переміщено 5 із 6 об'єктів, ≈ 11,0 ГБ.</span> <span style="color: var(--ink2)">1 залишився на місці.</span></span></div>
+<div role="alert" style="flex: 1 1 240px; display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" style="flex: none"><path d="M9 2.2l7 12.6H2z" fill="#ffcc00" stroke="#ffcc00" stroke-width="1.8" stroke-linejoin="round"></path><path d="M9 6.8v4M9 13v.1" fill="none" stroke="#1d1d1f" stroke-width="1.7" stroke-linecap="round"></path></svg><span><span style="font-weight: 600">Переміщено 5 із 6 об'єктів, ≈ 11,0 ГБ.</span> <span style="color: var(--ink2)">1 залишився на місці.</span></span></div>
 <button type="button" onClick="{{undo}}" style="height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 7px; background: var(--group); color: var(--ink); font: inherit; font-weight: 600">Повернути 5</button>
-<button type="button" onClick="{{start}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; font: inherit; font-weight: 600">Повторити</button>
+<button type="button" onClick="{{start}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #1d1d1f; font: inherit; font-weight: 600">Повторити</button>
 </sc-if>
 <sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
 <span style="flex: 1 1 200px; color: var(--ink2)">{{summary}}</span>
-<button type="button" disabled="{{none}}" onClick="{{ask}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; opacity: {{askOpacity}}; font: inherit; font-weight: 600">{{cta}}…</button>
+<button type="button" disabled="{{none}}" onClick="{{ask}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #1d1d1f; opacity: {{askOpacity}}; font: inherit; font-weight: 600">{{cta}}…</button>
 </sc-if>
 </footer>
 </main>
@@ -91,18 +91,16 @@ body{margin:0}
 </div>
 <div style="display: flex; justify-content: flex-end; gap: 10px">
 <button type="button" onClick="{{cancel}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--fill); color: var(--ink); font: inherit; font-weight: 500">Скасувати</button>
-<button type="button" onClick="{{start}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #ffffff; font: inherit; font-weight: 600">{{cta}}</button>
+<button type="button" onClick="{{start}}" style="height: 32px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--btn); color: #1d1d1f; font: inherit; font-weight: 600">{{cta}}</button>
 </div>
 </div>
 </div>
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"paused":{"editor":null},"accent":{"editor":"enum","options":["plum","moss","ultramarine"],"default":"plum"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"stage":{"editor":"enum","options":["list","confirm","cleaning","partial","done"],"default":"list"},"$preview":{"width":1160,"height":780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"paused":{"editor":null},"accent":{"editor":null},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"stage":{"editor":"enum","options":["list","confirm","cleaning","partial","done"],"default":"list"},"$preview":{"width":1160,"height":780}}'>
 const ACC = {
-plum: { light: ['#8a3474', '#8a3474', 'rgba(138,52,116,0.12)'], dark: ['#e79bd2', '#9c4286', 'rgba(231,155,210,0.18)'] },
-moss: { light: ['#5a6b14', '#5a6b14', 'rgba(90,107,20,0.15)'], dark: ['#bcd05c', '#66781a', 'rgba(188,208,92,0.17)'] },
-ultramarine: { light: ['#2f3ea8', '#2f3ea8', 'rgba(47,62,168,0.12)'], dark: ['#a3b0ff', '#4c5cd0', 'rgba(163,176,255,0.18)'] }
+orange: { light: ['#b84a00', '#ff8a1f', 'rgba(255,138,31,0.16)'], dark: ['#ffb070', '#ff9433', 'rgba(255,148,51,0.2)'] }
 };
 const ITEMS = [
 { id: 'w1', kind: 'branch', g: 'wt', name: 'api-gateway / feat-billing', why: 'Чистий і запушений, без змін 47 днів', mb: 42, path: '~/Work/worktrees/api-gateway-feat-billing', facts: [['Гілка', 'feat-billing, залишиться в репозиторії'], ['Коміти', 'Усі на origin. Останній fetch сьогодні о 09:12'], ['Ігноровані файли', '.env.local. Перейде в Кошик окремо'], ['Як повернути', 'Програма відтворить worktree на тому самому коміті й поверне .env.local']] },
@@ -143,7 +141,7 @@ else if (this.props.stage === 'cleaning') this.timer = setTimeout(() => { this.s
 }
 renderVals() {
 const dark = this.props.theme === 'dark';
-const acc = ACC[this.props.accent] ? this.props.accent : 'plum';
+const acc = ACC[this.props.accent] ? this.props.accent : 'orange';
 const [accent, btn, tint] = ACC[acc][dark ? 'dark' : 'light'];
 const t = dark
 ? { scheme: 'dark', win: '#1e1e20', group: '#29292c', sheet: '#2b2b2e', ink: '#f2f2f4', ink2: '#b0b0b7', line: 'rgba(255,255,255,0.11)', fill: 'rgba(255,255,255,0.1)', on: '#56565c', warn: '#ffb765' }
@@ -172,7 +170,7 @@ return {
 name: i.name, kind: i.kind, why: bad ? 'Не переміщено: файли використовує Xcode' : i.why, size: gb(i.mb), busy, idle: !busy,
 locked: !!i.locked || cleaning, on: !!st.on[i.id], aria: 'Вибрати ' + i.name,
 h: gone ? '0px' : '46px', op: gone ? 0 : 1, vis: gone ? 'hidden' : 'visible', tr: still ? 'none' : 'height 0.28s ease 0.08s, opacity 0.18s ease, visibility 0s linear ' + (gone ? '0.36s' : '0s'),
-whyColor: i.locked || bad ? t.warn : 'var(--ink2)', bg: i.id === cur.id ? 'var(--tint)' : 'transparent',
+alert: !!i.locked || bad, whyColor: i.locked || bad ? 'var(--ink)' : 'var(--ink2)', bg: i.id === cur.id ? 'var(--tint)' : 'transparent',
 toggle: () => this.setState((s) => ({ stage: 'list', on: { ...s.on, [i.id]: !s.on[i.id] } })),
 focus: () => this.setState({ sel: i.id })
 };
