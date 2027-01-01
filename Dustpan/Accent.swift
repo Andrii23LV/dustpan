@@ -93,7 +93,7 @@ extension Label where Title == Text, Icon == StatusIcon {
 /// The system checkbox with a mark that is readable on a light accent color.
 struct CheckboxStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Toggle(configuration).toggleStyle(.checkbox).overlay(alignment: .leading) {
+        Toggle(configuration).toggleStyle(.checkbox).overlay(alignment: .topLeading) {
             if configuration.isOn { Mark() }
         }
     }

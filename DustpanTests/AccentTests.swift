@@ -87,4 +87,36 @@ func contrast(_ first: NSColor, _ second: NSColor) throws -> Double {
         #expect(window.performKeyEquivalent(with: event))
         #expect(presses == 1)
     }
+
+    /// The mark is drawn over the system checkbox, so it has to be where that one is.
+    @Test(arguments: ["Short", "com.company.product.helper.with.a.long.name.savedState"])
+    func `the mark covers the system checkbox also when the label takes two lines`(_ name: String) throws {
+        func box(isActive: Bool, _ isPart: (NSColor) -> Bool) throws -> CGRect {
+            let view = NSHostingView(
+                rootView: Toggle(isOn: .constant(true)) { Text(name).foregroundStyle(.clear) }
+                    .toggleStyle(.check).environment(\.appearsActive, isActive)
+                    .frame(width: 200, alignment: .leading).padding(10).background(.white)
+            )
+            view.appearance = NSAppearance(named: .aqua)
+            view.frame.size = view.fittingSize
+            view.layoutSubtreeIfNeeded()
+            let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: image)
+            let scale = CGFloat(image.pixelsWide) / view.bounds.width
+            var found = CGRect.null
+            for x in 0..<image.pixelsWide {
+                for y in 0..<image.pixelsHigh {
+                    guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB), isPart(color) else { continue }
+                    found = found.union(
+                        CGRect(x: CGFloat(x) / scale, y: CGFloat(y) / scale, width: 1 / scale, height: 1 / scale)
+                    )
+                }
+            }
+            return found
+        }
+        let system = try box(isActive: false) { $0.brightnessComponent < 0.97 }
+        let mark = try box(isActive: true) { $0.saturationComponent > 0.5 }
+        #expect(abs(system.midX - mark.midX) <= 1 && abs(system.midY - mark.midY) <= 1, "\(system) \(mark)")
+        #expect(abs(system.width - mark.width) <= 1.5 && abs(system.height - mark.height) <= 1.5, "\(system) \(mark)")
+    }
 }
