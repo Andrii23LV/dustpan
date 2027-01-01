@@ -4,7 +4,9 @@ import SwiftUI
 struct SettingsView: View {
     let cleaning: CleaningModel
     /// `nil` when the history cannot be erased now.
-    let erase: (() async -> Void)?
+    let others: [CleaningModel]
+    let docker: DockerModel
+    let history: HistoryModel
 
     var body: some View {
         if cleaning.needsConsent {
@@ -13,10 +15,13 @@ struct SettingsView: View {
                 .frame(width: 520, height: 260)
         } else {
             TabView {
-                Tab("General", systemImage: "gearshape") { GeneralSettings(cleaning: cleaning, erase: erase) }
+                Tab("General", systemImage: "gearshape") { GeneralSettings(cleaning: cleaning) }
                 Tab("Exclusions", systemImage: "hand.raised") { ExclusionSettings(cleaning: cleaning) }
                 Tab("Access", systemImage: "lock.shield") {
                     AccessSettings(acceptedAt: cleaning.preferences.acceptedTermsAt)
+                }
+                Tab("Privacy", systemImage: "eye.slash") {
+                    PrivacySettings(sections: [cleaning] + others, docker: docker, history: history)
                 }
             }
             .frame(width: 520)
@@ -26,9 +31,6 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @Bindable var cleaning: CleaningModel
-    let erase: (() async -> Void)?
-    @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
-    @State private var isConfirming = false
 
     var body: some View {
         Form {
@@ -61,29 +63,8 @@ private struct GeneralSettings: View {
                     "Only big old files that are already on this Mac. Moving them to the Trash removes them from iCloud too."
                 )
             }
-            Section {
-                Picker(selection: $keepingDays) {
-                    ForEach(HistoryRetention.choices, id: \.self) { days in
-                        if days == 0 { Text("Forever").tag(days) } else { Text("\(days) days").tag(days) }
-                    }
-                } label: {
-                    Label("Keep history", systemImage: "clock.arrow.circlepath")
-                }
-                Button("Erase History…", systemImage: "trash", role: .destructive) { isConfirming = true }
-                    .pointerStyle(.link)
-                    .disabled(erase == nil)
-            } footer: {
-                Text("A shorter period takes effect the next time you open Dustpan.")
-            }
         }
         .formStyle(.grouped)
-        .confirmationDialog("Erase the history?", isPresented: $isConfirming) {
-            Button("Erase History", role: .destructive) { Task { await erase?() } }
-        } message: {
-            Text(
-                "Dustpan will no longer be able to put anything back. Files stay in the Trash. The saved results of the scans are erased too."
-            )
-        }
     }
 
     private func days(_ title: LocalizedStringKey, _ symbol: String, _ value: Binding<Int>) -> some View {
@@ -155,6 +136,89 @@ private struct AccessSettings: View {
         .formStyle(.grouped)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             isGranted = FullDiskAccess.isGranted
+        }
+    }
+}
+
+/// What the app keeps, where, how much and for how long.
+private struct PrivacySettings: View {
+    let sections: [CleaningModel]
+    let docker: DockerModel
+    let history: HistoryModel
+    @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
+    @State private var isConfirming = false
+    @State private var sizes = (history: Int64(0), results: Int64(0))
+
+    /// Here and not in the app: only a view that reads the models itself follows them while its window is open.
+    private var isBusy: Bool { sections.contains(where: \.isBusy) || docker.isBusy || history.isWorking }
+    private var workspace: Workspace { sections[0].workspace }
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Everything stays on your Mac", systemImage: "lock").fontWeight(.medium)
+                    Text(
+                        "Dustpan collects no data about you and sends nothing. No accounts, analytics, or ads. Your history is stored only here, and you can erase it."
+                    )
+                    .foregroundStyle(.quiet)
+                }
+            } footer: {
+                Text("One exception: a file from iCloud is downloaded by macOS, and only after you press the button.")
+            }
+            Section {
+                size("History of actions", "clock.arrow.circlepath", sizes.history)
+                size("Results of the last scans", "magnifyingglass", sizes.results)
+                Picker(selection: $keepingDays) {
+                    ForEach(HistoryRetention.choices, id: \.self) { days in
+                        if days == 0 { Text("Forever").tag(days) } else { Text("\(days) days").tag(days) }
+                    }
+                } label: {
+                    Label("Keep history", systemImage: "calendar")
+                }
+                HStack {
+                    Button("Show in Finder", systemImage: "folder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([workspace.folder])
+                    }
+                    Spacer()
+                    Button("Erase History…", systemImage: "trash", role: .destructive) { isConfirming = true }
+                        // A history that cannot be opened cannot be erased either.
+                        .disabled(isBusy || history.isUnavailable)
+                }
+                .pointerStyle(.link)
+            } header: {
+                Text("Kept on this Mac")
+            } footer: {
+                Text(
+                    "Only your account can read these files. A shorter period takes effect the next time you open Dustpan. Your folders, exclusions and rules are settings, so erasing keeps them."
+                )
+            }
+        }
+        .formStyle(.grouped)
+        // The window grows, so nothing here is below its edge.
+        .fixedSize(horizontal: false, vertical: true)
+        // The end of a scan, a cleanup or the erasing: the files have changed.
+        .onChange(of: isBusy, initial: true) { measure() }
+        .confirmationDialog("Erase the history?", isPresented: $isConfirming) {
+            Button("Erase History", role: .destructive) {
+                Task { await history.erase(sections, docker) }
+            }
+        } message: {
+            Text(
+                "Dustpan will no longer be able to put anything back. Files stay in the Trash. The saved results of the scans are erased too."
+            )
+        }
+    }
+
+    private func measure() {
+        sizes = workspace.ownFiles.sizes(database: workspace.database.lastPathComponent)
+    }
+
+    private func size(_ title: LocalizedStringKey, _ symbol: String, _ size: Int64) -> some View {
+        LabeledContent {
+            Text(size.sizeText).monospacedDigit()
+        } label: {
+            Label(title, systemImage: symbol)
         }
     }
 }

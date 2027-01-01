@@ -64,7 +64,11 @@ struct ConsentView: View {
                     Divider()
                     point("externaldrive.badge.timemachine", "Keep a backup", "Dustpan doesn't replace one.")
                     Divider()
-                    point("lock", "Your data stays on this Mac", "Dustpan itself sends nothing.")
+                    point(
+                        "lock",
+                        "Everything stays on your Mac",
+                        "Dustpan collects no data about you and sends nothing. No accounts, analytics, or ads. Your history is stored only here, and you can erase it."
+                    )
                     Divider()
                     point(
                         "exclamationmark.shield",

@@ -1,6 +1,7 @@
 import DustpanExecution
 import DustpanModel
 import Foundation
+import Observation
 import Testing
 
 @testable import Dustpan
@@ -100,7 +101,16 @@ private func cleanUp(_ model: HistoryModel) async {
             #expect(try #require(rights) & 0o077 == 0, "\(path)")
         }
         let trash = try FileManager.default.contentsOfDirectory(atPath: workspace.trashFolders[0])
-        await model.erase([cleaning], docker)
+        // Nothing else may start meanwhile, and the settings measure the files again when it ends.
+        await confirmation { started in
+            withObservationTracking {
+                _ = model.isWorking
+            } onChange: {
+                started()
+            }
+            await model.erase([cleaning], docker)
+        }
+        #expect(!model.isWorking)
         #expect(model.operations.isEmpty && !model.isUnavailable && model.lastUndoable == nil)
         #expect(cleaning.findings.isEmpty && cleaning.scannedAt == nil)
         // This used to write everything again.

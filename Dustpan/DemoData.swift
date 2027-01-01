@@ -105,6 +105,13 @@
                 case "focus": cleaning.focused = cleaning.rows(of: .worktrees).first?.id
                 case "blocked": cleaning.focused = cleaning.findings.first { !$0.canBeRemoved }?.id
                 case "settings": openSettings()
+                case "privacy":
+                    // The last tab of the settings.
+                    try? await Task.sleep(for: .milliseconds(500))
+                    guard let tab = NSApp.windows.compactMap({ $0.toolbar?.items.last }).last,
+                        let action = tab.action
+                    else { continue }
+                    NSApp.sendAction(action, to: tab.target, from: tab)
                 case "access": openWindow(TermsDocument.access.rawValue)
                 case "terms": openWindow(TermsDocument.terms.rawValue)
                 case "keyboard":
@@ -229,6 +236,9 @@
                 case "trashApps":
                     apps.clean(with: history)
                     while apps.isCleaning { try? await Task.sleep(for: .milliseconds(20)) }
+                case "putBack": await history.restore(history.operations.first?.entries ?? [])
+                // A script that got here did not fail on the way.
+                case "quit": NSApp.terminate(nil)
                 case "startCleanUp": cleaning.clean(with: history)
                 default: if let section = AppSection(rawValue: String(step)) { select(section) }
                 }

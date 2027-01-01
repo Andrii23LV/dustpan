@@ -42,6 +42,16 @@ A look inside a folder before you remove it:
 - Passwords, SSH keys, mail, messages, and the Photos and Music libraries are never checked.
 - No network requests of its own, no telemetry, no accounts, no administrator rights.
 
+## Privacy
+
+**Everything stays on your Mac.** Dustpan collects no data about you and sends nothing. No accounts, analytics, or ads. Your history is stored only here, and you can erase it.
+
+- The history and the results of the last scans are in `~/Library/Application Support/Dustpan`. Only your account can read them. **Settings › Privacy** shows their size, opens the folder and erases them.
+- One exception: a file from iCloud is downloaded by macOS, and only after you press the button.
+- Docker is reached only on this Mac, through its own command.
+
+[SECURITY.md](SECURITY.md) says how each of these is checked, what Dustpan can't protect you from, and how to report a problem.
+
 ## Build
 
 You need macOS 26 or later and Xcode 27. There are no third-party dependencies.

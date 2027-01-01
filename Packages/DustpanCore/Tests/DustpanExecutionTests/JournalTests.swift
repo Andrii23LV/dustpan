@@ -109,6 +109,10 @@ private func rights(_ path: String) -> mode_t {
     #expect(rights(folder + "/last-files.json") == 0o600 && rights(folder + "/history.sqlite") == 0o600)
     try files.save(Data("new".utf8), as: "last-files.json")
     try files.save(Data("new".utf8), as: "last-apps.json")
+    // The history of a debug build is not erased with this one, so it does not count.
+    try Data("four".utf8).write(to: URL(filePath: folder + "/history.sqlite-wal"))
+    try Data("other".utf8).write(to: URL(filePath: folder + "/history-dry-run.sqlite"))
+    #expect(files.sizes(database: "history.sqlite") == (history: 4, results: 6))
     #expect(rights(folder + "/last-files.json") == 0o600 && rights(folder + "/last-apps.json") == 0o600)
 
     let executor = try fixture.executor()

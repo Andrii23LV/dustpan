@@ -195,6 +195,8 @@ final class HistoryModel: PreviewList {
     /// Also what the sections know from the last scans: the next change would write it to the disk again.
     func erase(_ cleaning: [CleaningModel], _ docker: DockerModel) async {
         guard !isWorking, !docker.isBusy, !cleaning.contains(where: \.isBusy) else { return }
+        isWorking = true
+        defer { isWorking = false }
         await attempt { executor in
             try await executor.eraseHistory()
             for section in cleaning { section.forget() }

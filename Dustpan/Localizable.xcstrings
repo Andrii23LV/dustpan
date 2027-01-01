@@ -1509,23 +1509,6 @@
         }
       }
     },
-    "A shorter period takes effect the next time you open Dustpan." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A shorter period takes effect the next time you open Dustpan."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коротший строк почне діяти, коли наступного разу відкриєш Dustpan."
-          }
-        }
-      }
-    },
     "A volume may hold a database. Its data will be gone for good." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3737,6 +3720,23 @@
         }
       }
     },
+    "Dustpan collects no data about you and sends nothing. No accounts, analytics, or ads. Your history is stored only here, and you can erase it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan collects no data about you and sends nothing. No accounts, analytics, or ads. Your history is stored only here, and you can erase it."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dustpan не збирає даних про тебе й нічого не надсилає. Немає акаунтів, аналітики чи реклами. Історія дій зберігається лише тут, і її можна стерти."
+          }
+        }
+      }
+    },
     "Dustpan doesn't look inside volumes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3784,23 +3784,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dustpan знайде те, що тобі більше не потрібне, і пояснить чому. Без твого підтвердження нічого не прибереться."
-          }
-        }
-      }
-    },
-    "Dustpan itself sends nothing." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dustpan itself sends nothing."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dustpan сам нічого не надсилає."
           }
         }
       }
@@ -4005,6 +3988,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Стерти історію?"
+          }
+        }
+      }
+    },
+    "Everything stays on your Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything stays on your Mac"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усе лишається на твоєму Mac"
           }
         }
       }
@@ -4714,6 +4714,23 @@
         }
       }
     },
+    "History of actions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History of actions"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Історія дій"
+          }
+        }
+      }
+    },
     "Homebrew cache" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5067,6 +5084,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Залишити цю копію: %@"
+          }
+        }
+      }
+    },
+    "Kept on this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept on this Mac"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберігається на цьому Mac"
           }
         }
       }
@@ -6702,6 +6736,23 @@
         }
       }
     },
+    "One exception: a file from iCloud is downloaded by macOS, and only after you press the button." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One exception: a file from iCloud is downloaded by macOS, and only after you press the button."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Є один виняток: файл з iCloud завантажує macOS, і лише після натискання кнопки."
+          }
+        }
+      }
+    },
     "Only big old files that are already on this Mac. Moving them to the Trash removes them from iCloud too." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6766,6 +6817,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лише ті, що відновлюються самі"
+          }
+        }
+      }
+    },
+    "Only your account can read these files. A shorter period takes effect the next time you open Dustpan. Your folders, exclusions and rules are settings, so erasing keeps them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only your account can read these files. A shorter period takes effect the next time you open Dustpan. Your folders, exclusions and rules are settings, so erasing keeps them."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ці файли може прочитати лише твій обліковий запис. Коротший термін почне діяти з наступного запуску Dustpan. Твої папки, винятки й правила є налаштуваннями, тому стирання їх не чіпає."
           }
         }
       }
@@ -6936,6 +7004,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Попередній"
+          }
+        }
+      }
+    },
+    "Privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приватність"
           }
         }
       }
@@ -7537,6 +7622,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Results of the last scans" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results of the last scans"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результати останніх сканувань"
           }
         }
       }
@@ -10436,23 +10538,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тут з’являться твої дії"
-          }
-        }
-      }
-    },
-    "Your data stays on this Mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your data stays on this Mac"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дані лишаються на цьому Mac"
           }
         }
       }

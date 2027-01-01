@@ -33,6 +33,18 @@ public struct OwnFiles: Sendable {
         Self.restrict(path)
     }
 
+    /// What the settings show: the bytes of this history and of the saved results.
+    public func sizes(database: String) -> (history: Int64, results: Int64) {
+        var sizes = (history: Int64(0), results: Int64(0))
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [] {
+            var info = stat()
+            guard lstat(folder + "/" + name, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { continue }
+            if name.hasPrefix(database) { sizes.history += info.st_size }
+            if name.hasPrefix("last-") { sizes.results += info.st_size }
+        }
+        return sizes
+    }
+
     /// Not the history itself: it is open.
     func eraseResults() throws {
         for name in try FileManager.default.contentsOfDirectory(atPath: folder)

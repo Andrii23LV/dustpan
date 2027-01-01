@@ -60,7 +60,7 @@
 >
 > **Зроби резервну копію.** Dustpan її не замінює.
 >
-> **Дані лишаються на цьому Mac.** Dustpan сам нічого не надсилає.
+> **Усе лишається на твоєму Mac.** Dustpan не збирає даних про тебе й нічого не надсилає. Немає акаунтів, аналітики чи реклами. Історія дій зберігається лише тут, і її можна стерти.
 >
 > **Без гарантій.** Програма безкоштовна й надається «як є». Наскільки це дозволяє закон, автор не відповідає за втрату даних чи інші збитки від її використання.
 >
@@ -80,7 +80,7 @@
 >
 > **Keep a backup.** Dustpan doesn't replace one.
 >
-> **Your data stays on this Mac.** Dustpan itself sends nothing.
+> **Everything stays on your Mac.** Dustpan collects no data about you and sends nothing. No accounts, analytics, or ads. Your history is stored only here, and you can erase it.
 >
 > **No warranty.** The app is free and provided “as is”. To the extent the law allows, the author isn't liable for lost data or other damage caused by using it.
 >

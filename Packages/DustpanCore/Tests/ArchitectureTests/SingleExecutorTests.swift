@@ -58,7 +58,7 @@ func `PRV-SAFE-011 previews cannot reach the executor and keep nothing`() throws
     let forbidden = [
         "import DustpanExecution", "import DustpanScan", "O_WRONLY", "O_RDWR", "O_CREAT", "write(", "createFile",
         "createDirectory", "setAttributes", "setxattr", "removexattr", "UserDefaults", "Logger(", "os_log", "NSLog",
-        "print(", "URLSession",
+        "print(",
     ]
     let files = try sources("Packages/DustpanCore/Sources/DustpanPreview")
     for file in files {
@@ -138,6 +138,30 @@ func `SAFE-025 the workflow reads only and runs only pinned actions`() throws {
         #expect(!text.contains("secrets."))
         for line in try lines(of: file) where line.contains("uses:") {
             #expect(line.contains(/uses: [\w\/-]+@[0-9a-f]{40} # v[0-9.]+$/), "\(line)")
+        }
+    }
+}
+
+/// The app has no code for the network (PERF-008). The one exception is Docker on this Mac: Dustpan starts `docker`,
+/// which talks to it through a local socket, and refuses any other address (FR-201).
+/// `git` has no network either, see `Git.sandbox`.
+@Test
+func `PERF-008 nothing in the code can reach the network`() throws {
+    let forbidden = [
+        "URLSession", "NSURLConnection", "URLRequest", "import Network", "NWConnection", "NWListener", "NWBrowser",
+        "CFNetwork", "CFHTTP", "CFSocket", "CFStream", "InputStream(url", "NetService", "import WebKit", "WKWebView",
+        "WebView", "AsyncImage", "socket(", "connect(", "getaddrinfo", "gethostbyname", "import CloudKit",
+        "import MultipeerConnectivity", "http://", "https://", "/curl",
+    ]
+    for file in try sources("Dustpan", "Packages/DustpanCore/Sources") {
+        for line in try lines(of: file) where forbidden.contains(where: line.contains) {
+            // A sample address that the demo shows as text.
+            if file.lastPathComponent.hasPrefix("Demo"), line.contains("example.com") { continue }
+            Issue.record("\(file.lastPathComponent): \(line)")
+        }
+        // Reading from an address is a download. Addresses for the system start with its own scheme.
+        for line in try lines(of: file) where line.contains("URL(string:") {
+            #expect(line.contains("x-apple.systempreferences:"), "\(file.lastPathComponent)")
         }
     }
 }
