@@ -211,7 +211,7 @@ extension SpaceMap {
     #expect(map.folders.count > 300)
 }
 
-@Test func `SPC-006 the progress only grows, and stopping takes a moment`() async throws {
+@Test func `SPC-006 the progress only grows, and after a stop no other folder is read`() async throws {
     let fixture = try Fixture()
     for number in 0..<40 { try fixture.write("Work/p\(number)/src/file") }
     var scanner = fixture.space()
@@ -225,11 +225,19 @@ extension SpaceMap {
     let seen = steps.withLock(\.self)
     #expect(seen.count > 3 && seen == seen.sorted() && seen.allSatisfy { (0...1.000_001).contains($0) })
 
-    let slow = scanner
-    let task = Task { try await slow.scan { _, _ in } }
-    try await Task.sleep(for: .milliseconds(50))
-    let start = ContinuousClock.now
-    task.cancel()
+    // Stopped while the third folder is read. The time would depend on the computer, the folders do not.
+    let folders = Mutex(0)
+    scanner.read = { folder, volume, body in
+        if folders.withLock({
+            $0 += 1
+            return $0
+        }) == 3 {
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+        return try read(folder, volume, body)
+    }
+    let stopped = scanner
+    let task = Task { try await stopped.scan { _, _ in } }
     await #expect(throws: CancellationError.self) { try await task.value }
-    #expect(ContinuousClock.now - start < .milliseconds(200))
+    #expect(folders.withLock(\.self) == 3)
 }
