@@ -40,7 +40,7 @@ extension CleaningModel.Section {
 }
 
 extension AppSection {
-    /// For bars and specks. Checked to be told apart with any color vision, in this order of the sections.
+    /// For bars. Checked to be told apart with any color vision, in this order of the sections.
     /// Always next to the name: the color alone says nothing.
     var color: Color {
         switch self {

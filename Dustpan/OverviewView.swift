@@ -16,15 +16,7 @@ struct OverviewView: View {
     @State private var hasFullAccess = FullDiskAccess.isGranted
     /// The first moment is the start of the movement.
     @State private var isShown = false
-    /// What the bar and the lanes show. Waits for the section to be on the screen, so a cleanup elsewhere is seen here.
-    @State private var drawn = Drawn()
-    @Environment(\.isSectionShown) private var isSectionShown
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
-
-    private struct Drawn: Equatable {
-        var sizes: [AppSection: Int64] = [:]
-        var specks: [AppSection: [Speck]] = [:]
-    }
 
     var body: some View {
         Group {
@@ -62,39 +54,47 @@ struct OverviewView: View {
                         .disabled(isBusy)
                 }
             }
-            // Reaches the bottom of the window when it fits, scrolls when it does not.
-            ViewThatFits(in: .vertical) {
-                content.frame(maxHeight: .infinity, alignment: .top)
-                ScrollView { content }
+            // Two screens: the first one is gone at once, or both are seen over each other.
+            ZStack {
+                if hasResults {
+                    fitted { results }.transition(.asymmetric(insertion: .opacity, removal: .identity))
+                } else {
+                    fitted { beginning }
+                        // The history is read a moment later than the screen is shown.
+                        .animation(reducesMotion ? nil : .slow, value: hasSide)
+                        .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                }
             }
         }
         .animation(reducesMotion ? nil : .slow, value: isShown)
         .animation(reducesMotion ? nil : .slow, value: shares)
         .animation(reducesMotion ? nil : .slow, value: isScanning)
-        .animation(reducesMotion ? nil : .slow.delay(0.15), value: drawn)
         .onAppear { isShown = true }
-        .onChange(of: current, initial: true) { if isSectionShown { drawn = current } }
-        .onChange(of: isSectionShown) { if isSectionShown { drawn = current } }
     }
 
     // MARK: Parts
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            if !hasResults { start } else { headline.entrance(0, isShown) }
-            HStack(alignment: .top, spacing: 20) {
-                if hasResults {
-                    column(
-                        "What can be cleaned up",
-                        note: drawn.specks.isEmpty ? nil : "Farther right: there for longer"
-                    ) { Panel(fills: true, spacing: 4) { categories } }
-                    .entrance(1, isShown)
-                }
-                if hasSide { side.frame(width: hasResults ? 300 : 420).entrance(2, isShown) }
-            }
-            .frame(maxWidth: .infinity)
+    /// Reaches the bottom of the window when it fits, scrolls when it does not.
+    private func fitted(@ViewBuilder _ content: () -> some View) -> some View {
+        let content = VStack(alignment: .leading, spacing: 20, content: content).padding(20)
+        return ViewThatFits(in: .vertical) {
+            content.frame(maxHeight: .infinity, alignment: .top)
+            ScrollView { content }
         }
-        .padding(20)
+    }
+
+    @ViewBuilder private var beginning: some View {
+        start
+        if hasSide { side.frame(width: 420).frame(maxWidth: .infinity).entrance(2, isShown) }
+    }
+
+    @ViewBuilder private var results: some View {
+        headline.entrance(0, isShown)
+        HStack(alignment: .top, spacing: 20) {
+            column("What can be cleaned up") { Panel(fills: true, spacing: 4) { categories } }
+                .entrance(1, isShown)
+            if hasSide { side.frame(width: 300).entrance(2, isShown) }
+        }
     }
 
     private var models: [CleaningModel] { [model, files, apps] }
@@ -105,36 +105,18 @@ struct OverviewView: View {
 
     /// What the bar, the rows and the number move by.
     private var shares: [Int64] { [docker.removableSize] + models.map(\.removableSize) }
-    private var current: Drawn {
-        var drawn = Drawn(sizes: [.docker: docker.removableSize])
-        for (section, model) in zip([AppSection.development, .files, .apps], models) {
-            drawn.sizes[section] = model.removableSize
-        }
-        // While things are still coming, every new one would move all the others.
-        guard !isScanning, !docker.isScanning else { return drawn }
-        drawn.specks[.docker] = docker.specks()
-        for (section, model) in zip([AppSection.development, .files, .apps], models) {
-            drawn.specks[section] = model.specks
-        }
-        return drawn
-    }
     /// The order of the tabs: next to each other these colors are told apart best.
     private var parts: [(section: AppSection, size: Int64)] {
-        [.docker, .development, .apps, .files].map { ($0, drawn.sizes[$0] ?? 0) }
+        [
+            (.docker, docker.removableSize), (.development, model.removableSize), (.apps, apps.removableSize),
+            (.files, files.removableSize),
+        ]
     }
     private var hasSide: Bool { !notChecked.isEmpty || !hasFullAccess || !history.operations.isEmpty }
 
-    private func column(
-        _ title: LocalizedStringKey,
-        note: LocalizedStringKey? = nil,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
+    private func column(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 12)
-                if let note { Text(note).font(.callout).foregroundStyle(.quiet).accessibilityHidden(true) }
-            }
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
             content()
         }
     }
@@ -264,13 +246,9 @@ struct OverviewView: View {
             CategoryRow(
                 category: category,
                 share: isShown ? Double(category.size) / Double(largest) : 0,
-                specks: isShown ? drawn.specks[category.section] : nil,
                 date: dates[category.section]
             ) { selection = category.section }
             if category.section != all.last?.section { Divider() }
-        }
-        if !drawn.specks.isEmpty {
-            DustAxis().padding(.leading, CategoryRow.leading).padding(.trailing, CategoryRow.trailing)
         }
     }
 
@@ -479,14 +457,9 @@ struct ScanningBar: View {
 private struct CategoryRow: View {
     let category: OverviewView.Category
     let share: Double
-    /// `nil` during a scan: then the bar shows the share.
-    let specks: [Speck]?
     /// Only when the sections were scanned at different times.
     let date: Date?
     let open: () -> Void
-    /// From the edges of the row to its lane.
-    static let leading: CGFloat = 8 + 38 + 12
-    static let trailing: CGFloat = 12 + 10 + 8
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
@@ -500,7 +473,7 @@ private struct CategoryRow: View {
                     .frame(width: 38, height: 38)
                     .background(color.opacity(0.2), in: .rect(cornerRadius: 10))
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: specks == nil ? 6 : 2) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(category.section.title).font(.title3.weight(.medium))
                         Spacer(minLength: 12)
@@ -510,11 +483,7 @@ private struct CategoryRow: View {
                             .monospacedDigit()
                             .contentTransition(.identity)
                     }
-                    if let specks {
-                        DustLane(specks: specks, color: color)
-                    } else {
-                        ShareBar(share: share, color: color)
-                    }
+                    ShareBar(share: share, color: color)
                     HStack(spacing: 12) {
                         Text(category.details).truncationMode(.tail)
                         Spacer(minLength: 0)
@@ -531,7 +500,7 @@ private struct CategoryRow: View {
             }
             .padding(.horizontal, 8)
             .frame(maxHeight: .infinity)
-            .frame(minHeight: specks == nil ? 60 : 78)
+            .frame(minHeight: 60)
             .background(isHovered ? AnyShapeStyle(.quinary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
             .contentShape(.rect)
         }
