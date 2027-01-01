@@ -166,6 +166,32 @@ private func cleanUp(_ model: HistoryModel) async {
         await cleanUp(model)
     }
 
+    @Test func `FR-513 the line about freed space follows the period and the erased history`() async throws {
+        let model = try await demoModel()
+        #expect(model.freed(keepingDays: 180) == nil, "All of it is still in the Trash")
+        model.expanded = Set(model.operations.map(\.id))
+        let entry = try #require(model.shownRows.first { $0.name == "notes.txt" })
+        try FileManager.default.removeItem(atPath: try #require(entry.trashPath))
+        await model.load()
+        let size = entry.guaranteedSize
+        #expect(size > 0)
+        for (keepingDays, days) in [(180, 90), (0, 90), (90, 90), (30, 30)] {
+            let freed = try #require(model.freed(keepingDays: keepingDays))
+            #expect(freed.days == days && freed.size == size)
+        }
+        let later = Date.now + 40 * 86_400
+        #expect(model.freed(keepingDays: 30, now: later) == nil && model.freed(keepingDays: 180, now: later) != nil)
+        #expect(model.freed(keepingDays: 0, now: later + 60 * 86_400) == nil)
+
+        for operation in model.operations { await model.restore(operation.entries, keepingBoth: true) }
+        #expect(model.freed(keepingDays: 180) != nil)
+        let workspace = try DemoData.workspace()
+        defer { try? FileManager.default.removeItem(at: workspace.folder) }
+        await model.erase([], DockerModel(workspace))
+        #expect(model.operations.isEmpty && model.freed(keepingDays: 180) == nil)
+        try? FileManager.default.removeItem(at: model.database.deletingLastPathComponent())
+    }
+
     @Test func `ERR-007 two loads at launch open the history once`() async throws {
         let workspace = try DemoData.workspace()
         let model = HistoryModel(database: workspace.database) { try workspace.makeExecutor() }

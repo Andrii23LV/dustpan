@@ -180,6 +180,22 @@ import Testing
     #expect(totals.freed == 8)
 }
 
+@Test func `FR-513 only what is really gone counts, and only in the period`() async throws {
+    let fixture = try Fixture()
+    let executor = try fixture.executor()
+    let items = try ["gone", "back", "kept", "changed"].map { try fixture.item("Downloads/\($0).txt", text: $0) }
+    try "another".write(toFile: items[3].path, atomically: false, encoding: .utf8)
+    let start = Date.now
+    #expect(try await executor.trash(items).doneCount == 3)
+    let entries = try await executor.history()[0].entries
+    #expect(unlink(try #require(entries.first { $0.name == "gone.txt" }?.trashPath)) == 0)
+    #expect(try await executor.restore(entries.filter { $0.name == "back.txt" }).doneCount == 1)
+    let history = try await executor.history()
+    #expect(HistoryTotals(history, since: start).freed == 8)
+    #expect(HistoryTotals(history, since: .now).freed == 0)
+    #expect(HistoryTotals(history, since: .now).inTrash == 10, "What is in the Trash is there now")
+}
+
 // MARK: A history that somebody has changed
 
 @Test(arguments: [

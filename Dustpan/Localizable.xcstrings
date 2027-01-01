@@ -18,6 +18,40 @@
         }
       }
     },
+    "%@ freed in the last 3 months" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ freed in the last 3 months"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За 3 місяці звільнено %@"
+          }
+        }
+      }
+    },
+    "%@ freed in the last 30 days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ freed in the last 30 days"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За 30 днів звільнено %@"
+          }
+        }
+      }
+    },
     "%@ freed. Another %@ is in the Trash." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6987,6 +7021,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лише ті, що відновлюються самі"
+          }
+        }
+      }
+    },
+    "Only what was deleted for good. What is in the Trash doesn't count, and an unknown size isn't added." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only what was deleted for good. What is in the Trash doesn't count, and an unknown size isn't added."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише те, що видалено остаточно. Те, що лежить у Кошику, не враховано, а невідомий розмір не додано."
           }
         }
       }

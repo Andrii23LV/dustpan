@@ -137,13 +137,39 @@ public struct HistoryTotals: Hashable, Sendable {
     public var freed: Int64 = 0
     public var inTrash: Int64 = 0
 
-    public init(_ operations: [HistoryOperation]) {
-        for entry in operations.filter({ $0.kind == .trash || $0.kind == .delete }).flatMap(\.entries) {
+    /// - Parameter since: when it had to leave the Trash, or to be deleted, to count as freed.
+    public init(_ operations: [HistoryOperation], since: Date = .distantPast) {
+        let entries = operations.filter { $0.kind == .trash || $0.kind == .delete }.flatMap(\.entries)
+        for entry in entries {
             // Git and Docker delete at once; only the ignored files of a worktree go to the Trash.
             let isDeleted = (entry.kind == .worktree || entry.docker != nil) && entry.state == .done
-            if entry.state == .gone || isDeleted { freed += entry.guaranteedSize }
+            if entry.state == .gone || isDeleted, entry.updatedAt >= since {
+                freed += entry.kind == .worktree ? Self.freedSize(of: entry, among: entries) : entry.guaranteedSize
+            }
             if entry.state == .done, !isDeleted { inTrash += entry.size }
         }
+    }
+
+    /// The scan measured the worktree with everything inside. What went to the Trash from there is an entry of its own.
+    private static func freedSize(of worktree: HistoryEntry, among entries: [HistoryEntry]) -> Int64 {
+        // Nobody knows how much git left behind.
+        guard worktree.problem != .leftovers else { return 0 }
+        // A folder may have been cleaned more than once. The size had only the last one in it.
+        var inside: [String: HistoryEntry] = [:]
+        for entry in entries where entry.sourcePath.hasPrefix(worktree.sourcePath + "/") {
+            let wentWithIt = entry.operationID == worktree.operationID && entry.reason == .ignoredInWorktree
+            guard wentWithIt || entry.id < worktree.id, entry.id > inside[entry.sourcePath]?.id ?? 0 else { continue }
+            inside[entry.sourcePath] = entry
+        }
+        let apart = inside.values.filter { entry in
+            switch entry.state {
+            case .done, .gone, .unknown: true
+            // Put back before, it was in the worktree again.
+            case .restored: entry.updatedAt > worktree.updatedAt
+            default: false
+            }
+        }
+        return max(0, worktree.guaranteedSize - apart.reduce(0) { $0 + $1.guaranteedSize })
     }
 }
 

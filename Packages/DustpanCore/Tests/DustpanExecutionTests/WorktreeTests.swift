@@ -98,6 +98,78 @@ private struct Repository {
     #expect(try repository.run(repository.feat, "status", "--porcelain") == "")
 }
 
+@Test func `FR-513 the files of a worktree count when they leave the Trash, and once`() async throws {
+    let repository = try Repository()
+    let executor = try repository.executor()
+    var item = try repository.item()
+    item.guaranteedSize = 1_000_000
+    _ = try await executor.trash([item])
+    let history = try await executor.history()
+    let files = history[0].entries.filter { $0.kind != .worktree }.reduce(0) { $0 + $1.guaranteedSize }
+    #expect(files > 0 && HistoryTotals(history).freed == 1_000_000 - files)
+    for name in repository.fixture.trashed {
+        try FileManager.default.removeItem(atPath: repository.fixture.trash + "/" + name)
+    }
+    #expect(try await HistoryTotals(executor.history()).freed == 1_000_000)
+}
+
+@Test func `FR-513 node_modules cleaned before its worktree counts once, whatever became of it`() async throws {
+    let repository = try Repository()
+    let executor = try repository.executor()
+    var worktree = try repository.item()
+    worktree.guaranteedSize = 1_000_000
+    func modules() throws -> Item {
+        _ = try repository.fixture.item("Work/feat/node_modules/a/index.js")
+        var item = try Fixture.describe(repository.feat + "/node_modules", kind: .nodeModules)
+        item.guaranteedSize = 600_000
+        return item
+    }
+    // Cleaned twice since the worktree was made. Its size had only the last one in it.
+    for _ in 1...2 { #expect(try await executor.trash([modules()]).doneCount == 1) }
+    #expect(try await executor.trash([worktree]).doneCount == 1)
+    let history = try await executor.history()
+    let files = history[0].entries.filter { $0.reason == .ignoredInWorktree }.reduce(0) { $0 + $1.guaranteedSize }
+    #expect(HistoryTotals(history).freed == 400_000 - files)
+}
+
+@Test func `FR-513 a folder put back before its worktree went away is freed with it`() async throws {
+    let repository = try Repository()
+    let executor = try repository.executor()
+    var modules = try Fixture.describe(repository.feat + "/node_modules", kind: .nodeModules)
+    modules.guaranteedSize = 600_000
+    _ = try await executor.trash([modules])
+    #expect(try await executor.restore(executor.history()[0].entries).doneCount == 1)
+    var worktree = try repository.item()
+    worktree.guaranteedSize = 1_000_000
+    _ = try await executor.trash([worktree])
+    let history = try await executor.history()
+    let files = history[0].entries.filter { $0.reason == .ignoredInWorktree }.reduce(0) { $0 + $1.guaranteedSize }
+    #expect(HistoryTotals(history).freed == 1_000_000 - files)
+}
+
+@Test func `FR-513 a file whose way was lost is not called freed`() async throws {
+    let repository = try Repository()
+    let trash = repository.fixture.trash
+    let executor = try repository.executor(
+        FolderTrash(
+            trash,
+            after: { _ in
+                // Nothing is where the Trash said, so the entry of the file is unknown.
+                for name in try FileManager.default.contentsOfDirectory(atPath: trash) where !name.hasSuffix(".moved") {
+                    try FileManager.default.moveItem(atPath: trash + "/" + name, toPath: trash + "/" + name + ".moved")
+                }
+            }
+        )
+    )
+    var worktree = try repository.item()
+    worktree.guaranteedSize = 1_000_000
+    #expect(try await executor.trash([worktree]).doneCount == 1)
+    let history = try await executor.history()
+    let files = history[0].entries.filter { $0.reason == .ignoredInWorktree }
+    #expect(files.map(\.state) == [.unknown, .unknown])
+    #expect(HistoryTotals(history).freed == 1_000_000 - files.reduce(0) { $0 + $1.guaranteedSize })
+}
+
 @Test func `FR-109 a branch that has moved is left alone and the commit comes back detached`() async throws {
     let repository = try Repository()
     let commit = try repository.run(repository.feat, "rev-parse", "HEAD")
@@ -214,7 +286,10 @@ func `FR-107 a file that appears during the cleaning is not lost`(name: String) 
     try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked)
     defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked) }
     let executor = try repository.executor()
-    let line = try await executor.trash([try repository.item()]).lines[0]
+    var worktree = try repository.item()
+    worktree.guaranteedSize = 1_000_000
+    let line = try await executor.trash([worktree]).lines[0]
+    #expect(try await HistoryTotals(executor.history()).freed == 0, "FR-513: nobody knows how much is left")
     #expect(line.outcome == .done && line.hasLeftovers)
     #expect(repository.exists)
     let operation = try await executor.history()[0]

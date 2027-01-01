@@ -62,6 +62,13 @@ final class HistoryModel: PreviewList {
 
     var totals: HistoryTotals { HistoryTotals(operations) }
 
+    /// For the overview (FR-513). Not longer than the history is kept; `nil` when nothing was freed.
+    func freed(keepingDays: Int, now: Date = .now) -> (days: Int, size: Int64)? {
+        let days = (1..<90).contains(keepingDays) ? 30 : 90
+        let size = HistoryTotals(operations, since: now - Double(days) * 86_400).freed
+        return size > 0 ? (days, size) : nil
+    }
+
     /// Only the newest operation. An older one is never undone in its place (FR-503).
     var lastUndoable: HistoryOperation? {
         guard let last = operations.first, case .canRestore = last.status else { return nil }

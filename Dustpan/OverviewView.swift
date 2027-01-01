@@ -154,10 +154,11 @@ struct OverviewView: View {
                 }
                 .accessibilityElement(children: .combine)
                 Spacer()
-                if let disk {
-                    Text("\(disk.available.sizeText) of \(disk.total.sizeText) available")
-                        .foregroundStyle(.quiet).monospacedDigit()
+                VStack(alignment: .trailing, spacing: 4) {
+                    FreedText(history: history)
+                    if let disk { Text("\(disk.available.sizeText) of \(disk.total.sizeText) available") }
                 }
+                .foregroundStyle(.quiet).monospacedDigit()
             }
             if let disk {
                 DiskBar(disk: disk, parts: all.map { ($0.section, isShown ? $0.size : 0) })
@@ -466,6 +467,31 @@ private struct CategoryRow: View {
         .animation(reducesMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
         // Moves as one piece when the order changes.
         .geometryGroup()
+    }
+}
+
+/// What was really freed (FR-513). Its own view, so that a scan does not add the history up again.
+private struct FreedText: View {
+    let history: HistoryModel
+    @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
+
+    var body: some View {
+        if let freed = history.freed(keepingDays: keepingDays) {
+            let size = freed.size.sizeText
+            Group {
+                if freed.days == 30 {
+                    Text("\(size) freed in the last 30 days")
+                } else {
+                    Text("\(size) freed in the last 3 months")
+                }
+            }
+            .tip(
+                String(
+                    localized:
+                        "Only what was deleted for good. What is in the Trash doesn't count, and an unknown size isn't added."
+                )
+            )
+        }
     }
 }
 
