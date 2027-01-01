@@ -20,12 +20,15 @@ final class DockerModel: PreviewList, CheckList {
     }
 
     struct Summary {
+        let id = UUID()
         var deleted: [DockerItem]
         var total: Int
         /// Dry run.
         var shown = 0
         /// Docker went off or another context became current, so nothing was even tried.
         var isUnavailable = false
+        /// Everything that could be deleted before the action.
+        var before: Int64 = 0
         /// The first of the reasons. Objects without a row have no other place for it.
         var reason: Failure?
         var size: Int64 { deleted.totalSize }
@@ -215,6 +218,8 @@ final class DockerModel: PreviewList, CheckList {
 
     private func finish(_ items: [DockerItem], _ result: OperationResult<DockerItem>) {
         var summary = Summary(deleted: [], total: items.count)
+        // The list is read again only after this.
+        summary.before = removableSize
         for line in result.lines {
             switch line.outcome {
             case .done: summary.deleted.append(line.subject)

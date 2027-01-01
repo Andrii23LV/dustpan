@@ -24,6 +24,8 @@ struct SettingsView: View {
                     PrivacySettings(sections: [cleaning] + others, docker: docker, history: history)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { Backdrop() }
             .frame(width: 520)
         }
     }

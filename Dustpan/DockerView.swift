@@ -234,6 +234,8 @@ private struct DockerUnavailableView: View {
 private struct DockerBar: View {
     let model: DockerModel
     let history: HistoryModel
+    /// The summary whose bar has been swept.
+    @State private var swept: UUID?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -253,7 +255,17 @@ private struct DockerBar: View {
                 Button("Stop", systemImage: "stop.fill") { model.stop() }.pointerStyle(.link)
             } else {
                 if let summary = model.summary, model.chosen.isEmpty {
-                    DockerSummary(summary: summary, failures: model.failures.count)
+                    VStack(alignment: .leading, spacing: 8) {
+                        DockerSummary(summary: summary, failures: model.failures.count)
+                        if !summary.deleted.isEmpty {
+                            SweepBar(
+                                before: summary.before,
+                                removed: summary.size,
+                                color: AppSection.docker.color,
+                                isSwept: swept == summary.id
+                            ) { swept = summary.id }
+                        }
+                    }
                 } else if model.chosen.isEmpty {
                     Text("Nothing selected").foregroundStyle(.quiet)
                 } else {

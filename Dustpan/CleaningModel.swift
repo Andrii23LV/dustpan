@@ -39,6 +39,7 @@ final class CleaningModel: PreviewList, CheckList {
     }
 
     struct Summary {
+        let id = UUID()
         /// Findings that are gone. Those that were put back leave the list.
         var moved: [Finding]
         var total: Int
@@ -48,6 +49,8 @@ final class CleaningModel: PreviewList, CheckList {
         var shown = 0
         /// Worktrees whose folders git could not delete to the end.
         var leftovers = 0
+        /// Everything that was suggested or chosen before the action.
+        var before: Int64 = 0
 
         var size: Int64 { moved.reduce(0) { $0 + $1.size } }
         var hasWorktrees: Bool { moved.contains { $0.kind == .worktree } }
@@ -210,16 +213,18 @@ final class CleaningModel: PreviewList, CheckList {
         let blocked = Set(findings.filter { !$0.canBeRemoved }.map(\.id))
         return findings.filter { $0.canBeRemoved && !isOrphan($0) && !blocked.contains($0.owner ?? "") }
     }
+    var suggested: [Finding] {
+        // Without a date an app may be picked but is not suggested, so neither is what it left (FR-401).
+        let unknown = Set(findings.filter { $0.reason == .launchUnknown }.map(\.id))
+        return removable.filter { !unknown.contains($0.id) && !unknown.contains($0.owner ?? "") }.withoutNested
+    }
     /// Without anything counted twice (FR-003): an old file may be a duplicate too.
     var removableSize: Int64 {
         // Read first, so that a view with the known size is updated too.
-        let (findings, _) = (findings, failures)
+        _ = (findings, failures)
         if let knownSize { return knownSize }
         var seen: Set<String> = []
-        // Without a date an app may be picked but is not suggested, so neither is what it left (FR-401).
-        let unknown = Set(findings.filter { $0.reason == .launchUnknown }.map(\.id))
-        let suggested = removable.filter { !unknown.contains($0.id) && !unknown.contains($0.owner ?? "") }
-        let size = suggested.withoutNested.flatMap(\.items)
+        let size = suggested.flatMap(\.items)
             .reduce(0) { $0 + (seen.insert($1.path).inserted ? $1.size : 0) }
         knownSize = size
         return size
@@ -438,6 +443,9 @@ final class CleaningModel: PreviewList, CheckList {
         if removed.isEmpty { cleanedAt = .now }
         summary = nil
         failures = [:]
+        // An app without a known last launch may be chosen but is not in the sum.
+        let suggested = Set(suggested.map(\.id))
+        let before = removableSize + chosen.filter { !suggested.contains($0.id) }.reduce(0) { $0 + $1.size }
         task = Task {
             let items = chosen.flatMap(\.items)
             /// The row every item belongs to.
@@ -451,7 +459,7 @@ final class CleaningModel: PreviewList, CheckList {
                 await self.show(step, items: items, owners: owners, since: start)
             }
             delayed.cancel()
-            if let result { finish(chosen, result, history.newest) }
+            if let result { finish(chosen, result, history.newest, before: before) }
             waiting = []
             progress = nil
             isCleaning = false
@@ -459,11 +467,17 @@ final class CleaningModel: PreviewList, CheckList {
         }
     }
 
-    private func finish(_ chosen: [Finding], _ result: OperationResult<Item>, _ operation: HistoryOperation.ID?) {
+    private func finish(
+        _ chosen: [Finding],
+        _ result: OperationResult<Item>,
+        _ operation: HistoryOperation.ID?,
+        before: Int64
+    ) {
         // By position: the executor resolves paths, so they may differ. What is not in the result was not started.
         var lines = result.lines[...]
         var done: Set<String> = []
         var summary = Summary(moved: [], total: chosen.count, operation: operation)
+        summary.before = before
         for finding in chosen {
             let own = Array(zip(finding.items, lines))
             lines = lines.dropFirst(own.count)

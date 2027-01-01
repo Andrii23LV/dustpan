@@ -1526,6 +1526,91 @@
         }
       }
     },
+    "1 mo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 mo"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 міс"
+          }
+        }
+      }
+    },
+    "1 yr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 yr"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 рік"
+          }
+        }
+      }
+    },
+    "2 yr+" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 yr+"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 роки+"
+          }
+        }
+      }
+    },
+    "3 mo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 mo"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 міс"
+          }
+        }
+      }
+    },
+    "6 mo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 mo"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 міс"
+          }
+        }
+      }
+    },
     "A container uses it now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4247,6 +4332,23 @@
         }
       }
     },
+    "Farther right: there for longer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farther right: there for longer"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що правіше, то довше лежить"
+          }
+        }
+      }
+    },
     "File" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6023,6 +6125,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Немає контейнерів"
+          }
+        }
+      }
+    },
+    "No date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No date"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без дати"
           }
         }
       }
@@ -10132,6 +10251,23 @@
         }
       }
     },
+    "Today" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сьогодні"
+          }
+        }
+      }
+    },
     "Today, %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10639,7 +10775,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Без повного доступу до диска не видно деяких кешів і залишків програм"
+            "value" : "Без повного доступу до диска видно не всі кеші й залишки"
           }
         }
       }

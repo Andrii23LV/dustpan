@@ -385,6 +385,13 @@ import Testing
         let model = CleaningModel(demo.workspace, section: .apps)
         #expect(model.removable.count == demo.apps.removable.count, "It can still be picked")
         #expect(model.removableSize == rest)
+
+        // The bar under the summary starts with what was suggested and what was chosen.
+        model.selected = [hub.id]
+        model.clean(with: demo.history)
+        while model.isCleaning { try await Task.sleep(for: .milliseconds(5)) }
+        let summary = try #require(model.summary)
+        #expect(summary.moved.map(\.id) == [hub.id] && summary.before - summary.size == rest)
     }
 
     @Test func `FR-431 a leftover goes only together with its app`() async throws {

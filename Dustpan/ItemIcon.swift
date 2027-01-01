@@ -18,6 +18,16 @@ extension ItemKind {
         case .dockerCache: "archivebox"
         }
     }
+
+    /// Where it is found. Gives the color in the history and in the overview.
+    var section: AppSection {
+        switch self {
+        case .file, .folder: .files
+        case .app: .apps
+        case .nodeModules, .cache, .worktree: .development
+        case .dockerImage, .dockerContainer, .dockerVolume, .dockerCache: .docker
+        }
+    }
 }
 
 /// Finder icon for what Finder shows, a symbol for the rest. Decorative: the text next to it says the same.
@@ -33,7 +43,7 @@ struct ItemIcon: View {
             case .app: Image(nsImage: finderIcon(or: .application)).resizable()
             case .folder: Image(nsImage: NSWorkspace.shared.icon(for: .folder)).resizable()
             case .nodeModules, .cache, .worktree, .dockerImage, .dockerContainer, .dockerVolume, .dockerCache:
-                SymbolIcon(name: kind.symbol, size: size)
+                SymbolIcon(name: kind.symbol, size: size).environment(\.sectionTint, kind.section.tint)
             }
         }
         .frame(width: size, height: size)
@@ -69,6 +79,7 @@ struct OperationIcon: View {
             ItemIcon(kind: subjects[0].kind, name: subjects[0].name)
         } else if subjects.allSatisfy({ $0.kind == subjects[0].kind }) {
             SymbolIcon(name: subjects[0].kind == .file ? "doc.on.doc" : subjects[0].kind.symbol)
+                .environment(\.sectionTint, subjects[0].kind.section.tint)
         } else {
             SymbolIcon(name: "tray.full")
         }

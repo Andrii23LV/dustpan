@@ -29,8 +29,19 @@ enum AppSection: String, CaseIterable, Identifiable {
     }
 }
 
+extension CleaningModel.Section {
+    var tab: AppSection {
+        switch self {
+        case .development: .development
+        case .files: .files
+        case .apps: .apps
+        }
+    }
+}
+
 extension AppSection {
-    /// Its part of the disk bar, along the gradient of the logo. Always next to the name: the color alone says nothing.
+    /// For bars and specks. Checked to be told apart with any color vision, in this order of the sections.
+    /// Always next to the name: the color alone says nothing.
     var color: Color {
         switch self {
         case .docker: Color(.sectionPlum)
@@ -38,6 +49,16 @@ extension AppSection {
         case .apps: Color(.sectionCoral)
         case .files: Color(.sectionPeach)
         case .overview, .history: .accentColor
+        }
+    }
+
+    /// For symbols: brighter in the dark, where a thin line needs it.
+    var tint: Color {
+        switch self {
+        case .overview, .docker, .history: Color(.symbolTint)
+        case .development: Color(.symbolRose)
+        case .apps: Color(.symbolCoral)
+        case .files: Color(.symbolPeach)
         }
     }
 }

@@ -245,6 +245,8 @@ struct FindingDetails: View {
 struct CleaningBar: View {
     let model: CleaningModel
     let history: HistoryModel
+    /// The summary whose bar has been swept.
+    @State private var swept: UUID?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -261,7 +263,17 @@ struct CleaningBar: View {
                 }
                 Button("Stop", systemImage: "stop.fill") { model.stop() }.pointerStyle(.link)
             } else if let summary = model.summary {
-                SummaryText(summary: summary, failures: model.failures.count)
+                VStack(alignment: .leading, spacing: 8) {
+                    SummaryText(summary: summary, failures: model.failures.count)
+                    if !summary.moved.isEmpty {
+                        SweepBar(
+                            before: summary.before,
+                            removed: summary.size,
+                            color: model.section.tab.color,
+                            isSwept: swept == summary.id
+                        ) { swept = summary.id }
+                    }
+                }
                 Spacer(minLength: 0)
                 // The result needs the space.
                 SelectionButtons(list: model).labelStyle(.iconOnly)

@@ -157,6 +157,7 @@ struct TermsDocumentView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
         }
+        .background { Backdrop() }
         .frame(minWidth: 420, idealWidth: 560, minHeight: 360, idealHeight: 640)
     }
 

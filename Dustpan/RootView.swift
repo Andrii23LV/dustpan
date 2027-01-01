@@ -38,6 +38,7 @@ struct RootView: View {
                             .disabled(section != selection)
                             .accessibilityHidden(section != selection)
                             .environment(\.isSectionShown, section == selection)
+                            .environment(\.sectionTint, section.tint)
                     }
                 }
                 .animation(reducesMotion ? nil : .quick, value: selection)
