@@ -63,7 +63,7 @@ A look inside a folder before you remove it:
 You need macOS 26 or later and Xcode 27. There are no third-party dependencies.
 
 ```sh
-git clone <this repository>
+git clone https://github.com/Andrii23LV/dustpan.git
 cd dustpan
 xcodebuild -project Dustpan.xcodeproj -scheme Dustpan -configuration Release -derivedDataPath build/dd.noindex build
 open build/dd.noindex/Build/Products/Release
