@@ -21,8 +21,33 @@
       "layers" : [
         {
           "glass" : false,
+          "image-name" : "layer-border.svg",
+          "name" : "Border"
+        }
+      ],
+      "shadow" : {
+        "kind" : "none",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : false,
           "image-name" : "layer-background.svg",
-          "name" : "Background"
+          "name" : "Background",
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "extended-gray:0.18000,1.00000"
+              }
+            }
+          ]
         }
       ],
       "shadow" : {
