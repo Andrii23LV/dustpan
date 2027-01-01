@@ -20,6 +20,7 @@ struct DustpanApp: App {
     @State private var apps: CleaningModel
     @State private var sorting: SortingModel
     @State private var space: SpaceModel
+    @State private var cleanup: Cleanup
 
     init() {
         CloudFiles.disableDownloads()
@@ -34,6 +35,7 @@ struct DustpanApp: App {
         _cleaning = State(initialValue: cleaning)
         _files = State(initialValue: files)
         _apps = State(initialValue: apps)
+        _cleanup = State(initialValue: Cleanup([cleaning, apps, files]))
         let sorting = SortingModel(workspace)
         _sorting = State(initialValue: sorting)
         _space = State(
@@ -57,8 +59,10 @@ struct DustpanApp: App {
     }
 
     private var canRemove: Bool {
-        guard !cleaning.needsSetup, !history.isWorking, !history.isUnavailable else { return false }
+        guard !cleaning.needsSetup, !history.isWorking, !history.isUnavailable, !cleanup.isConfirming
+        else { return false }
         if selection == .docker { return !docker.chosen.isEmpty && !docker.isBusy }
+        if selection == .overview { return cleanup.canStart(with: history) }
         return active.map { !$0.chosen.isEmpty && !$0.isBusy } ?? false
     }
 
@@ -125,7 +129,8 @@ struct DustpanApp: App {
                 files: files,
                 apps: apps,
                 sorting: sorting,
-                space: space
+                space: space,
+                cleanup: cleanup
             )
         }
         .defaultSize(width: 1100, height: 720)
@@ -164,15 +169,25 @@ struct DustpanApp: App {
                     for model in [cleaning, files, apps] { model.stop() }
                     docker.stop()
                     space.stop()
+                    cleanup.stop()
                 }
                 .keyboardShortcut(".")
                 .disabled(!isBusy && !docker.isStarting && !space.isCounting)
                 Divider()
                 Button(
-                    selection == .docker ? "Delete Selected from Docker…" : "Move Selected to Trash…",
+                    selection == .docker
+                        ? "Delete Selected from Docker…"
+                        : selection == .overview ? "Clean Up Suggested…" : "Move Selected to Trash…",
                     systemImage: "trash"
                 ) {
-                    if selection == .docker { docker.confirmSelection() } else { active?.isConfirming = true }
+                    switch selection {
+                    case .docker: docker.confirmSelection()
+                    case .overview:
+                        // The progress and the result are under the overview, not under the map.
+                        space.isShown = false
+                        cleanup.isConfirming = true
+                    default: active?.isConfirming = true
+                    }
                 }
                 .keyboardShortcut(.delete)
                 .disabled(!canRemove)

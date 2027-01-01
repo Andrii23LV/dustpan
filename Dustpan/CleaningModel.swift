@@ -36,6 +36,19 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
         var completed = 0
         var total: Int
         var current: Finding.ID?
+
+        init(total: Int, current: Finding.ID?) {
+            self.total = total
+            self.current = current
+        }
+
+        /// - Parameter owners: the row every item belongs to.
+        init(_ step: OperationProgress, owners: [Finding.ID]) {
+            let current = step.completed < owners.count ? owners[step.completed] : nil
+            completed = Set(owners.prefix(step.completed)).subtracting([current].compactMap(\.self)).count
+            total = Set(owners).count
+            self.current = current
+        }
     }
 
     struct Summary {
@@ -91,6 +104,8 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
     var focused: Finding.ID?
     var group: Group?
     var isConfirming = false
+    /// The sheet of the overview shows the same marks.
+    var isInCleanup = false
     var showsDetails = true
     var search = ""
     var findRequests = 0
@@ -100,6 +115,8 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
     var previewRequests = 0
 
     private(set) var isCleaning = false
+    /// Only a part of the cleanup from the overview, which tells the result itself (FR-610).
+    private(set) var isPart = false
     /// Appears only when the work takes longer than a moment (FR-702).
     private(set) var progress: Progress?
     private(set) var summary: Summary?
@@ -221,6 +238,25 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
         let unknown = Set(findings.filter { $0.reason == .launchUnknown }.map(\.id))
         return removable.filter { !unknown.contains($0.id) && !unknown.contains($0.owner ?? "") }.withoutNested
     }
+    /// What the overview offers to clean up at once (FR-610).
+    var offered: [Finding] {
+        // An old file with copies is in both tabs of Files. Here only its group is, or all the copies could be picked.
+        let copies = Set(findings.filter(\.canBeRemoved).flatMap { $0.duplicate == nil ? [] : $0.copies.map(\.path) })
+        let groups = Dictionary(
+            grouping: findings.filter { finding in
+                canBeOffered(finding) && (finding.duplicate != nil || !copies.contains(finding.items[0].path))
+            },
+            by: Group.init
+        )
+        return Group.allCases.flatMap { order.sorted(groups[$0] ?? []) }
+    }
+    /// A file that is left out has its group in the list, so this is enough.
+    var hasOffers: Bool { findings.contains(where: canBeOffered) }
+
+    private func canBeOffered(_ finding: Finding) -> Bool {
+        finding.canBeRemoved && finding.owner == nil && finding.reason != .launchUnknown
+    }
+
     /// Without anything counted twice (FR-003): an old file may be a duplicate too.
     var removableSize: Int64 {
         // Read first, so that a view with the known size is updated too.
@@ -286,7 +322,7 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
     }
 
     /// The confirmation must remove what the user read there, and a scan goes on selecting what it finds.
-    private var canChangeAll: Bool { !isBusy && !isConfirming }
+    private var canChangeAll: Bool { !isBusy && !isConfirming && !isInCleanup }
     var canSelectAll: Bool { canChangeAll && !selectable.isSubset(of: selected) }
     var canDeselectAll: Bool { canChangeAll && !chosen.isEmpty }
 
@@ -445,15 +481,7 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
 
     private func clean(_ chosen: [Finding], with history: HistoryModel) {
         guard !chosen.isEmpty, !isBusy else { return }
-        // Nothing may hold a file that is about to go.
-        isPreviewing = false
-        isCleaning = true
-        if removed.isEmpty { cleanedAt = .now }
-        summary = nil
-        failures = [:]
-        // An app without a known last launch may be chosen but is not in the sum.
-        let suggested = Set(suggested.map(\.id))
-        let before = removableSize + chosen.filter { !suggested.contains($0.id) }.reduce(0) { $0 + $1.size }
+        let before = begin(chosen)
         task = Task {
             let items = chosen.flatMap(\.items)
             /// The row every item belongs to.
@@ -467,22 +495,42 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
                 await self.show(step, items: items, owners: owners, since: start)
             }
             delayed.cancel()
-            if let result { finish(chosen, result, history.newest, before: before) }
-            waiting = []
-            progress = nil
-            isCleaning = false
-            save()
+            if let result { finish(chosen, result.lines[...], history.newest, before: before) }
+            end()
         }
     }
 
-    private func finish(
+    /// - Returns: the size of everything that was suggested or chosen.
+    func begin(_ chosen: [Finding], isPart: Bool = false) -> Int64 {
+        // Nothing may hold a file that is about to go.
+        isPreviewing = false
+        isCleaning = true
+        self.isPart = isPart
+        if removed.isEmpty { cleanedAt = .now }
+        summary = nil
+        failures = [:]
+        // An app without a known last launch may be chosen but is not in the sum.
+        let suggested = Set(suggested.map(\.id))
+        return removableSize + chosen.filter { !suggested.contains($0.id) }.reduce(0) { $0 + $1.size }
+    }
+
+    func end() {
+        waiting = []
+        progress = nil
+        isCleaning = false
+        save()
+    }
+
+    /// - Returns: the paths that are gone.
+    @discardableResult
+    func finish(
         _ chosen: [Finding],
-        _ result: OperationResult<Item>,
+        _ lines: ArraySlice<OperationResult<Item>.Line>,
         _ operation: HistoryOperation.ID?,
         before: Int64
-    ) {
+    ) -> Set<String> {
         // By position: the executor resolves paths, so they may differ. What is not in the result was not started.
-        var lines = result.lines[...]
+        var lines = lines
         var done: Set<String> = []
         var summary = Summary(moved: [], total: chosen.count, operation: operation)
         summary.before = before
@@ -510,6 +558,7 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
         hide(done)
         self.summary = summary
         if focusedFinding == nil { focused = chosen.first { failures[$0.id] != nil }?.id }
+        return done
     }
 
     /// Rows leave as they are done, in groups when there are many (FR-703).
@@ -521,14 +570,18 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
     ) {
         if step.completed > 0, step.last == .done { waiting.insert(items[step.completed - 1].path) }
         guard start.duration(to: .now) > .seconds(0.3) else { return }
-        let current = step.completed < owners.count ? owners[step.completed] : nil
-        let finished = Set(owners.prefix(step.completed)).subtracting([current].compactMap(\.self))
-        progress = Progress(completed: finished.count, total: Set(owners).count, current: current)
+        progress = Progress(step, owners: owners)
         let portion = items.count > 30 ? items.count / 10 : 1
-        if waiting.count >= portion || current == nil {
+        if waiting.count >= portion || step.completed >= owners.count {
             hide(waiting)
             waiting = []
         }
+    }
+
+    /// What another section removed may have been around rows of this one.
+    func drop(_ paths: Set<String>) {
+        hide(paths)
+        save()
     }
 
     /// Everything inside a removed folder is gone with it.

@@ -2550,6 +2550,40 @@
         }
       }
     },
+    "Clean Up Suggested" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean Up Suggested"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прибрати запропоноване"
+          }
+        }
+      }
+    },
+    "Clean Up Suggested…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean Up Suggested…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прибрати запропоноване…"
+          }
+        }
+      }
+    },
     "Clean and pushed, unchanged for %lld days" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7089,6 +7123,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Є один виняток: файл з iCloud завантажує macOS, і лише після натискання кнопки."
+          }
+        }
+      }
+    },
+    "One list from all sections except Docker. You choose what goes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One list from all sections except Docker. You choose what goes."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Один список з усіх розділів, крім Docker. Що прибрати, вирішуєш ти."
           }
         }
       }

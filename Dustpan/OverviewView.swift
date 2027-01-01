@@ -11,6 +11,7 @@ struct OverviewView: View {
     let history: HistoryModel
     let space: SpaceModel
     let scans: Scans
+    @Bindable var cleanup: Cleanup
     @Binding var selection: AppSection
     @State private var disk = DiskSpace.current
     @State private var hasFullAccess = FullDiskAccess.isGranted
@@ -22,6 +23,8 @@ struct OverviewView: View {
         Group {
             if space.isShown { SpaceView(model: space, home: model.workspace.home) } else { overview }
         }
+        .sheet(isPresented: $cleanup.isConfirming) { CleanupSheet(cleanup: cleanup, history: history) }
+        .onChange(of: isScanning) { if isScanning { cleanup.scanStarted() } }
         // Here and not in the overview: both may change while the map is open.
         .onChange(of: isBusy) { disk = .current }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -64,6 +67,9 @@ struct OverviewView: View {
                         .animation(reducesMotion ? nil : .slow, value: hasSide)
                         .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 }
+            }
+            if hasResults, cleanup.hasOffers || cleanup.result(in: history) != nil || cleanup.isCleaning {
+                CleanupBar(cleanup: cleanup, history: history)
             }
         }
         .animation(reducesMotion ? nil : .slow, value: isShown)

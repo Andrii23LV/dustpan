@@ -79,6 +79,7 @@
             sorting: SortingModel,
             space: SpaceModel,
             scans: Scans,
+            cleanup: Cleanup,
             openSettings: () -> Void,
             openWindow: (String) -> Void,
             select: (AppSection) -> Void
@@ -201,6 +202,11 @@
                 case "clearHistory": await history.erase([cleaning, files, apps], docker)
                 case "searchNothing": history.search = "zzz"
                 case "find": for list in [cleaning, files, apps, docker] as [any Searchable] { list.search = "web" }
+                case "offer": cleanup.isConfirming = true
+                case "cleanOffer", "startCleanOffer":
+                    cleanup.clean(with: history)
+                    while step == "cleanOffer", cleanup.isCleaning { try? await Task.sleep(for: .milliseconds(20)) }
+                case "byName": for list in [cleaning, files, apps] { list.order = .name }
                 case "findNothing":
                     for list in [cleaning, files, apps, docker] as [any Searchable] { list.search = "zzz" }
                 case "duplicates": files.group = .duplicates

@@ -255,16 +255,10 @@ struct CleaningBar: View {
     var body: some View {
         HStack(spacing: 12) {
             if let progress = model.progress {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        let number = min(progress.completed + 1, progress.total)
-                        Text("Cleaning up: \(number) of \(progress.total)").fontWeight(.semibold).monospacedDigit()
-                        if let current = model.findings.first(where: { $0.id == progress.current }) {
-                            Text(current.title).foregroundStyle(.quiet).lineLimit(1)
-                        }
-                    }
-                    ProgressView(value: Double(progress.completed), total: Double(progress.total))
-                }
+                CleaningProgress(
+                    progress: progress,
+                    title: model.findings.first { $0.id == progress.current }?.title
+                )
                 Button("Stop", systemImage: "stop.fill") { model.stop() }.pointerStyle(.link)
             } else if let summary = model.summary {
                 VStack(alignment: .leading, spacing: 8) {
@@ -355,7 +349,29 @@ struct CleaningBar: View {
     }
 }
 
-private struct SummaryText: View {
+/// Which row is on its way now.
+struct CleaningProgress: View {
+    /// `nil` for the first moment.
+    let progress: CleaningModel.Progress?
+    let title: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let progress {
+                HStack(spacing: 6) {
+                    let number = min(progress.completed + 1, progress.total)
+                    Text("Cleaning up: \(number) of \(progress.total)").fontWeight(.semibold).monospacedDigit()
+                    if let title { Text(title).foregroundStyle(.quiet).lineLimit(1) }
+                }
+                ProgressView(value: Double(progress.completed), total: Double(progress.total))
+            } else {
+                ProgressView().progressViewStyle(.linear)
+            }
+        }
+    }
+}
+
+struct SummaryText: View {
     let summary: CleaningModel.Summary
     let failures: Int
 
@@ -417,45 +433,15 @@ struct ConfirmationSheet: View {
 
     var body: some View {
         let chosen = model.chosen
-        let guaranteed = chosen.reduce(0) { $0 + $1.guaranteedSize }
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: String(localized: chosen.actionTitle) + "?").font(.headline)
-                Group {
-                    if chosen.contains(where: { $0.kind == .worktree }) {
-                        Text(
-                            "\(chosen.totalSize.aboutText). Git removes the worktrees and keeps their branches. Everything else goes to the Trash. You can put it all back from History."
-                        )
-                    } else {
-                        Text(
-                            "\(chosen.totalSize.aboutText). Space is freed when you empty the Trash. Until then, you can put everything back from History."
-                        )
-                    }
-                    if Double(guaranteed) < Double(chosen.totalSize) * 0.95 {
-                        Text("At least \(guaranteed.sizeText) will be freed: other folders share some of the files.")
-                    }
-                }
-                .foregroundStyle(.quiet)
-                .fixedSize(horizontal: false, vertical: true)
+                ConfirmationText(chosen: chosen)
+                    .foregroundStyle(.quiet)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             List(chosen) { finding in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 10) {
-                        FindingIcon(finding: finding)
-                        Text(finding.title).lineLimit(1).truncationMode(.middle)
-                        Spacer(minLength: 12)
-                        Text(finding.size.sizeText).monospacedDigit().foregroundStyle(.quiet)
-                    }
-                    if let files = finding.worktree?.ignoredFiles, !files.isEmpty {
-                        Text("To the Trash: \(files.map(\.escaped).formatted(.list(type: .and)))")
-                            .font(.callout).foregroundStyle(.quiet).padding(.leading, 34)
-                    }
-                    ForEach(paths(of: finding), id: \.self) { path in
-                        Text(path).font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
-                            .help(path).padding(.leading, 34)
-                    }
-                }
-                .padding(.vertical, 2)
+                ConfirmationRow(finding: finding, paths: paths(of: finding), home: model.workspace.home)
             }
             .sheetList()
             .frame(height: min(340, chosen.reduce(16) { $0 + height(of: $1) }))
@@ -486,10 +472,62 @@ struct ConfirmationSheet: View {
     /// Files with the same name may lie in different folders.
     private func paths(of finding: Finding) -> [String] {
         guard model.section != .development else { return [] }
-        return finding.items.map { $0.path.shortened(home: model.workspace.home) }
+        return finding.items.map(\.path)
     }
 
     private func height(of finding: Finding) -> CGFloat {
         (finding.worktree?.ignoredFiles.isEmpty == false ? 54 : 34) + CGFloat(paths(of: finding).count) * 19
+    }
+}
+
+/// How much goes, where to, and how it comes back.
+struct ConfirmationText: View {
+    let chosen: [Finding]
+
+    var body: some View {
+        let guaranteed = chosen.reduce(0) { $0 + $1.guaranteedSize }
+        if chosen.contains(where: { $0.kind == .worktree }) {
+            Text(
+                "\(chosen.totalSize.aboutText). Git removes the worktrees and keeps their branches. Everything else goes to the Trash. You can put it all back from History."
+            )
+        } else {
+            Text(
+                "\(chosen.totalSize.aboutText). Space is freed when you empty the Trash. Until then, you can put everything back from History."
+            )
+        }
+        if Double(guaranteed) < Double(chosen.totalSize) * 0.95 {
+            Text("At least \(guaranteed.sizeText) will be freed: other folders share some of the files.")
+        }
+    }
+}
+
+struct ConfirmationRow: View {
+    let finding: Finding
+    /// Why it is suggested, when the user decides here.
+    var note: String?
+    let paths: [String]
+    let home: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                FindingIcon(finding: finding)
+                Text(finding.title).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 12)
+                Text(finding.size.sizeText).monospacedDigit().foregroundStyle(.quiet)
+            }
+            Group {
+                if let note { Text(note) }
+                if let files = finding.worktree?.ignoredFiles, !files.isEmpty {
+                    Text("To the Trash: \(files.map(\.escaped).formatted(.list(type: .and)))")
+                }
+                ForEach(paths, id: \.self) { path in
+                    let path = path.shortened(home: home)
+                    Text(path).lineLimit(1).truncationMode(.middle).help(path)
+                }
+            }
+            .font(.callout).foregroundStyle(.quiet).padding(.leading, 34)
+        }
+        .padding(.vertical, 2)
     }
 }

@@ -10,6 +10,7 @@ struct RootView: View {
     @Bindable var apps: CleaningModel
     let sorting: SortingModel
     let space: SpaceModel
+    let cleanup: Cleanup
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @Environment(\.undoManager) private var undoManager
     @Environment(\.openWindow) private var openWindow
@@ -87,6 +88,7 @@ struct RootView: View {
                         sorting: sorting,
                         space: space,
                         scans: scans,
+                        cleanup: cleanup,
                         openSettings: { openSettings() },
                         openWindow: { openWindow(id: $0) },
                         select: { selection = $0 }
@@ -107,6 +109,7 @@ struct RootView: View {
         .onChange(of: cleaning.isCleaning) { announce(cleaning) }
         .onChange(of: files.isCleaning) { announce(files) }
         .onChange(of: apps.isCleaning) { announce(apps) }
+        .onChange(of: cleanup.isCleaning) { announce(isCleaning: cleanup.isCleaning, cleanup.summary) }
         .onChange(of: docker.isDeleting) { announceDocker() }
         .onChange(of: models.map(\.isScanning)) {
             // What came back during a stopped scan belongs to the earlier list.
@@ -143,6 +146,7 @@ struct RootView: View {
                 history: history,
                 space: space,
                 scans: scans,
+                cleanup: cleanup,
                 selection: $selection
             )
         case .development: DevelopmentView(model: cleaning, history: history)
@@ -183,10 +187,14 @@ struct RootView: View {
 
     /// The start and the result, not every file.
     private func announce(_ cleaning: CleaningModel) {
+        if !cleaning.isPart { announce(isCleaning: cleaning.isCleaning, cleaning.summary) }
+    }
+
+    private func announce(isCleaning: Bool, _ summary: CleaningModel.Summary?) {
         let text: LocalizedStringResource
-        if cleaning.isCleaning {
+        if isCleaning {
             text = "Cleaning up…"
-        } else if let summary = cleaning.summary {
+        } else if let summary {
             text = "Done: \(summary.moved.count) of \(summary.total) items, \(summary.size.aboutText)."
         } else {
             return
