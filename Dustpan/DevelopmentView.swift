@@ -276,9 +276,12 @@ struct CleaningBar: View {
                         ) { swept = summary.id }
                     }
                 }
-                Spacer(minLength: 0)
+                Spacer(minLength: 0).layoutPriority(-2)
                 // The result needs the space.
                 SelectionButtons(list: model).labelStyle(.iconOnly)
+                if !summary.moved.isEmpty, model.failures.isEmpty {
+                    OpenTrashButton().layoutPriority(-1)
+                }
                 if !summary.moved.isEmpty, let last = history.undoable(summary.operation) {
                     Button(
                         model.failures.isEmpty ? "Put All Back" : "Put Back \(summary.moved.count)",

@@ -7161,6 +7161,23 @@
         }
       }
     },
+    "Open Trash" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Trash"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити Кошик"
+          }
+        }
+      }
+    },
     "Optional. Needed to see all caches and app leftovers." : {
       "extractionState" : "manual",
       "localizations" : {

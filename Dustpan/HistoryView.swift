@@ -1,3 +1,4 @@
+import AppKit
 import DustpanExecution
 import DustpanModel
 import DustpanScan
@@ -79,6 +80,7 @@ struct HistoryView: View {
                     } icon: {
                         Image(systemName: "trash").foregroundStyle(.symbol)
                     }
+                    if totals.inTrash > 0 { OpenTrashButton().foregroundStyle(.primary) }
                 }
                 .foregroundStyle(.quiet)
                 if model.recreatedFolders {
@@ -369,3 +371,16 @@ private struct HistoryFile: FileDocument {
 }
 
 private func size(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file)) }
+
+/// Only the user empties the Trash, and only in Finder (FR-014).
+struct OpenTrashButton: View {
+    var body: some View {
+        // Works without Full Disk Access too: Finder reads the folder, not the app.
+        let button = Button("Open Trash", systemImage: "trash") { NSWorkspace.shared.open(.trashDirectory) }
+            .pointerStyle(.link)
+        ViewThatFits(in: .horizontal) {
+            button.labelStyle(.titleAndIcon)
+            button.labelStyle(.iconOnly).tip(String(localized: "Open Trash"))
+        }
+    }
+}
