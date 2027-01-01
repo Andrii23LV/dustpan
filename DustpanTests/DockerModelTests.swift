@@ -71,6 +71,21 @@ import Testing
         #expect(docker.selected.isEmpty)
     }
 
+    @Test func `FR-015 Docker rows by size, age and name`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let docker = demo.docker
+        let sizes = docker.rows.map(\.size)
+        #expect(sizes == sizes.sorted(by: >))
+        docker.order = .date
+        let days = docker.rows.map { $0.daysUnused ?? -1 }
+        #expect(days == days.sorted(by: >) && Set(days).count > 1)
+        docker.order = .name
+        let names = docker.rows.map(\.title)
+        #expect(names == names.sorted { $0.localizedStandardCompare($1) == .orderedAscending })
+    }
+
     @Test func `FR-208 nothing is selected after a scan`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

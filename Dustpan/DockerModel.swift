@@ -56,6 +56,7 @@ final class DockerModel: PreviewList, CheckList, Searchable {
     var previewRequests = 0
     var search = ""
     var findRequests = 0
+    var order = ListOrder.size
 
     private struct Saved: Codable {
         var content: DockerContent?
@@ -88,8 +89,8 @@ final class DockerModel: PreviewList, CheckList, Searchable {
     var isBusy: Bool { isWorking || isStarting }
     /// The other sections don't wait for Docker to start (ERR-003).
     var isWorking: Bool { isScanning || isDeleting }
-    var rows: [Row] { content?.rows ?? [] }
-    var volumes: [Row] { content?.volumes ?? [] }
+    var rows: [Row] { order.sorted(content?.rows ?? []) }
+    var volumes: [Row] { order.sorted(content?.volumes ?? []) }
     var hasList: Bool { !rows.isEmpty || !volumes.isEmpty }
     var shownRows: [Row] { (rows + volumes).filter(matchesSearch) }
     var isRemoving: Bool { isDeleting }

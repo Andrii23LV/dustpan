@@ -23,7 +23,10 @@ struct FilesView: View {
                 .fixedSize()
                 .pointerStyle(.link)
                 // The plan of the sorting is a list of its own.
-                if !sorting.isShown { SearchField(model: model) }
+                if !sorting.isShown {
+                    SearchField(model: model)
+                    OrderMenu(order: $model.order)
+                }
                 SectionScanControls(model, scan: scan)
             }
             if sorting.isShown {
@@ -104,6 +107,7 @@ struct FilesView: View {
         .plainList()
         .searchResult(model.search, isEmpty: model.shownRows.isEmpty)
         .animation(reducesMotion ? nil : .standard, value: model.rows.map(\.id))
+        .animation(reducesMotion ? nil : .standard, value: model.order)
         .previewKeys(model)
     }
 

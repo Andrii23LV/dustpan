@@ -11,6 +11,7 @@ struct AppsView: View {
         VStack(spacing: 0) {
             SectionHeader(section: .apps, note: model.stopNote) {
                 SearchField(model: model, prompt: "App name")
+                OrderMenu(order: $model.order)
                 SectionScanControls(model) { model.scan() }
             }
             if model.rows.isEmpty, model.summary == nil {
@@ -60,6 +61,7 @@ struct AppsView: View {
         .plainList()
         .searchResult(model.search, isEmpty: model.shownRows.isEmpty)
         .animation(reducesMotion ? nil : .standard, value: model.rows.map(\.id))
+        .animation(reducesMotion ? nil : .standard, value: model.order)
         .previewKeys(model)
     }
 

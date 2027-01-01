@@ -2191,6 +2191,23 @@
         }
       }
     },
+    "By Name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By Name"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За назвою"
+          }
+        }
+      }
+    },
     "By type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5326,6 +5343,23 @@
         }
       }
     },
+    "Largest First" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Largest First"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу найбільші"
+          }
+        }
+      }
+    },
     "Last change" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6974,6 +7008,23 @@
         }
       }
     },
+    "Oldest First" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oldest First"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу найдавніші"
+          }
+        }
+      }
+    },
     "Oldest results: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7191,6 +7242,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Необов’язково. Потрібен, щоб бачити всі кеші й залишки програм."
+          }
+        }
+      }
+    },
+    "Order" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Порядок"
           }
         }
       }

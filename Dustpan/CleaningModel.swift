@@ -94,6 +94,7 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
     var showsDetails = true
     var search = ""
     var findRequests = 0
+    var order = ListOrder.size
     /// The preview window is open for the focused row.
     var isPreviewing = false
     var previewRequests = 0
@@ -207,10 +208,7 @@ final class CleaningModel: PreviewList, CheckList, Searchable {
     }
 
     private func sorted(_ group: Group) -> [Finding] {
-        findings.filter { Group($0) == group && !isOrphan($0) }.sorted { first, second in
-            if first.canBeRemoved != second.canBeRemoved { return first.canBeRemoved }
-            return first.size == second.size ? first.id < second.id : first.size > second.size
-        }
+        order.sorted(findings.filter { Group($0) == group && !isOrphan($0) })
     }
 
     var removable: [Finding] {

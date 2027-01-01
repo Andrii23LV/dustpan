@@ -12,7 +12,10 @@ struct DockerView: View {
                 if model.content != nil, model.state != nil, !model.isScanning {
                     Text("Docker is running on this Mac").font(.callout).foregroundStyle(.quiet)
                 }
-                if model.hasList { SearchField(model: model) }
+                if model.hasList {
+                    SearchField(model: model)
+                    OrderMenu(order: $model.order)
+                }
                 SectionScanControls(
                     wasScanned: model.state != nil || model.content != nil,
                     scannedAt: model.content == nil ? nil : model.scannedAt,

@@ -21,6 +21,7 @@ struct DevelopmentView: View {
                 .fixedSize()
                 .pointerStyle(.link)
                 SearchField(model: model)
+                OrderMenu(order: $model.order)
                 SectionScanControls(model) { model.scan() }
             }
             if model.findings.isEmpty, model.summary == nil {
@@ -57,6 +58,7 @@ struct DevelopmentView: View {
         .plainList()
         .searchResult(model.search, isEmpty: model.shownRows.isEmpty)
         .animation(reducesMotion ? nil : .standard, value: model.findings.map(\.id))
+        .animation(reducesMotion ? nil : .standard, value: model.order)
         .previewKeys(model)
     }
 }
