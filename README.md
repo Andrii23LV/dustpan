@@ -1,4 +1,9 @@
-# Dustpan
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/design/logo/wordmark-for-dark-background.svg">
+    <img src="docs/design/logo/wordmark-for-light-background.svg" alt="Dustpan" height="72">
+  </picture>
+</h1>
 
 A native macOS app that finds what a developer no longer needs, explains why, and removes only what you confirm.
 
