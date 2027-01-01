@@ -428,6 +428,10 @@ import Testing
         #expect(summary.moved.map(\.id) == [hub.id] && summary.before - summary.size == rest)
     }
 
+    @Test func `the button says what to do first instead of a zero`() {
+        #expect([Finding]().actionTitle.key == "Choose What to Clean Up")
+    }
+
     @Test func `FR-431 a leftover goes only together with its app`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

@@ -343,7 +343,8 @@ struct CleaningBar: View {
             model.isConfirming = true
         } label: {
             Label {
-                Text(verbatim: String(localized: model.chosen.actionTitle) + "…")
+                // Nothing opens after the words that only say what to do first.
+                Text(verbatim: String(localized: model.chosen.actionTitle) + (model.chosen.isEmpty ? "" : "…"))
             } icon: {
                 Image(systemName: "trash")
             }
@@ -404,7 +405,8 @@ extension [Finding] {
 
     /// Git deletes a worktree itself, so then it is not just a move to the Trash.
     var actionTitle: LocalizedStringResource {
-        contains { $0.kind == .worktree } ? "Clean Up \(count) Items" : "Move \(count) Items to Trash"
+        if isEmpty { return "Choose What to Clean Up" }
+        return contains { $0.kind == .worktree } ? "Clean Up \(count) Items" : "Move \(count) Items to Trash"
     }
 }
 

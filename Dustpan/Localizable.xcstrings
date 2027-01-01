@@ -2463,6 +2463,23 @@
         }
       }
     },
+    "Choose What to Clean Up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose What to Clean Up"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибери, що прибрати"
+          }
+        }
+      }
+    },
     "Choose…" : {
       "extractionState" : "manual",
       "localizations" : {
