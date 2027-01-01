@@ -4,8 +4,9 @@
     {
       "layers" : [
         {
-          "image-name" : "layer-foreground.svg",
-          "name" : "Dustpan"
+          "glass" : true,
+          "image-name" : "layer-brush.svg",
+          "name" : "Brush"
         }
       ],
       "shadow" : {
@@ -20,13 +21,19 @@
     {
       "layers" : [
         {
-          "glass" : false,
-          "image-name" : "layer-border.svg",
-          "name" : "Border"
+          "glass" : true,
+          "image-name" : "layer-pan.svg",
+          "name" : "Pan",
+          "opacity-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : 0.8
+            }
+          ]
         }
       ],
       "shadow" : {
-        "kind" : "none",
+        "kind" : "neutral",
         "opacity" : 0.5
       },
       "translucency" : {
