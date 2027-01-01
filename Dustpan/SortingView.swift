@@ -62,7 +62,7 @@ struct SortingView: View {
                     HStack(spacing: 12) {
                         HStack(spacing: 10) {
                             ItemIcon(kind: .file, name: move.item.name)
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(move.item.name.escaped).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                                 if let failure = sorting.failures[move.id] {
                                     Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
@@ -126,7 +126,7 @@ struct SortingView: View {
                 }
                 if !sorting.moves.isEmpty { action }
             } else {
-                Text("You can undo the sorting in History.").foregroundStyle(.quiet)
+                Text("You can undo the sorting in History").foregroundStyle(.quiet)
                 Spacer(minLength: 0)
                 if !sorting.moves.isEmpty { action }
             }
@@ -353,7 +353,7 @@ private struct SortRuleEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("Sorting Rule").font(.headline)
             TextField("Rule name", text: $original.name).textFieldStyle(.roundedBorder)
             VStack(alignment: .leading, spacing: 8) {
@@ -391,7 +391,7 @@ private struct SortRuleEditor: View {
         }
         .buttonBorderShape(.roundedRectangle(radius: 7))
         .fixedSize(horizontal: false, vertical: true)
-        .padding(22)
+        .padding(24)
         .frame(width: 480)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder]) { result in
             if let url = try? result.get() { original.folder = url.path }

@@ -27,7 +27,7 @@ struct SectionTabs: View {
                         }
                     }
                     .fixedSize()
-                    .padding(.horizontal, 11)
+                    .padding(.horizontal, 12)
                     .frame(height: 28)
                     .matchedGeometryEffect(id: section, in: tabs)
                     .contentShape(.capsule)
@@ -41,7 +41,7 @@ struct SectionTabs: View {
         .background {
             Capsule().fill(.quaternary).matchedGeometryEffect(id: selection, in: tabs, isSource: false)
         }
-        .animation(reducesMotion ? nil : .snappy(duration: 0.3), value: selection)
+        .animation(reducesMotion ? nil : .standard, value: selection)
         .padding(.horizontal, 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Sections"))

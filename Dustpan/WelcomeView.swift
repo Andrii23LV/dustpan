@@ -15,9 +15,8 @@ struct WelcomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Image(nsImage: NSApplication.shared.applicationIconImage)
-                    .resizable().frame(width: 72, height: 72).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 20) {
+                AppLogo(size: 72)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("What Dustpan can check").font(.largeTitle.weight(.semibold))
                     Text("Dustpan only finds and suggests. Nothing is deleted or moved until you confirm.")
@@ -28,7 +27,7 @@ struct WelcomeView: View {
                     Divider()
                     HStack(spacing: 12) {
                         SymbolIcon(name: "externaldrive")
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text("Full Disk Access").fontWeight(.medium)
                             Text("Optional. Needed to see all caches and app leftovers.")
                                 .font(.callout).foregroundStyle(.quiet)
@@ -43,7 +42,7 @@ struct WelcomeView: View {
                     Divider()
                     HStack(spacing: 12) {
                         SymbolIcon(name: "hand.raised")
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text("Never checked").fontWeight(.medium)
                             Text("Passwords, SSH keys, mail, messages, Photos and Music libraries")
                                 .font(.callout).foregroundStyle(.quiet)

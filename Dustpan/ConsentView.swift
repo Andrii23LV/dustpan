@@ -43,10 +43,9 @@ struct ConsentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 14) {
-                    Image(nsImage: NSApplication.shared.applicationIconImage)
-                        .resizable().frame(width: 56, height: 56).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 12) {
+                    AppLogo(size: 56)
                     Text("Before you start").font(.largeTitle.weight(.semibold))
                 }
                 Panel {
@@ -103,7 +102,7 @@ struct ConsentView: View {
     private func point(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 12) {
             SymbolIcon(name: symbol)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.medium)
                 Text(text).font(.callout).foregroundStyle(.quiet).fixedSize(horizontal: false, vertical: true)
             }

@@ -40,7 +40,7 @@ struct RootView: View {
                             .environment(\.isSectionShown, section == selection)
                     }
                 }
-                .animation(reducesMotion ? nil : .easeOut(duration: 0.2), value: selection)
+                .animation(reducesMotion ? nil : .quick, value: selection)
             }
         }
         .background { Backdrop() }

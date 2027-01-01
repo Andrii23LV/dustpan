@@ -74,3 +74,16 @@ struct OperationIcon: View {
         }
     }
 }
+
+/// The icon of the app on the same left line as the text below it: the image has an empty edge for the shadow.
+struct AppLogo: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(nsImage: NSApp.applicationIconImage)
+            .resizable()
+            .frame(width: size, height: size)
+            .padding(.leading, -size / 10)
+            .accessibilityHidden(true)
+    }
+}

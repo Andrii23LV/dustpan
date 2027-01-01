@@ -108,9 +108,12 @@ private struct DockerRow: View {
                     .disabled(model.isBusy)
                     .pointerStyle(.link)
                     .frame(width: 18)
+                } else {
+                    // The names stay in one column.
+                    Color.clear.frame(width: 18, height: 1)
                 }
                 SymbolIcon(name: row.items[0].kind.symbol)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(row.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                     if let failure {
                         Text(failure).font(.callout).foregroundStyle(.blocked).lineLimit(2).tip(failure)
@@ -235,7 +238,7 @@ private struct DockerBar: View {
     var body: some View {
         HStack(spacing: 12) {
             if model.isDeleting {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     if let progress = model.progress, progress.completed < progress.total {
                         HStack(spacing: 6) {
                             Text("Deleting: \(progress.completed + 1) of \(progress.total)")
@@ -258,7 +261,7 @@ private struct DockerBar: View {
                     HStack(spacing: 6) {
                         Text("\(model.chosen.count) of \(model.rows.count) selected, \(size.aboutText)")
                             .monospacedDigit()
-                        Text("Docker actions can't be undone.").foregroundStyle(.quiet)
+                        Text("Docker actions can't be undone").foregroundStyle(.quiet)
                     }
                 }
                 if model.summary == nil || !model.chosen.isEmpty { SelectionButtons(list: model) }
@@ -344,7 +347,7 @@ struct DockerConfirmationSheet: View {
         let items = confirmation.items
         let size = items.totalSize
         let guaranteed = items.reduce(0) { $0 + $1.guaranteedSize }
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(confirmation.question).font(.headline)
                 Group {
@@ -368,7 +371,7 @@ struct DockerConfirmationSheet: View {
                     ForEach(row.items) { item in
                         HStack(spacing: 10) {
                             SymbolIcon(name: item.kind.symbol)
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title).lineLimit(1).truncationMode(.middle)
                                 // One under another: every tag that goes has to be seen (FR-210).
                                 Text(item.details(separator: "\n")).font(.callout).foregroundStyle(.quiet)
@@ -384,7 +387,7 @@ struct DockerConfirmationSheet: View {
                     }
                 }
             }
-            .listStyle(.bordered)
+            .sheetList()
             .frame(
                 height: min(
                     340,
@@ -414,7 +417,7 @@ struct DockerConfirmationSheet: View {
             .buttonBorderShape(.roundedRectangle(radius: 7))
             .controlSize(.large)
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 500)
     }
 }

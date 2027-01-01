@@ -65,7 +65,7 @@ struct AppsView: View {
                 ContentUnavailableView.search(text: model.search)
             }
         }
-        .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.rows.map(\.id))
+        .animation(reducesMotion ? nil : .standard, value: model.rows.map(\.id))
         .previewKeys(model)
     }
 
@@ -131,7 +131,7 @@ private struct AppDetails: View {
     var body: some View {
         ScrollView {
             if let finding = model.focusedFinding {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     DetailsHeader(finding: finding, model: model) { model.scan() }
                     Divider()
                     fact("Where", "\(finding.id.shortened(home: model.workspace.home))")
@@ -200,7 +200,7 @@ private struct AppDetails: View {
                         }
                     }
                 }
-                Text("They may contain your settings, so they aren't selected.")
+                Text("They may contain your settings, so they aren't selected")
                     .font(.callout).foregroundStyle(.quiet)
             }
         }

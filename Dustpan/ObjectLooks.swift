@@ -118,7 +118,7 @@ private struct ContentRow<Icon: View>: View {
     var body: some View {
         HStack(spacing: 12) {
             icon
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).lineLimit(1).truncationMode(.middle)
                 if let note { Text(verbatim: note).font(.callout).foregroundStyle(.quiet) }
             }

@@ -37,7 +37,7 @@ struct StatusBanners: View {
             .font(.callout)
             .foregroundStyle(.quiet)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 5)
+            .padding(.vertical, 4)
             .overlay(alignment: .bottom) { Divider() }
         }
     }

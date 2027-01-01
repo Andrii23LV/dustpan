@@ -52,11 +52,11 @@ private struct GeneralSettings: View {
             } header: {
                 Text("Suggest after no changes for")
             } footer: {
-                Text("Takes effect with the next scan.")
+                Text("Takes effect with the next scan")
             }
             Section {
                 Toggle(isOn: $cleaning.preferences.includesCloudDrive) {
-                    Label("Check iCloud Drive", systemImage: "icloud")
+                    SettingLabel(title: "Check iCloud Drive", symbol: "icloud")
                 }
             } footer: {
                 Text(
@@ -74,7 +74,7 @@ private struct GeneralSettings: View {
                 Stepper(title, value: value, in: 1...365).labelsHidden()
             }
         } label: {
-            Label(title, systemImage: symbol)
+            SettingLabel(title: title, symbol: symbol)
         }
     }
 }
@@ -93,11 +93,14 @@ private struct ExclusionSettings: View {
                 )
                 .disabled(cleaning.isCleaning)
             } footer: {
-                Text("Dustpan never suggests or moves these folders and anything inside them.")
+                Text("Dustpan never suggests or moves these folders and anything inside them")
             }
             Section {
-                Label("Passwords, SSH keys, mail, messages, Photos and Music libraries", systemImage: "lock")
-                Label("System files, hidden folders and ~/Library, except known caches", systemImage: "gearshape.2")
+                SettingLabel(title: "Passwords, SSH keys, mail, messages, Photos and Music libraries", symbol: "lock")
+                SettingLabel(
+                    title: "System files, hidden folders and ~/Library, except known caches",
+                    symbol: "gearshape.2"
+                )
             } header: {
                 Text("Always protected")
             }
@@ -119,7 +122,7 @@ private struct AccessSettings: View {
                         systemImage: isGranted ? "checkmark.circle" : "xmark.circle"
                     )
                 } label: {
-                    Label("Full Disk Access", systemImage: "externaldrive")
+                    SettingLabel(title: "Full Disk Access", symbol: "externaldrive")
                 }
                 GrantAccessButton()
             } footer: {
@@ -129,7 +132,7 @@ private struct AccessSettings: View {
                 TermsButtons()
             } footer: {
                 if let acceptedAt {
-                    Text("You agreed to the terms on \(acceptedAt.formatted(date: .long, time: .omitted)).")
+                    Text("You agreed to the terms on \(acceptedAt.formatted(date: .long, time: .omitted))")
                 }
             }
         }
@@ -157,7 +160,7 @@ private struct PrivacySettings: View {
         Form {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
-                    Label("Everything stays on your Mac", systemImage: "lock").fontWeight(.medium)
+                    SettingLabel(title: "Everything stays on your Mac", symbol: "lock").fontWeight(.medium)
                     Text(
                         "Dustpan collects no data about you and sends nothing. No accounts, analytics, or ads. Your history is stored only here, and you can erase it."
                     )
@@ -174,7 +177,7 @@ private struct PrivacySettings: View {
                         if days == 0 { Text("Forever").tag(days) } else { Text("\(days) days").tag(days) }
                     }
                 } label: {
-                    Label("Keep history", systemImage: "calendar")
+                    SettingLabel(title: "Keep history", symbol: "calendar")
                 }
                 HStack {
                     Button("Show in Finder", systemImage: "folder") {
@@ -218,7 +221,20 @@ private struct PrivacySettings: View {
         LabeledContent {
             Text(size.sizeText).monospacedDigit()
         } label: {
-            Label(title, systemImage: symbol)
+            SettingLabel(title: title, symbol: symbol)
+        }
+    }
+}
+
+/// As wide as the icon of `FolderList`, so all titles start on one line.
+private struct SettingLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SymbolIcon(name: symbol)
+            Text(title)
         }
     }
 }

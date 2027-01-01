@@ -34,7 +34,7 @@ struct OverviewView: View {
         VStack(spacing: 0) {
             SectionHeader(section: .overview) {
                 if isScanning {
-                    Text("You can review results before the scan finishes.").font(.callout).foregroundStyle(.quiet)
+                    Text("You can review results before the scan finishes").font(.callout).foregroundStyle(.quiet)
                     Button("Stop", systemImage: "stop.fill") {
                         for model in models { model.stop() }
                         docker.stop()
@@ -60,16 +60,16 @@ struct OverviewView: View {
                 ScrollView { content }
             }
         }
-        .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: isShown)
-        .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: shares)
-        .animation(reducesMotion ? nil : .smooth(duration: 0.5), value: isScanning)
+        .animation(reducesMotion ? nil : .slow, value: isShown)
+        .animation(reducesMotion ? nil : .slow, value: shares)
+        .animation(reducesMotion ? nil : .slow, value: isScanning)
         .onAppear { isShown = true }
     }
 
     // MARK: Parts
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 20) {
             if !hasResults { start } else { headline.entrance(0, isShown) }
             HStack(alignment: .top, spacing: 20) {
                 if hasResults {
@@ -150,9 +150,8 @@ struct OverviewView: View {
     private var headline: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .lastTextBaseline) {
-                HStack(spacing: 14) {
-                    Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
-                        .accessibilityHidden(true)
+                HStack(spacing: 12) {
+                    AppLogo(size: 72)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(isScanning ? "Found so far" : "Can be cleaned up").font(.title3).foregroundStyle(.quiet)
                         Text(removableSize.aboutText)
@@ -289,7 +288,7 @@ struct OverviewView: View {
             HStack(alignment: .top, spacing: 12) {
                 SymbolIcon(name: "lock")
                 VStack(alignment: .leading, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text("Part of ~/Library").fontWeight(.medium)
                         Text("Without Full Disk Access, some caches and app leftovers can't be seen")
                             .font(.callout).foregroundStyle(.quiet)
@@ -302,7 +301,7 @@ struct OverviewView: View {
         ForEach(notChecked, id: \.self) { path in
             HStack(spacing: 12) {
                 SymbolIcon(name: "folder.badge.questionmark")
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(path.shortened(home: model.workspace.home)).lineLimit(1).truncationMode(.middle)
                     Text("The folder is missing or can't be read").font(.callout).foregroundStyle(.quiet)
                 }
@@ -321,7 +320,7 @@ struct OverviewView: View {
         ForEach(operations) { operation in
             HStack(spacing: 12) {
                 OperationIcon(operation: operation)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(operation.title).lineLimit(1).truncationMode(.middle)
                     Text(operation.startedAt.relativeText).font(.callout).foregroundStyle(.quiet).monospacedDigit()
                 }
@@ -353,7 +352,7 @@ struct Panel<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: spacing) { content }
-            .padding(14)
+            .padding(16)
             .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)
             .background(.quinary, in: .rect(cornerRadius: 10))
             .buttonBorderShape(.roundedRectangle(radius: 7))
@@ -414,7 +413,7 @@ struct ScanningBar: View {
             Group {
                 if let fraction { ProgressView(value: fraction) } else { ProgressView().progressViewStyle(.linear) }
             }
-            .animation(reducesMotion ? nil : .smooth(duration: 0.6), value: fraction)
+            .animation(reducesMotion ? nil : .slow, value: fraction)
             .accessibilityLabel("Scanning…")
             HStack(spacing: 16) {
                 Text(models.lazy.compactMap(\.checking).first?.shortened(home: home) ?? "")
@@ -446,7 +445,7 @@ private struct CategoryRow: View {
     var body: some View {
         let color = category.section.color
         Button(action: open) {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 Image(systemName: category.section.symbol)
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.symbol)
@@ -486,7 +485,7 @@ private struct CategoryRow: View {
         .buttonStyle(.plain)
         .pointerStyle(.link)
         .onHover { isHovered = $0 }
-        .animation(reducesMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
+        .animation(reducesMotion ? nil : .quick, value: isHovered)
         // Moves as one piece when the order changes.
         .geometryGroup()
     }
@@ -533,6 +532,6 @@ private struct Entrance: ViewModifier {
         content
             .opacity(isShown || reducesMotion ? 1 : 0)
             .offset(y: isShown || reducesMotion ? 0 : 12)
-            .animation(reducesMotion ? nil : .smooth(duration: 0.45).delay(Double(index) * 0.08), value: isShown)
+            .animation(reducesMotion ? nil : .slow.delay(Double(index) * 0.08), value: isShown)
     }
 }

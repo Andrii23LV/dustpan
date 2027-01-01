@@ -3567,19 +3567,19 @@
         }
       }
     },
-    "Docker actions can't be undone." : {
+    "Docker actions can't be undone" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Docker actions can't be undone."
+            "value" : "Docker actions can't be undone"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дії в Docker не можна скасувати."
+            "value" : "Дії в Docker не можна скасувати"
           }
         }
       }
@@ -3975,19 +3975,19 @@
         }
       }
     },
-    "Dustpan never suggests or moves these folders and anything inside them." : {
+    "Dustpan never suggests or moves these folders and anything inside them" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dustpan never suggests or moves these folders and anything inside them."
+            "value" : "Dustpan never suggests or moves these folders and anything inside them"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dustpan ніколи не пропонує й не переміщує ці папки та їхній вміст."
+            "value" : "Dustpan ніколи не пропонує й не переміщує ці папки та їхній вміст"
           }
         }
       }
@@ -8973,19 +8973,19 @@
         }
       }
     },
-    "Takes effect with the next scan." : {
+    "Takes effect with the next scan" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Takes effect with the next scan."
+            "value" : "Takes effect with the next scan"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Почне діяти з наступного сканування."
+            "value" : "Почне діяти з наступного сканування"
           }
         }
       }
@@ -9593,19 +9593,19 @@
         }
       }
     },
-    "The original folder was missing, so Dustpan created it again." : {
+    "The original folder was missing, so Dustpan created it again" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The original folder was missing, so Dustpan created it again."
+            "value" : "The original folder was missing, so Dustpan created it again"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попередньої папки вже не було, тож Dustpan створив її знову."
+            "value" : "Попередньої папки вже не було, тож Dustpan створив її знову"
           }
         }
       }
@@ -9678,36 +9678,36 @@
         }
       }
     },
-    "They may contain your settings, so they aren't selected." : {
+    "They may contain your settings, so they aren't selected" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "They may contain your settings, so they aren't selected."
+            "value" : "They may contain your settings, so they aren't selected"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Можуть містити твої налаштування, тому не вибрані."
+            "value" : "Можуть містити твої налаштування, тому не вибрані"
           }
         }
       }
     },
-    "This isn't what can be freed. Copies of a file can share space, so a sum may be larger than what is really taken." : {
+    "This isn't what can be freed. Copies can share space, so a sum may be too high." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This isn't what can be freed. Copies of a file can share space, so a sum may be larger than what is really taken."
+            "value" : "This isn't what can be freed. Copies can share space, so a sum may be too high."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Це не те, що можна звільнити. Копії файла можуть ділити місце між собою, тому сума буває більшою за справді зайняте."
+            "value" : "Це не те, що можна звільнити. Копії можуть ділити місце, тож сума буває завищеною."
           }
         }
       }
@@ -10831,36 +10831,36 @@
         }
       }
     },
-    "You agreed to the terms on %@." : {
+    "You agreed to the terms on %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You agreed to the terms on %@."
+            "value" : "You agreed to the terms on %@"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Умови прийнято %@."
+            "value" : "Умови прийнято %@"
           }
         }
       }
     },
-    "You can review results before the scan finishes." : {
+    "You can review results before the scan finishes" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can review results before the scan finishes."
+            "value" : "You can review results before the scan finishes"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Знайдене можна переглядати, не чекаючи кінця."
+            "value" : "Знайдене можна переглядати, не чекаючи кінця"
           }
         }
       }
@@ -10882,19 +10882,19 @@
         }
       }
     },
-    "You can undo the sorting in History." : {
+    "You can undo the sorting in History" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can undo the sorting in History."
+            "value" : "You can undo the sorting in History"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переміщення можна скасувати з Історії."
+            "value" : "Переміщення можна скасувати з Історії"
           }
         }
       }

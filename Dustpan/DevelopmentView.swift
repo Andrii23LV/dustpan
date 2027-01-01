@@ -54,7 +54,7 @@ struct DevelopmentView: View {
             }
         }
         .plainList()
-        .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.findings.map(\.id))
+        .animation(reducesMotion ? nil : .standard, value: model.findings.map(\.id))
         .previewKeys(model)
     }
 }
@@ -84,7 +84,7 @@ private struct FindingRow: View {
             }
             .frame(width: 18)
             FindingIcon(finding: finding)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(finding.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 Group {
                     if let failure {
@@ -103,7 +103,7 @@ private struct FindingRow: View {
             Spacer(minLength: 12)
             Text(finding.size > 0 ? finding.size.sizeText : "—").monospacedDigit()
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: Text("Select or Deselect")) { model.toggle(finding) }
     }
@@ -249,7 +249,7 @@ struct CleaningBar: View {
     var body: some View {
         HStack(spacing: 12) {
             if let progress = model.progress {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         let number = min(progress.completed + 1, progress.total)
                         Text("Cleaning up: \(number) of \(progress.total)").fontWeight(.semibold).monospacedDigit()
@@ -393,7 +393,7 @@ struct ConfirmationSheet: View {
     var body: some View {
         let chosen = model.chosen
         let guaranteed = chosen.reduce(0) { $0 + $1.guaranteedSize }
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: String(localized: chosen.actionTitle) + "?").font(.headline)
                 Group {
@@ -414,7 +414,7 @@ struct ConfirmationSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             List(chosen) { finding in
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 10) {
                         FindingIcon(finding: finding)
                         Text(finding.title).lineLimit(1).truncationMode(.middle)
@@ -432,7 +432,7 @@ struct ConfirmationSheet: View {
                 }
                 .padding(.vertical, 2)
             }
-            .listStyle(.bordered)
+            .sheetList()
             .frame(height: min(340, chosen.reduce(16) { $0 + height(of: $1) }))
             HStack {
                 Spacer()
@@ -454,7 +454,7 @@ struct ConfirmationSheet: View {
             .buttonBorderShape(.roundedRectangle(radius: 7))
             .controlSize(.large)
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 480)
     }
 

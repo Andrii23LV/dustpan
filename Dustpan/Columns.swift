@@ -116,7 +116,7 @@ struct FindingName: View {
             }
             .frame(width: 18)
             FindingIcon(finding: finding)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(finding.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 Group {
                     if let failure {

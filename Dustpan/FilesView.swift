@@ -100,7 +100,7 @@ struct FilesView: View {
             }
         }
         .plainList()
-        .animation(reducesMotion ? nil : .easeOut(duration: 0.3), value: model.rows.map(\.id))
+        .animation(reducesMotion ? nil : .standard, value: model.rows.map(\.id))
         .previewKeys(model)
     }
 

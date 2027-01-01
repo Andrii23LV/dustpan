@@ -99,7 +99,7 @@ struct SpaceView: View {
             Divider()
             HStack(spacing: 10) {
                 Text(
-                    "This isn't what can be freed. Copies of a file can share space, so a sum may be larger than what is really taken."
+                    "This isn't what can be freed. Copies can share space, so a sum may be too high."
                 )
                 .font(.callout).foregroundStyle(.quiet).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 12)
@@ -144,7 +144,7 @@ private struct SpaceProgress: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ProgressView(value: min(1, model.progress))
-                .animation(reducesMotion ? nil : .smooth(duration: 0.4), value: model.progress)
+                .animation(reducesMotion ? nil : .slow, value: model.progress)
                 .accessibilityLabel("Counting…")
             Text(model.checking?.shortened(home: home) ?? "")
                 .lineLimit(1).truncationMode(.middle).font(.callout).foregroundStyle(.quiet)
@@ -163,7 +163,7 @@ private struct SpaceRow: View {
     var body: some View {
         HStack(spacing: 12) {
             SymbolIcon(name: symbol)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(name).lineLimit(1).truncationMode(.middle)
                 if let note { Text(note).font(.callout).foregroundStyle(.quiet).lineLimit(1) }
             }

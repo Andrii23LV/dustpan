@@ -92,7 +92,7 @@ struct HistoryView: View {
                 .foregroundStyle(.quiet)
                 if model.recreatedFolders {
                     Label(
-                        "The original folder was missing, so Dustpan created it again.",
+                        "The original folder was missing, so Dustpan created it again",
                         systemImage: "folder.badge.plus"
                     )
                     .foregroundStyle(.quiet)
@@ -168,7 +168,7 @@ private struct OperationRow: View {
                     Text(operation.startedAt.formatted(date: .omitted, time: .shortened))
                         .monospacedDigit().foregroundStyle(.quiet).frame(width: Self.timeWidth, alignment: .leading)
                     OperationIcon(operation: operation)
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(operation.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                         if let subtitle = operation.subtitle {
                             Text(subtitle).font(.callout).foregroundStyle(.quiet).lineLimit(1)
@@ -213,7 +213,7 @@ private struct OperationRow: View {
             ForEach(operation.entries) { entry in
                 HStack(spacing: 12) {
                     ItemIcon(kind: entry.kind, name: entry.name)
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(entry.displayName).lineLimit(1).truncationMode(.middle)
                         let place =
                             entry.docker?.item.details(separator: " · ")
@@ -304,7 +304,7 @@ struct ConflictSheet: View {
     let model: HistoryModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Label {
                     Text("Put back \(conflict.restored) of \(conflict.total)")
@@ -322,7 +322,7 @@ struct ConflictSheet: View {
                         ForEach(conflict.entries) { entry in
                             HStack(spacing: 10) {
                                 ItemIcon(kind: entry.kind, name: entry.name)
-                                VStack(alignment: .leading, spacing: 1) {
+                                VStack(alignment: .leading, spacing: 2) {
                                     Text(entry.name.escaped).fontWeight(.medium)
                                     Text(entry.originalPath.escaped)
                                         .font(.callout).foregroundStyle(.quiet).lineLimit(1).truncationMode(.middle)
@@ -356,7 +356,7 @@ struct ConflictSheet: View {
             .buttonBorderShape(.roundedRectangle(radius: 7))
             .controlSize(.large)
         }
-        .padding(22)
+        .padding(24)
         .frame(width: 460)
     }
 }
