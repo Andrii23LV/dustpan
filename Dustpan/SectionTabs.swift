@@ -56,7 +56,7 @@ struct SectionHeader<Controls: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
-                Text(section.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(section.title).font(.title2.weight(.semibold)).fixedSize().accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 12)
                 controls
             }

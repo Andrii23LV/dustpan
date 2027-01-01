@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 @Observable
-final class HistoryModel: PreviewList {
+final class HistoryModel: PreviewList, Searchable {
     struct Day: Identifiable {
         let id: Date
         var operations: [HistoryOperation]
@@ -31,7 +31,6 @@ final class HistoryModel: PreviewList {
     private(set) var detachedWorktrees = false
     var conflict: Conflict?
     var search = ""
-    /// Grows with every Edit › Find.
     var findRequests = 0
     var kind: ItemKind?
     /// The operations whose files are on the screen.

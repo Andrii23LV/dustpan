@@ -12,6 +12,7 @@ struct DockerView: View {
                 if model.content != nil, model.state != nil, !model.isScanning {
                     Text("Docker is running on this Mac").font(.callout).foregroundStyle(.quiet)
                 }
+                if model.hasList { SearchField(model: model) }
                 SectionScanControls(
                     wasScanned: model.state != nil || model.content != nil,
                     scannedAt: model.content == nil ? nil : model.scannedAt,
@@ -22,7 +23,7 @@ struct DockerView: View {
                 )
             }
             if model.content != nil {
-                if model.rows.isEmpty, model.volumes.isEmpty {
+                if !model.hasList {
                     ContentUnavailableView("Nothing to clean up here", systemImage: AppSection.docker.symbol)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -51,29 +52,32 @@ struct DockerView: View {
                 }
             }
             List(selection: $model.focused) {
-                if !model.rows.isEmpty {
+                let rows = model.rows.filter(model.matchesSearch)
+                let volumes = model.volumes.filter(model.matchesSearch)
+                if !rows.isEmpty {
                     GroupTitle(title: "Images, Containers, and Cache")
-                    ForEach(model.rows) {
+                    ForEach(rows) {
                         DockerRow(row: $0, model: model, history: history)
                             .tableRow(isSelected: model.focused == $0.id)
                     }
                 }
-                if !model.volumes.isEmpty {
+                if !volumes.isEmpty {
                     GroupTitle(
                         title: "Volumes without Containers",
                         note: "These may contain local databases. Each volume needs its own confirmation."
                     )
-                    ForEach(model.volumes) {
+                    ForEach(volumes) {
                         DockerRow(row: $0, model: model, history: history)
                             .tableRow(isSelected: model.focused == $0.id)
                     }
                 }
-                if let text = inUse {
+                if model.search.isEmpty, let text = inUse {
                     Label(text, systemImage: "lock").foregroundStyle(.quiet).tableRow().listRowSeparator(.hidden)
                         .selectionDisabled()
                 }
             }
             .plainList()
+            .searchResult(model.search, isEmpty: model.shownRows.isEmpty)
             .previewKeys(model)
         }
     }
@@ -274,8 +278,11 @@ private struct DockerBar: View {
                 } else {
                     let size = model.chosen.flatMap(\.items).totalSize
                     HStack(spacing: 6) {
-                        Text("\(model.chosen.count) of \(model.rows.count) selected, \(size.aboutText)")
-                            .monospacedDigit()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(model.chosen.count) of \(model.rows.count) selected, \(size.aboutText)")
+                                .monospacedDigit()
+                            HiddenCount(count: model.hiddenCount)
+                        }
                         Text("Docker actions can't be undone").foregroundStyle(.quiet)
                     }
                 }

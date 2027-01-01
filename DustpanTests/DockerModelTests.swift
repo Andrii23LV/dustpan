@@ -51,6 +51,26 @@ import Testing
         #expect(demo.docker.selected.isEmpty && !demo.docker.canDeselectAll)
     }
 
+    @Test func `FR-013 FR-010 Docker rows are found by what is in them, and only those are selected`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let docker = demo.docker
+        let group = try #require(docker.rows.first { $0.id == .stoppedContainers })
+        docker.search = group.items[0].title.uppercased()
+        #expect(docker.shownRows.contains { $0.id == group.id }, "The group hides the name")
+        #expect(docker.shownRows.count < docker.rows.count + docker.volumes.count)
+        docker.selectAll()
+        #expect(docker.selected == Set(docker.shownRows.map(\.id)).intersection(docker.rows.map(\.id)))
+        #expect(!docker.canSelectAll)
+        // What the search hides is deselected too: the action would take it.
+        docker.search = "nothing like this"
+        #expect(docker.shownRows.isEmpty && !docker.canSelectAll && docker.canDeselectAll)
+        #expect(docker.hiddenCount == docker.chosen.count)
+        docker.deselectAll()
+        #expect(docker.selected.isEmpty)
+    }
+
     @Test func `FR-208 nothing is selected after a scan`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

@@ -8,7 +8,6 @@ struct HistoryView: View {
     @Bindable var model: HistoryModel
     @AppStorage(HistoryRetention.key) private var keepingDays = HistoryRetention.standard
     @State private var export: HistoryFile?
-    @FocusState private var isSearching: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,17 +34,7 @@ struct HistoryView: View {
     }
 
     @ViewBuilder private var controls: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.quiet).accessibilityHidden(true)
-            TextField("Name or path", text: $model.search)
-                .textFieldStyle(.plain)
-                .focused($isSearching)
-                .onExitCommand { model.search = "" }
-        }
-        .padding(.horizontal, 8)
-        .frame(width: 200, height: 26)
-        .background(.quinary, in: .rect(cornerRadius: 7))
-        .onChange(of: model.findRequests) { isSearching = true }
+        SearchField(model: model)
         Picker("Type", selection: $model.kind) {
             Label("All Types", systemImage: "line.3.horizontal.decrease").tag(ItemKind?.none)
             Divider()
@@ -80,14 +69,16 @@ struct HistoryView: View {
         List(selection: $model.focused) {
             Group {
                 let totals = model.totals
-                Label {
-                    if totals.freed > 0 {
-                        Text("\(size(totals.freed)) freed. Another \(size(totals.inTrash)) is in the Trash.")
-                    } else {
-                        Text("\(size(totals.inTrash)) in the Trash. Space is freed when you empty it.")
+                HStack(spacing: 12) {
+                    Label {
+                        if totals.freed > 0 {
+                            Text("\(size(totals.freed)) freed. Another \(size(totals.inTrash)) is in the Trash.")
+                        } else {
+                            Text("\(size(totals.inTrash)) in the Trash. Space is freed when you empty it.")
+                        }
+                    } icon: {
+                        Image(systemName: "trash").foregroundStyle(.symbol)
                     }
-                } icon: {
-                    Image(systemName: "trash").foregroundStyle(.symbol)
                 }
                 .foregroundStyle(.quiet)
                 if model.recreatedFolders {

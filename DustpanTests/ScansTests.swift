@@ -40,6 +40,18 @@ import Testing
 
     private func saved(_ section: String) throws -> Data { try Data(contentsOf: workspace.saved(section)) }
 
+    @Test func `FR-013 Find works in the open section, and only where there is a list`() async throws {
+        defer { remove() }
+        #expect(scans.searched(in: .docker) == nil, "No rows yet, so no field either")
+        try await scanAll()
+        for (section, list) in [
+            (AppSection.development, development), (.files, files), (.apps, apps), (.docker, docker),
+        ] as [(AppSection, any Searchable)] { #expect(scans.searched(in: section) === list) }
+        #expect(scans.searched(in: .overview) == nil && scans.searched(in: .history) == nil)
+        sorting.isShown = true
+        #expect(scans.searched(in: .files) == nil)
+    }
+
     @Test func `FR-012 one section is scanned alone, and everything together`() async throws {
         defer { remove() }
         try await scanAll()

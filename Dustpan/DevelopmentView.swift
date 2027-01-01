@@ -20,6 +20,7 @@ struct DevelopmentView: View {
                 .labelsHidden()
                 .fixedSize()
                 .pointerStyle(.link)
+                SearchField(model: model)
                 SectionScanControls(model) { model.scan() }
             }
             if model.findings.isEmpty, model.summary == nil {
@@ -54,6 +55,7 @@ struct DevelopmentView: View {
             }
         }
         .plainList()
+        .searchResult(model.search, isEmpty: model.shownRows.isEmpty)
         .animation(reducesMotion ? nil : .standard, value: model.findings.map(\.id))
         .previewKeys(model)
     }
@@ -303,7 +305,10 @@ struct CleaningBar: View {
                 if chosen.isEmpty {
                     Text("Nothing selected").foregroundStyle(.quiet)
                 } else {
-                    Text(selection(chosen)).monospacedDigit()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(selection(chosen)).monospacedDigit()
+                        HiddenCount(count: model.hiddenCount)
+                    }
                 }
                 SelectionButtons(list: model)
                 Spacer(minLength: 0)

@@ -200,6 +200,9 @@
                 case "selectAll": for list in [cleaning, files, apps, docker] as [any CheckList] { list.selectAll() }
                 case "clearHistory": await history.erase([cleaning, files, apps], docker)
                 case "searchNothing": history.search = "zzz"
+                case "find": for list in [cleaning, files, apps, docker] as [any Searchable] { list.search = "web" }
+                case "findNothing":
+                    for list in [cleaning, files, apps, docker] as [any Searchable] { list.search = "zzz" }
                 case "duplicates": files.group = .duplicates
                 case "sorting": sorting.isShown = true
                 case "sort":

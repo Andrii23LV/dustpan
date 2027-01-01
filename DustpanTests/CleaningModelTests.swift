@@ -48,6 +48,29 @@ private struct Demo {
         #expect(!demo.cleaning.selected.contains(blocked.id))
     }
 
+    @Test func `FR-013 a project is found by name and path, a cache by the name on the screen`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan()
+        let cleaning = demo.cleaning
+        let worktree = try demo.finding("api-gateway / feat-billing")
+        for text in ["FEAT-BILL", "worktrees/api-gateway"] {
+            cleaning.search = text
+            #expect(cleaning.shownRows.contains { $0.id == worktree.id }, "\(text)")
+            #expect(cleaning.shownRows.count < cleaning.rows.count, "\(text)")
+        }
+        let cache = try #require(cleaning.rows.first { if case .cache = $0.reason { true } else { false } })
+        cleaning.search = cache.title
+        #expect(cleaning.shownRows.map(\.id) == [cache.id], "The scanner gives it no name")
+        cleaning.search = "nothing like this"
+        #expect(cleaning.shownRows.isEmpty && cleaning.focusedFinding == nil)
+        #expect(cleaning.chosen.count == 6 && cleaning.hiddenCount == 6, "The search changes no selection")
+        cleaning.search = ""
+        #expect(cleaning.hiddenCount == 0)
+        cleaning.group = .worktrees
+        #expect(cleaning.hiddenCount == 6, "So does the filter")
+    }
+
     @Test func `FR-109 a worktree goes away and comes back to the list with undo`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

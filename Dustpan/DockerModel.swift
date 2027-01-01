@@ -6,7 +6,7 @@ import Observation
 
 /// What Docker keeps on this Mac and what the user wants to delete. Nothing here can be put back.
 @Observable
-final class DockerModel: PreviewList, CheckList {
+final class DockerModel: PreviewList, CheckList, Searchable {
     typealias Row = DockerContent.Row
 
     /// What the sheet lists and what the action takes. Volumes are never mixed with the rest (FR-205).
@@ -54,6 +54,8 @@ final class DockerModel: PreviewList, CheckList {
     var focused: Row.ID?
     var isPreviewing = false
     var previewRequests = 0
+    var search = ""
+    var findRequests = 0
 
     private struct Saved: Codable {
         var content: DockerContent?
@@ -88,9 +90,16 @@ final class DockerModel: PreviewList, CheckList {
     var isWorking: Bool { isScanning || isDeleting }
     var rows: [Row] { content?.rows ?? [] }
     var volumes: [Row] { content?.volumes ?? [] }
-    var shownRows: [Row] { rows + volumes }
+    var hasList: Bool { !rows.isEmpty || !volumes.isEmpty }
+    var shownRows: [Row] { (rows + volumes).filter(matchesSearch) }
     var isRemoving: Bool { isDeleting }
     var chosen: [Row] { rows.filter { selected.contains($0.id) } }
+    /// By the objects too: a group like "3 stopped containers" has names only in its details.
+    func matchesSearch(_ row: Row) -> Bool {
+        search.isEmpty || ([row.title] + row.items.map(\.title)).contains { $0.localizedStandardContains(search) }
+    }
+    /// Chosen, but not on the screen because of the search.
+    var hiddenCount: Int { chosen.count { !matchesSearch($0) } }
     var removableSize: Int64 { (rows + volumes).flatMap(\.items).totalSize }
 
     func toggle(_ row: Row) {
@@ -99,12 +108,13 @@ final class DockerModel: PreviewList, CheckList {
         if selected.remove(row.id) == nil { selected.insert(row.id) }
     }
 
-    /// Without volumes: each one has a button and a confirmation of its own (FR-205).
-    var canSelectAll: Bool { !isBusy && chosen.count < rows.count }
+    /// Only what is on the screen, and without volumes: each one has a button and a confirmation of its own (FR-205).
+    private var selectable: Set<Row.ID> { Set(rows.filter(matchesSearch).map(\.id)) }
+    var canSelectAll: Bool { !isBusy && !selectable.isSubset(of: selected) }
     var canDeselectAll: Bool { !isBusy && !chosen.isEmpty }
 
     func selectAll() {
-        if canSelectAll { selected.formUnion(rows.map(\.id)) }
+        if canSelectAll { selected.formUnion(selectable) }
     }
 
     func deselectAll() {

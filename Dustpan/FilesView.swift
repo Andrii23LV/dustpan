@@ -22,6 +22,8 @@ struct FilesView: View {
                 .labelsHidden()
                 .fixedSize()
                 .pointerStyle(.link)
+                // The plan of the sorting is a list of its own.
+                if !sorting.isShown { SearchField(model: model) }
                 SectionScanControls(model, scan: scan)
             }
             if sorting.isShown {
@@ -89,7 +91,7 @@ struct FilesView: View {
 
     private var rows: some View {
         List(selection: $model.focused) {
-            ForEach(model.rows) { finding in
+            ForEach(model.shownRows) { finding in
                 // One view for each row: with a bare `if` the list builds all rows at once.
                 HStack(spacing: 0) { row(of: finding) }
                     .padding(.vertical, 4)
@@ -100,6 +102,7 @@ struct FilesView: View {
             }
         }
         .plainList()
+        .searchResult(model.search, isEmpty: model.shownRows.isEmpty)
         .animation(reducesMotion ? nil : .standard, value: model.rows.map(\.id))
         .previewKeys(model)
     }

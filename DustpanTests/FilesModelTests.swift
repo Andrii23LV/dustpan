@@ -153,6 +153,40 @@ import Testing
         #expect(files.previewed == nil)
     }
 
+    @Test func `FR-013 files are found by name and folder, only on the open tab`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.files)
+        let files = demo.files
+        let (all, home) = (files.rows, demo.workspace.home)
+        let file = try #require(all.first { $0.canBeRemoved })
+        files.search = file.name.uppercased()
+        #expect(files.shownRows.contains { $0.id == file.id } && files.shownRows.count < all.count)
+        #expect(files.shownRows.allSatisfy { $0.duplicate == nil }, "The other tab stays closed")
+        #expect(files.rows == all, "The section is not empty because of a search")
+        files.selectAll()
+        #expect(files.selected == Set(files.shownRows.filter(\.canBeRemoved).map(\.id)))
+        let folder = (file.id as NSString).deletingLastPathComponent
+        files.search = folder.shortened(home: home)
+        #expect(files.shownRows.contains { $0.id == file.id })
+        files.search = home
+        #expect(files.shownRows.isEmpty, "The home folder is in every path and on no screen")
+
+        files.group = .duplicates
+        let copies = try #require(files.rows.first)
+        let kept = try #require(copies.duplicate?.kept)
+        files.search = kept.path.shortened(home: home)
+        #expect(files.shownRows.contains { $0.id == copies.id }, "The copy that stays is on the screen too")
+    }
+
+    @Test func `FR-013 apps are found by name and not by their folder`() async throws {
+        let demo = try Demo()
+        defer { demo.remove() }
+        try await demo.scan(demo.apps)
+        demo.apps.search = "/Applications"
+        #expect(demo.apps.shownRows.isEmpty)
+    }
+
     @Test func `PRV-011 the arrows go only through what the search left`() async throws {
         let demo = try Demo()
         defer { demo.remove() }

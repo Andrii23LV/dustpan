@@ -7,7 +7,7 @@ import Observation
 
 /// What the scan of one section found, what the user picked, and how the cleaning goes.
 @Observable
-final class CleaningModel: PreviewList, CheckList {
+final class CleaningModel: PreviewList, CheckList, Searchable {
     typealias Row = Finding
 
     nonisolated enum Section: String { case development, files, apps }
@@ -92,8 +92,8 @@ final class CleaningModel: PreviewList, CheckList {
     var group: Group?
     var isConfirming = false
     var showsDetails = true
-    /// Only names, only in Apps.
     var search = ""
+    var findRequests = 0
     /// The preview window is open for the focused row.
     var isPreviewing = false
     var previewRequests = 0
@@ -187,7 +187,12 @@ final class CleaningModel: PreviewList, CheckList {
     }
 
     private func matchesSearch(_ finding: Finding) -> Bool {
-        search.isEmpty || finding.name.localizedStandardContains(search)
+        guard !search.isEmpty else { return true }
+        // Every app has "Applications" in its path.
+        let paths =
+            section == .apps ? [] : finding.items.map(\.path) + [finding.duplicate?.kept.path].compactMap(\.self)
+        return ([finding.title] + paths.map { $0.shortened(home: workspace.home) })
+            .contains { $0.localizedStandardContains(search) }
     }
 
     /// Exactly what is on the screen, from top to bottom.
@@ -233,6 +238,11 @@ final class CleaningModel: PreviewList, CheckList {
     var chosen: [Finding] {
         let groups = section == .files ? [group ?? .oldFiles] : Group.allCases
         return groups.flatMap(sorted).filter { $0.canBeRemoved && selected.contains($0.id) }.withoutNested
+    }
+    /// Chosen, but not on the screen because of the search or the filter. Leftovers are in no list anyway.
+    var hiddenCount: Int {
+        let shown = Set(shownRows.map(\.id))
+        return chosen.count { $0.owner == nil && !shown.contains($0.id) }
     }
     /// Only what the user has confirmed and what did not work then (ERR-001).
     var retried: [Finding] {

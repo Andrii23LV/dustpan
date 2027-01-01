@@ -24,6 +24,17 @@ struct Scans {
         }
     }
 
+    /// The list that Edit › Find searches. Without one it opens the history.
+    func searched(in section: AppSection) -> (any Searchable)? {
+        switch section {
+        case .development: development
+        case .files: sorting.isShown ? nil : files
+        case .apps: apps
+        case .docker: docker.hasList ? docker : nil
+        case .overview, .history: nil
+        }
+    }
+
     /// When each section was scanned. Docker that is off shows nothing, so it has no date either.
     private var dates: [AppSection: Date] {
         [

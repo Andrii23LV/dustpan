@@ -1104,6 +1104,23 @@
         }
       }
     },
+    "%lld of them hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of them hidden"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З них приховано: %lld"
+          }
+        }
+      }
+    },
     "%lld old files" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2705,6 +2722,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Прибираю…"
+          }
+        }
+      }
+    },
+    "Clear Search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Search"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистити пошук"
           }
         }
       }
@@ -8183,23 +8217,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сканую…"
-          }
-        }
-      }
-    },
-    "Search" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пошук"
           }
         }
       }

@@ -10,9 +10,7 @@ struct AppsView: View {
     var body: some View {
         VStack(spacing: 0) {
             SectionHeader(section: .apps, note: model.stopNote) {
-                TextField("Search", text: $model.search, prompt: Text("App name"))
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 180)
+                SearchField(model: model, prompt: "App name")
                 SectionScanControls(model) { model.scan() }
             }
             if model.rows.isEmpty, model.summary == nil {
@@ -60,11 +58,7 @@ struct AppsView: View {
             group(.leftovers, "Leftovers")
         }
         .plainList()
-        .overlay {
-            if !model.search.isEmpty, model.shownRows.isEmpty {
-                ContentUnavailableView.search(text: model.search)
-            }
-        }
+        .searchResult(model.search, isEmpty: model.shownRows.isEmpty)
         .animation(reducesMotion ? nil : .standard, value: model.rows.map(\.id))
         .previewKeys(model)
     }

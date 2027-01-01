@@ -143,8 +143,12 @@ struct DustpanApp: App {
             }
             CommandGroup(after: .textEditing) {
                 Button("Find", systemImage: "magnifyingglass") {
-                    selection = .history
-                    history.findRequests += 1
+                    if let list = scans.searched(in: selection) {
+                        list.findRequests += 1
+                    } else {
+                        selection = .history
+                        history.findRequests += 1
+                    }
                 }
                 .keyboardShortcut("f")
                 .disabled(cleaning.needsSetup)
