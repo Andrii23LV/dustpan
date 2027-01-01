@@ -1,8 +1,17 @@
 import DustpanSystem
 import SwiftUI
 
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Whether files are moving right now.
+    var isChanging: () -> Bool = { false }
+
+    /// Work that has started goes on without the window; the Dock icon brings the window back (FR-609).
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !isChanging() }
+}
+
 @main
 struct DustpanApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var selection = AppSection.overview
     @State private var history: HistoryModel
     @State private var cleaning: CleaningModel
@@ -17,7 +26,8 @@ struct DustpanApp: App {
         let workspace = Self.workspace()
         let history = HistoryModel(database: workspace.database) { try workspace.makeExecutor() }
         _history = State(initialValue: history)
-        _docker = State(initialValue: DockerModel(workspace))
+        let docker = DockerModel(workspace)
+        _docker = State(initialValue: docker)
         let cleaning = CleaningModel(workspace)
         let files = CleaningModel(workspace, section: .files)
         let apps = CleaningModel(workspace, section: .apps)
@@ -29,6 +39,7 @@ struct DustpanApp: App {
         _space = State(
             initialValue: SpaceModel(workspace, scans: [cleaning, files, apps], sorting: sorting, history: history)
         )
+        delegate.isChanging = { history.isWorking || docker.isDeleting }
     }
 
     private static func workspace() -> Workspace {
