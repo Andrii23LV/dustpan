@@ -1,0 +1,72 @@
+apps | app | ~/Applications/Blender.app | 13541376 13541376 | notLaunched(days: 214) | []
+apps | app | ~/Applications/Postman.app | 6201344 6201344 | notLaunched(days: 121) | []
+apps | app | ~/Applications/Terminal Pro.app | 4104192 4104192 | notLaunched(days: 97) | [DustpanModel.Blocker.backgroundItem]
+apps | app | ~/Applications/Unity Hub.app | 5152768 5152768 | notLaunched(days: 168) | []
+apps | folder | ~/Library/Application Support/com.example.blender | 9342976 9342976 | leftover(bundleID: "com.example.blender", app: "~/Applications/Blender.app") | []
+apps | folder | ~/Library/Application Support/com.example.unityhub | 54431744 54431744 | leftover(bundleID: "com.example.unityhub", app: "~/Applications/Unity Hub.app") | []
+apps | folder | ~/Library/Caches/com.example.postman | 7245824 7245824 | leftover(bundleID: "com.example.postman", app: "~/Applications/Postman.app") | []
+apps | folder | ~/Library/Caches/com.example.unityhub | 7245824 7245824 | leftover(bundleID: "com.example.unityhub", app: "~/Applications/Unity Hub.app") | []
+development | cache | ~/.npm/_cacache | 34508800 34508800 | cache(DustpanModel.Cache.npm) | []
+development | cache | ~/Library/Caches/Homebrew | 24023040 24023040 | cache(DustpanModel.Cache.homebrew) | []
+development | cache | ~/Library/Developer/Xcode/DerivedData | 118394880 118394880 | cache(DustpanModel.Cache.derivedData) | []
+development | nodeModules | ~/Work/admin-panel/node_modules | 26120192 26120192 | projectInactive(days: 64) | []
+development | nodeModules | ~/Work/design-tokens/node_modules | 8294400 8294400 | projectInactive(days: 64) | []
+development | nodeModules | ~/Work/landing-2025/node_modules | 19828736 19828736 | projectInactive(days: 64) | []
+development | nodeModules | ~/Work/no-lockfile/node_modules | 200704 200704 | projectInactive(days: 64) | [DustpanModel.Blocker.noLockfile]
+development | worktree | ~/Work/worktrees/api-gateway-feat-billing | 42913792 42913792 | worktreeInactive(days: 64) | [] | keeps: [".env.local"]
+development | worktree | ~/Work/worktrees/mobile-app-new-onboarding | 28229632 28229632 | worktreeInactive(days: 64) | [DustpanModel.Blocker.unpushedCommits(3)] | keeps: []
+development | worktree | ~/Work/worktrees/web-client-fix-login | 31375360 31375360 | worktreeInactive(days: 64) | [] | keeps: []
+docker | buildCache |  | 14200000000 14200000000
+docker | container | api-tests | 320000000 320000000
+docker | container | db | 20500 20500
+docker | container | tmp-shell | 320000000 320000000
+docker | container | web-client-e2e | 320000000 320000000
+docker | image |  | 1200000000 1200000000
+docker | image |  | 1200000000 1200000000
+docker | image |  | 1200000000 1200000000
+docker | image |  | 1200000000 1200000000
+docker | image |  | 1200000000 1200000000
+docker | image |  | 1200000000 1200000000
+docker | image |  | 1200000000 1200000000
+docker | image |  | 1200000000 1200000000
+docker | image | api-gateway:dev | 6800000000 5900000000
+docker | image | mongo:5 | 731000000 731000000
+docker | image | node:18 | 1100000000 1100000000
+docker | image | postgres:16 | 731000000 731000000
+docker | image | web-client:1.4 | 512000000 512000000
+docker | ready(context: "demo")
+docker | volume | 32096000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 33099000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 3409c000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 3509f000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 360a2000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 370a5000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 380a8000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 390ab000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 3a0ae000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 3b0b1000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 3c0b4000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | 3d0b7000000000000000000000000000000000000000000000000000000000000 | 50300000 50300000
+docker | volume | api-gateway_pgdata | 28200000000 28200000000
+docker | volume | old-shop_redis | 712000000 712000000
+docker | volume | uploads | 96000000 96000000
+docker | volume | web-client_pgdata | 3600000000 3600000000
+files | file | ~/Desktop/poster-draft.png | 24698880 24698880 | unchanged(days: 143) | []
+files | file | ~/Documents/phone-backup.zip | 7348224 7348224 | unchanged(days: 201) | []
+files | file | ~/Downloads/contract-scan (1).pdf | 12288 12288 | duplicate(of: "~/Downloads/contract-scan.pdf") | [] | stays: ~/Downloads/contract-scan.pdf
+files | file | ~/Downloads/contract-scan (2).pdf | 12288 12288 | duplicate(of: "~/Downloads/contract-scan.pdf") | [] | stays: ~/Downloads/contract-scan.pdf
+files | file | ~/Downloads/data/dataset-export.csv | 12505088 12505088 | unchanged(days: 118) | []
+files | file | ~/Downloads/installers/Blender-5.1-arm64.dmg | 6197248 6197248 | installer(app: "Blender", isCertain: false) | []
+files | file | ~/Downloads/workshop.mp4 | 34508800 34508800 | duplicate(of: "~/Desktop/Workshop/workshop.mp4") | [] | stays: ~/Desktop/Workshop/workshop.mp4
+files | folder | ~/Downloads/design-export | 100536320 100536320 | unchanged(days: 160) | []
+sorting | ~/Downloads/budget-2027.xlsx | ~/Downloads/documents/budget-2027.xlsx | sorted(rule: nil)
+sorting | ~/Downloads/contract-scan (1).pdf | ~/Downloads/documents/contract-scan (1).pdf | sorted(rule: nil)
+sorting | ~/Downloads/contract-scan (2).pdf | ~/Downloads/documents/contract-scan (2).pdf | sorted(rule: nil)
+sorting | ~/Downloads/contract-scan.pdf | ~/Downloads/documents/contract-scan.pdf | sorted(rule: nil)
+sorting | ~/Downloads/icons-export.zip | ~/Downloads/archives/icons-export.zip | sorted(rule: nil)
+sorting | ~/Downloads/invoice-2026-11.pdf | ~/Downloads/documents/invoice-2026-11.pdf | sorted(rule: nil)
+sorting | ~/Downloads/invoice-2026-12.pdf | ~/Downloads/documents/invoice-2026-12.pdf | sorted(rule: nil)
+sorting | ~/Downloads/logo-final.svg | ~/Downloads/images/logo-final 2.svg | sorted(rule: nil)
+sorting | ~/Downloads/meeting-notes.docx | ~/Downloads/documents/meeting-notes.docx | sorted(rule: nil)
+sorting | ~/Downloads/screenshot 12-18.png | ~/Downloads/images/screenshot 12-18.png | sorted(rule: nil)
+sorting | ~/Downloads/workshop.mp4 | ~/Downloads/video/workshop.mp4 | sorted(rule: nil)
