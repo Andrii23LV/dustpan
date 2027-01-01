@@ -7,7 +7,7 @@ struct StatusBanners: View {
     var body: some View {
         if history.isUnavailable {
             HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
+                StatusIcon(status: .warning)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Cleaning is off: history can't be saved.").fontWeight(.semibold)
                     Text("Without it, actions couldn't be undone. Check that your disk isn't full.")

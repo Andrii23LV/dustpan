@@ -44,21 +44,22 @@ extension AppSection {
     /// Always next to the name: the color alone says nothing.
     var color: Color {
         switch self {
-        case .docker: Color(.sectionPlum)
+        case .docker: Color(.sectionBlue)
         case .development: Color(.sectionRose)
         case .apps: Color(.sectionCoral)
-        case .files: Color(.sectionPeach)
-        case .overview, .history: .accentColor
+        case .files: Color(.sectionTeal)
+        case .overview, .history: Accent.text
         }
     }
 
     /// For symbols: brighter in the dark, where a thin line needs it.
     var tint: Color {
         switch self {
-        case .overview, .docker, .history: Color(.symbolTint)
+        case .overview, .history: Accent.text
+        case .docker: Color(.symbolBlue)
         case .development: Color(.symbolRose)
         case .apps: Color(.symbolCoral)
-        case .files: Color(.symbolPeach)
+        case .files: Color(.symbolTeal)
         }
     }
 }

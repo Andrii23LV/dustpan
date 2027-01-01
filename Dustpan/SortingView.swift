@@ -65,8 +65,12 @@ struct SortingView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(move.item.name.escaped).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                                 if let failure = sorting.failures[move.id] {
-                                    Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
-                                        .font(.callout).foregroundStyle(.blocked).lineLimit(2)
+                                    Label(
+                                        warning: Text(
+                                            "Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))"
+                                        )
+                                    )
+                                    .font(.callout).lineLimit(2)
                                 } else if move.name != move.item.name {
                                     Text("Becomes \(move.name.escaped)").font(.callout).foregroundStyle(.quiet)
                                         .lineLimit(1)
@@ -109,10 +113,11 @@ struct SortingView: View {
                     Text(text(of: summary)).lineLimit(2)
                 } icon: {
                     if summary.problem != nil || summary.moved + summary.shown < summary.total {
-                        Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
+                        StatusIcon(status: .warning)
+                    } else if summary.shown > 0 {
+                        Image(systemName: "testtube.2").foregroundStyle(.symbol)
                     } else {
-                        Image(systemName: summary.shown > 0 ? "testtube.2" : "checkmark.circle.fill")
-                            .foregroundStyle(.symbol)
+                        StatusIcon(status: .success)
                     }
                 }
                 .monospacedDigit()
@@ -142,7 +147,7 @@ struct SortingView: View {
         Button("Sort \(sorting.moves.count) Files", systemImage: "folder.badge.gearshape") {
             sorting.sort(with: history)
         }
-        .buttonStyle(.borderedProminent)
+        .mainButton()
         .pointerStyle(.link)
         .disabled(sorting.isPlanning || history.isWorking || history.isUnavailable)
     }
@@ -199,9 +204,7 @@ struct SortingView: View {
                     if sorting.accepts(rule.folder) {
                         Text(rule.folder.placeText(home: home)).font(.callout).foregroundStyle(.quiet)
                     } else {
-                        Text("Rules sort only inside Downloads. Choose another folder").font(.callout).foregroundStyle(
-                            .blocked
-                        )
+                        Label(warning: Text("Rules sort only inside Downloads. Choose another folder")).font(.callout)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -218,7 +221,7 @@ struct SortingView: View {
                     change(rule) { rules, index in rules[index].isEnabled = isOn }
                 }
             ) { Text(rule.name.escaped) }
-            .toggleStyle(.checkbox)
+            .toggleStyle(.check)
             .labelsHidden()
             .pointerStyle(.link)
         }
@@ -370,8 +373,7 @@ private struct SortRuleEditor: View {
                     Button("Choose…", systemImage: "folder") { isChoosing = true }.pointerStyle(.link)
                 }
                 if !original.folder.isEmpty, !isFolderFine {
-                    Text("Files can't go there. Choose a folder inside Downloads.")
-                        .font(.callout).foregroundStyle(.blocked)
+                    Label(warning: Text("Files can't go there. Choose a folder inside Downloads.")).font(.callout)
                 }
             }
             HStack {
@@ -382,7 +384,7 @@ private struct SortRuleEditor: View {
                     save(rule)
                     dismiss()
                 }
-                .buttonStyle(.borderedProminent)
+                .mainButton()
                 .keyboardShortcut(.defaultAction)
                 .pointerStyle(.link)
                 .disabled(!isComplete)

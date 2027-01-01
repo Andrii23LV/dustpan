@@ -156,7 +156,7 @@ struct OverviewView: View {
             } label: {
                 Label("Scan", systemImage: "magnifyingglass").padding(.horizontal, 12)
             }
-            .buttonStyle(.borderedProminent)
+            .mainButton()
             .disabled(isBusy)
             .controlSize(.extraLarge)
             .buttonBorderShape(.roundedRectangle(radius: 9))

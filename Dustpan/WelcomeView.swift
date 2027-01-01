@@ -55,7 +55,7 @@ struct WelcomeView: View {
                         model.preferences.projectFolders = folders
                         scan()
                     }
-                    .buttonStyle(.borderedProminent)
+                    .mainButton()
                     .buttonBorderShape(.roundedRectangle(radius: 7))
                     .controlSize(.large)
                     .keyboardShortcut(.defaultAction)

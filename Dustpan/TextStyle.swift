@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// A color of the app that turns white in a row selected with the keyboard: its background is the accent color.
+/// A color of the app. Symbols take the color of their section.
 struct TextStyle: ShapeStyle {
     let color: Color
     var isSectionTint = false
 
     func resolve(in environment: EnvironmentValues) -> Color {
-        if environment.backgroundProminence == .increased { return .white }
-        return isSectionTint ? environment.sectionTint ?? color : color
+        isSectionTint ? environment.sectionTint ?? color : color
     }
 }
 
@@ -25,8 +24,7 @@ nonisolated extension EnvironmentValues {
 }
 
 extension ShapeStyle where Self == TextStyle {
-    static var blocked: TextStyle { TextStyle(color: Color(.blockedReason)) }
-    static var symbol: TextStyle { TextStyle(color: Color(.symbolTint), isSectionTint: true) }
+    static var symbol: TextStyle { TextStyle(color: Accent.text, isSectionTint: true) }
     /// The system one has a contrast of only 3.8:1 on the light background (A11Y-005).
     static var quiet: TextStyle { TextStyle(color: Color(.secondaryText)) }
 }

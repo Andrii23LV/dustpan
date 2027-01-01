@@ -174,12 +174,7 @@ private struct OperationRow: View {
                             Text(subtitle).font(.callout).foregroundStyle(.quiet).lineLimit(1)
                         }
                         if let problem = operation.problemText {
-                            Label {
-                                Text(problem)
-                            } icon: {
-                                Image(systemName: "exclamationmark.triangle")
-                            }
-                            .font(.callout).foregroundStyle(.blocked)
+                            Label(warning: Text(problem)).font(.callout)
                         }
                     }
                     Spacer(minLength: 0)
@@ -237,12 +232,7 @@ private struct OperationRow: View {
                         if operation.kind == .trash || operation.kind == .sort, entry.state == .done,
                             operation.entries.count > 1
                         {
-                            // The usual text is not readable on the color of a selected row.
-                            if model.focused == entry.id {
-                                restoreButton([entry], name: entry.displayName).buttonStyle(.borderedProminent)
-                            } else {
-                                restoreButton([entry], name: entry.displayName)
-                            }
+                            restoreButton([entry], name: entry.displayName)
                         }
                         if entry.state == .done,
                             let references = entry.docker?.item.pullReferences.compactMap(\.shellQuoted),
@@ -265,6 +255,7 @@ private struct OperationRow: View {
                 .alignmentGuide(.listRowSeparatorLeading) { _ in Self.arrowWidth + Self.timeWidth + 60 }
                 .contentShape(.rect)
                 .selectionDisabled(entry.trashPath == nil)
+                .listRowBackground(model.focused == entry.id ? SelectedRow() : nil)
                 .contextMenu { if entry.trashPath != nil { PreviewButton(row: entry, list: model) } }
             }
         }
@@ -309,7 +300,7 @@ struct ConflictSheet: View {
                 Label {
                     Text("Put back \(conflict.restored) of \(conflict.total)")
                 } icon: {
-                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
+                    StatusIcon(status: .warning)
                 }
                 .font(.headline)
                 Text("Another item with the same name is already there. Dustpan didn't overwrite anything.")
@@ -349,7 +340,7 @@ struct ConflictSheet: View {
                         Text("Put Back with New Names")
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .mainButton()
                 .pointerStyle(.link)
                 .disabled(model.isWorking)
             }

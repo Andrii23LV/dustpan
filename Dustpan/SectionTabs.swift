@@ -18,7 +18,7 @@ struct SectionTabs: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: section.symbol)
-                            .foregroundStyle(section == selection ? TextStyle(color: section.tint) : .quiet)
+                            .foregroundStyle(section == selection ? TextStyle(color: Accent.text) : .quiet)
                         Text(section.title)
                         if showsSizes, let size = sizes[section], size > 0 {
                             Text(size.sizeText).font(.callout).monospacedDigit().foregroundStyle(.quiet)
@@ -37,7 +37,7 @@ struct SectionTabs: View {
         }
         // One highlight for all, so it slides from tab to tab.
         .background {
-            Capsule().fill(selection.tint.opacity(0.2)).matchedGeometryEffect(id: selection, in: tabs, isSource: false)
+            Capsule().fill(.quaternary).matchedGeometryEffect(id: selection, in: tabs, isSource: false)
         }
         .animation(reducesMotion ? nil : .standard, value: selection)
         .padding(.horizontal, 4)

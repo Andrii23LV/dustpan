@@ -16,7 +16,7 @@ struct DevelopmentView: View {
                         Text($0.title).tag(Optional($0))
                     }
                 }
-                .pickerStyle(.segmented)
+                .neutralSegments()
                 .labelsHidden()
                 .fixedSize()
                 .pointerStyle(.link)
@@ -46,7 +46,7 @@ struct DevelopmentView: View {
                     GroupTitle(title: group.title)
                     ForEach(rows) { finding in
                         FindingRow(finding: finding, model: model)
-                            .tableRow()
+                            .tableRow(isSelected: model.focused == finding.id)
                             .listRowSeparator(.hidden)
                             .contextMenu { FindingActions(finding: finding, model: model) }
                     }
@@ -76,7 +76,7 @@ private struct FindingRow: View {
                             set: { _ in model.toggle(finding) }
                         )
                     ) { Text("Select \(finding.title)") }
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(.check)
                     .labelsHidden()
                     .disabled(!finding.canBeRemoved || model.isCleaning)
                     .pointerStyle(.link)
@@ -88,17 +88,17 @@ private struct FindingRow: View {
                 Text(finding.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 Group {
                     if let failure {
-                        Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
+                        Label(
+                            warning: Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
+                        )
+                    } else if !finding.canBeRemoved {
+                        Label(warning: Text(finding.statusText))
                     } else {
-                        Text(finding.statusText)
+                        Text(finding.statusText).foregroundStyle(.quiet)
                     }
                 }
                 .font(.callout)
                 .lineLimit(1)
-                .foregroundStyle(
-                    failure != nil || !finding.canBeRemoved
-                        ? TextStyle.blocked : .quiet
-                )
             }
             Spacer(minLength: 12)
             Text(finding.size > 0 ? finding.size.sizeText : "—").monospacedDigit()
@@ -287,12 +287,12 @@ struct CleaningBar: View {
                 }
                 if model.needsNewScan {
                     Button("Scan Again", systemImage: "arrow.clockwise") { model.scan() }
-                        .buttonStyle(.borderedProminent)
+                        .mainButton()
                         .pointerStyle(.link)
                         .disabled(model.isBusy || history.isWorking)
                 } else if !model.failures.isEmpty {
                     Button("Try Again", systemImage: "arrow.clockwise") { model.retry(with: history) }
-                        .buttonStyle(.borderedProminent)
+                        .mainButton()
                         .pointerStyle(.link)
                         .disabled(model.retried.isEmpty || model.isBusy || history.isWorking || history.isUnavailable)
                 }
@@ -338,7 +338,7 @@ struct CleaningBar: View {
                 Image(systemName: "trash")
             }
         }
-        .buttonStyle(.borderedProminent)
+        .mainButton()
         .pointerStyle(.link)
         .disabled(model.chosen.isEmpty || model.isBusy || history.isWorking || history.isUnavailable)
     }
@@ -360,10 +360,11 @@ private struct SummaryText: View {
             }
         } icon: {
             if failures > 0 {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
+                StatusIcon(status: .warning)
+            } else if summary.shown > 0 {
+                Image(systemName: "testtube.2").foregroundStyle(.symbol)
             } else {
-                Image(systemName: summary.shown > 0 ? "testtube.2" : "checkmark.circle.fill")
-                    .foregroundStyle(.symbol)
+                StatusIcon(status: .success)
             }
         }
         .monospacedDigit()
@@ -460,7 +461,7 @@ struct ConfirmationSheet: View {
                         Image(systemName: "trash")
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .mainButton()
                 .pointerStyle(.link)
             }
             .buttonBorderShape(.roundedRectangle(radius: 7))

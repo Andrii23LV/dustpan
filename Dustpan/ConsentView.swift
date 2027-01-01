@@ -77,14 +77,14 @@ struct ConsentView: View {
                 }
                 HStack { TermsButtons() }
                 Toggle("I have read the terms and agree to them", isOn: $isAgreed)
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(.check)
                     .pointerStyle(.link)
                 HStack {
                     Spacer()
                     Button("Quit") { NSApplication.shared.terminate(nil) }
                         .pointerStyle(.link)
                     Button("Agree and Continue", systemImage: "checkmark") { model.acceptTerms() }
-                        .buttonStyle(.borderedProminent)
+                        .mainButton()
                         .keyboardShortcut(.defaultAction)
                         .disabled(!isAgreed)
                         .pointerStyle(.link)

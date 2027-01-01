@@ -113,7 +113,11 @@ struct PreviewExplanation: View {
         Label {
             Text(text)
         } icon: {
-            Image(systemName: symbol)
+            if symbol == "exclamationmark.triangle" {
+                StatusIcon(status: .warning)
+            } else {
+                Image(systemName: symbol)
+            }
         }
         .font(.callout)
         .foregroundStyle(.quiet)

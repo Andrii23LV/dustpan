@@ -90,7 +90,7 @@ struct AppsView: View {
                 }
                 .monospacedDigit()
                 .padding(.vertical, 4)
-                .tableRow()
+                .tableRow(isSelected: model.focused == finding.id)
                 .accessibilityElement(children: .combine)
                 .accessibilityAction(named: Text("Select or Deselect")) { model.toggle(finding) }
                 .contextMenu { FindingActions(finding: finding, model: model) }
@@ -191,7 +191,7 @@ private struct AppDetails: View {
                                     set: { _ in model.toggle(leftover) }
                                 )
                             ) { Text(leftover.name.escaped) }
-                            .toggleStyle(.checkbox)
+                            .toggleStyle(.check)
                             .pointerStyle(.link)
                             .disabled(!app.canBeRemoved || model.isBusy)
                             .tip(leftover.id.shortened(home: model.workspace.home))

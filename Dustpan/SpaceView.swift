@@ -60,7 +60,7 @@ struct SpaceView: View {
             } label: {
                 Label("Count", systemImage: "sum").padding(.horizontal, 12)
             }
-            .buttonStyle(.borderedProminent)
+            .mainButton()
             .controlSize(.extraLarge)
             .buttonBorderShape(.roundedRectangle(radius: 9))
             .pointerStyle(.link)
@@ -80,7 +80,7 @@ struct SpaceView: View {
                 SpaceRow(row: row, largest: model.rows.first?.size ?? 0, home: home, canOpen: model.canOpen(row)) {
                     model.open(row.id)
                 }
-                .tableRow()
+                .tableRow(isSelected: model.selected == row.id)
             }
             .plainList()
             .contextMenu(forSelectionType: Int.self) { ids in

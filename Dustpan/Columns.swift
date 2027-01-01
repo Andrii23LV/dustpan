@@ -27,8 +27,9 @@ extension View {
     }
 
     /// The content of a row starts under the title of the section and ends under its controls.
-    func tableRow() -> some View {
+    func tableRow(isSelected: Bool = false) -> some View {
         listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            .listRowBackground(isSelected ? SelectedRow() : nil)
     }
 }
 
@@ -108,7 +109,7 @@ struct FindingName: View {
                             set: { _ in model.toggle(finding) }
                         )
                     ) { Text("Select \(finding.title)") }
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(.check)
                     .labelsHidden()
                     .disabled(!finding.canBeRemoved || model.isCleaning)
                     .pointerStyle(.link)
@@ -120,10 +121,11 @@ struct FindingName: View {
                 Text(finding.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 Group {
                     if let failure {
-                        Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
-                            .foregroundStyle(.blocked)
+                        Label(
+                            warning: Text("Not moved. \(String(localized: failure.problem?.text ?? "Result unknown"))")
+                        )
                     } else if !finding.canBeRemoved {
-                        Text(finding.statusText).foregroundStyle(.blocked)
+                        Label(warning: Text(finding.statusText))
                     } else if let note {
                         Text(note).foregroundStyle(.quiet)
                     }

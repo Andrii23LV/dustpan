@@ -53,14 +53,20 @@ struct DockerView: View {
             List(selection: $model.focused) {
                 if !model.rows.isEmpty {
                     GroupTitle(title: "Images, Containers, and Cache")
-                    ForEach(model.rows) { DockerRow(row: $0, model: model, history: history).tableRow() }
+                    ForEach(model.rows) {
+                        DockerRow(row: $0, model: model, history: history)
+                            .tableRow(isSelected: model.focused == $0.id)
+                    }
                 }
                 if !model.volumes.isEmpty {
                     GroupTitle(
                         title: "Volumes without Containers",
                         note: "These may contain local databases. Each volume needs its own confirmation."
                     )
-                    ForEach(model.volumes) { DockerRow(row: $0, model: model, history: history).tableRow() }
+                    ForEach(model.volumes) {
+                        DockerRow(row: $0, model: model, history: history)
+                            .tableRow(isSelected: model.focused == $0.id)
+                    }
                 }
                 if let text = inUse {
                     Label(text, systemImage: "lock").foregroundStyle(.quiet).tableRow().listRowSeparator(.hidden)
@@ -103,7 +109,7 @@ private struct DockerRow: View {
                     Toggle(
                         isOn: Binding(get: { model.selected.contains(row.id) }, set: { _ in model.toggle(row) })
                     ) { Text("Select \(row.title)") }
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(.check)
                     .labelsHidden()
                     .disabled(model.isBusy)
                     .pointerStyle(.link)
@@ -116,7 +122,7 @@ private struct DockerRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                     if let failure {
-                        Text(failure).font(.callout).foregroundStyle(.blocked).lineLimit(2).tip(failure)
+                        Label(warning: Text(failure)).font(.callout).lineLimit(2).tip(failure)
                     } else {
                         Text(row.subtitle).font(.callout).foregroundStyle(.quiet).lineLimit(1)
                     }
@@ -132,12 +138,7 @@ private struct DockerRow: View {
             Text(row.reason).lineLimit(2)
         } third: {
             if isVolume {
-                // Red text is not readable on the color of a selected row.
-                if model.focused == row.id {
-                    deleteButton(.white).buttonStyle(.borderedProminent).tint(.red)
-                } else {
-                    deleteButton(.red)
-                }
+                deleteButton
             } else {
                 Text(row.recovery).lineLimit(2)
             }
@@ -150,11 +151,13 @@ private struct DockerRow: View {
         .tip(row.items.count == 1 ? row.items[0].details(separator: " · ") : "")
     }
 
-    private func deleteButton(_ color: Color) -> some View {
+    private var deleteButton: some View {
         Button(role: .destructive) {
             model.confirm([row])
         } label: {
-            Text(row.id == .unnamedVolumes ? "Delete Volumes…" : "Delete Volume…").foregroundStyle(color)
+            Text(row.id == .unnamedVolumes ? "Delete Volumes…" : "Delete Volume…").foregroundStyle(
+                Color(.destructiveText)
+            )
         }
         .buttonBorderShape(.roundedRectangle(radius: 7))
         .pointerStyle(.link)
@@ -194,7 +197,7 @@ private struct DockerUnavailableView: View {
                     }
                 } else {
                     Button("Start Docker Desktop", systemImage: "play.fill") { model.start() }
-                        .buttonStyle(.borderedProminent)
+                        .mainButton()
                         .pointerStyle(.link)
                 }
             }
@@ -302,8 +305,7 @@ private struct DockerBar: View {
                 Image(systemName: "trash")
             }
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.red)
+        .destructiveButton()
         .pointerStyle(.link)
         .disabled(model.isBusy || history.isWorking || history.isUnavailable)
     }
@@ -328,10 +330,11 @@ private struct DockerSummary: View {
             }
         } icon: {
             if failures > 0 || summary.isUnavailable {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(.blocked)
+                StatusIcon(status: .warning)
+            } else if summary.shown > 0 {
+                Image(systemName: "testtube.2").foregroundStyle(.symbol)
             } else {
-                Image(systemName: summary.shown > 0 ? "testtube.2" : "checkmark.circle.fill")
-                    .foregroundStyle(.symbol)
+                StatusIcon(status: .success)
             }
         }
         .monospacedDigit()
@@ -365,11 +368,8 @@ struct DockerConfirmationSheet: View {
                 Group {
                     Text("\(size.aboutText). This can't be undone.")
                     if confirmation.isVolumes {
-                        Label(
-                            "A volume may hold a database. Its data will be gone for good.",
-                            systemImage: "exclamationmark.triangle"
-                        )
-                        .foregroundStyle(.blocked)
+                        Label(warning: Text("A volume may hold a database. Its data will be gone for good."))
+                            .foregroundStyle(.primary)
                     }
                     if Double(guaranteed) < Double(size) * 0.95 {
                         Text("At least \(guaranteed.sizeText) will be freed: other images share some of the layers.")
@@ -422,8 +422,7 @@ struct DockerConfirmationSheet: View {
                         Image(systemName: "trash")
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
+                .destructiveButton()
                 .pointerStyle(.link)
             }
             .buttonBorderShape(.roundedRectangle(radius: 7))

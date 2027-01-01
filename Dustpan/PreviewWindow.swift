@@ -149,12 +149,20 @@ private struct FileLook: View {
     }
 
     private func note(_ text: LocalizedStringKey, _ symbol: String) -> some View {
-        Label(text, systemImage: symbol)
-            .font(.callout)
-            .foregroundStyle(.quiet)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+        Label {
+            Text(text)
+        } icon: {
+            if symbol == "exclamationmark.triangle" {
+                StatusIcon(status: .warning)
+            } else {
+                Image(systemName: symbol)
+            }
+        }
+        .font(.callout)
+        .foregroundStyle(.quiet)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
     }
 }
 

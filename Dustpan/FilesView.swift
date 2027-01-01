@@ -18,7 +18,7 @@ struct FilesView: View {
                     Text("Duplicates").tag(Page.duplicates)
                     Text("Sort").tag(Page.sorting)
                 }
-                .pickerStyle(.segmented)
+                .neutralSegments()
                 .labelsHidden()
                 .fixedSize()
                 .pointerStyle(.link)
@@ -93,7 +93,7 @@ struct FilesView: View {
                 // One view for each row: with a bare `if` the list builds all rows at once.
                 HStack(spacing: 0) { row(of: finding) }
                     .padding(.vertical, 4)
-                    .tableRow()
+                    .tableRow(isSelected: model.focused == finding.id)
                     .accessibilityElement(children: .contain)
                     .accessibilityAction(named: Text("Select or Deselect")) { model.toggle(finding) }
                     .contextMenu { FindingActions(finding: finding, model: model) }
@@ -190,9 +190,12 @@ struct CopyList: View {
                     Text(verbatim: String(localized: "Modified \(date)") + " · " + copy.size.sizeText)
                         .font(.callout).foregroundStyle(.quiet).monospacedDigit()
                     if copy == duplicate.kept {
-                        Label("Stays", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.symbol)
-                            .frame(minHeight: 24)
+                        Label {
+                            Text("Stays")
+                        } icon: {
+                            StatusIcon(status: .success)
+                        }
+                        .frame(minHeight: 24)
                     } else {
                         Button("Keep This Copy") { model.keep(copy, in: finding) }
                             .buttonBorderShape(.roundedRectangle(radius: 7))
