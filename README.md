@@ -21,6 +21,10 @@ The periods can be changed in the settings.
 
 **Where the space goes**, under the disk bar in the overview, lists the project folders and `~/Library` by size, folder by folder. It only shows; nothing can be removed from there.
 
+The overview also says how much space was really freed: what left the Trash, and what Docker deleted.
+
+Scan everything at once, or only the section you are in. Each section shows when it was scanned. If you stop a scan, the earlier results come back.
+
 ## What it looks like
 
 All screenshots show sample data.

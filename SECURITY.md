@@ -15,7 +15,7 @@ Fixes are made for the latest version only.
 | What | Where | How long |
 |---|---|---|
 | History: what was moved or deleted, from where, when, and the result | `~/Library/Application Support/Dustpan/history.sqlite` | 180 days, or as you choose |
-| Results of the last scans: names, places and sizes | `last-*.json` in the same folder | Until the next scan |
+| Results of the last scans: names, places and sizes | `last-*.json` in the same folder | Until the next scan ends. If Docker is off, its last list stays |
 | Settings: project folders, exclusions, sorting rules, when you agreed to the terms | macOS settings of the app | Until you change them |
 
 - Only your account can read the history and the results (`SAFE-024`).
